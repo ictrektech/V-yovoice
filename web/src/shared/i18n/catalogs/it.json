@@ -5106,13 +5106,13 @@
     "defaultMessage": "Questa versione non ha ancora tracce. Separale prima."
   },
   "@yovoice.remoteVoice.weight.auto": {
-    "defaultMessage": "Automatico (preferisci NFS)"
+    "defaultMessage": "Automatico (preferisci Model Hub)"
   },
   "@yovoice.remoteVoice.weight.copy": {
     "defaultMessage": "Trasferisci al nodo"
   },
   "@yovoice.remoteVoice.weight.shared": {
-    "defaultMessage": "Montaggio NFS in sola lettura"
+    "defaultMessage": "Montaggio Model Hub in sola lettura"
   },
   "@yovoice.remoteVoice.weightMode": {
     "defaultMessage": "Origine dei pesi"
@@ -6873,13 +6873,13 @@
     "defaultMessage": "I pesi sorgente non sono nella condivisione Model Hub. Spostali nella condivisione o seleziona il trasferimento."
   },
   "@yovoice.remoteVoice.nfsUnavailable": {
-    "defaultMessage": "Il nodo di destinazione non può leggere la condivisione NFS. Verifica il montaggio o seleziona il trasferimento dei pesi."
+    "defaultMessage": "Il nodo di destinazione non può leggere la condivisione Model Hub. Verifica il montaggio o seleziona il trasferimento dei pesi."
   },
   "@yovoice.remoteVoice.phase.copying": {
     "defaultMessage": "Trasferimento dei pesi"
   },
   "@yovoice.remoteVoice.phase.mounting": {
-    "defaultMessage": "Controllo del montaggio NFS"
+    "defaultMessage": "Controllo del montaggio Model Hub"
   },
   "@yovoice.remoteVoice.phase.registering": {
     "defaultMessage": "Registrazione del modello"
@@ -6915,7 +6915,7 @@
     "defaultMessage": "Rimuovi il modello dal nodo"
   },
   "@yovoice.remoteVoice.removeModelDescription": {
-    "defaultMessage": "Annulla la registrazione del modello e rimuove le copie dal nodo di destinazione. I pesi principali e NFS vengono conservati."
+    "defaultMessage": "Annulla la registrazione del modello e rimuove le copie dal nodo di destinazione. I pesi principali e Model Hub vengono conservati."
   },
   "@yovoice.remoteVoice.title": {
     "defaultMessage": "Nodi remoti"

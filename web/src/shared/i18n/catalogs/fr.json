@@ -5106,13 +5106,13 @@
     "defaultMessage": "Cette version n’a pas encore de pistes. Séparez d’abord les pistes."
   },
   "@yovoice.remoteVoice.weight.auto": {
-    "defaultMessage": "Automatique (NFS en priorité)"
+    "defaultMessage": "Automatique (Model Hub en priorité)"
   },
   "@yovoice.remoteVoice.weight.copy": {
     "defaultMessage": "Transférer vers le nœud"
   },
   "@yovoice.remoteVoice.weight.shared": {
-    "defaultMessage": "Montage NFS en lecture seule"
+    "defaultMessage": "Montage Model Hub en lecture seule"
   },
   "@yovoice.remoteVoice.weightMode": {
     "defaultMessage": "Source des poids"
@@ -6873,13 +6873,13 @@
     "defaultMessage": "Les poids source sont hors du partage Model Hub. Placez-les dans le partage ou choisissez le transfert."
   },
   "@yovoice.remoteVoice.nfsUnavailable": {
-    "defaultMessage": "Le nœud cible ne peut pas lire le partage NFS. Vérifiez le montage ou choisissez le transfert des poids."
+    "defaultMessage": "Le nœud cible ne peut pas lire le partage Model Hub. Vérifiez le montage ou choisissez le transfert des poids."
   },
   "@yovoice.remoteVoice.phase.copying": {
     "defaultMessage": "Transfert des poids"
   },
   "@yovoice.remoteVoice.phase.mounting": {
-    "defaultMessage": "Vérification du montage NFS"
+    "defaultMessage": "Vérification du montage Model Hub"
   },
   "@yovoice.remoteVoice.phase.registering": {
     "defaultMessage": "Enregistrement du modèle"
@@ -6915,7 +6915,7 @@
     "defaultMessage": "Retirer le modèle du nœud"
   },
   "@yovoice.remoteVoice.removeModelDescription": {
-    "defaultMessage": "Désinscrit ce modèle et supprime ses copies sur le nœud cible. Les poids du nœud principal et du partage NFS sont conservés."
+    "defaultMessage": "Désinscrit ce modèle et supprime ses copies sur le nœud cible. Les poids du nœud principal et du partage Model Hub sont conservés."
   },
   "@yovoice.remoteVoice.title": {
     "defaultMessage": "Nœuds distants"

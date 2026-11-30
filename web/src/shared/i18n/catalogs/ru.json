@@ -5106,13 +5106,13 @@
     "defaultMessage": "У этой версии ещё нет дорожек. Сначала разделите её на дорожки."
   },
   "@yovoice.remoteVoice.weight.auto": {
-    "defaultMessage": "Автоматически (предпочитать NFS)"
+    "defaultMessage": "Автоматически (предпочитать Model Hub)"
   },
   "@yovoice.remoteVoice.weight.copy": {
     "defaultMessage": "Передать на узел"
   },
   "@yovoice.remoteVoice.weight.shared": {
-    "defaultMessage": "Монтирование NFS только для чтения"
+    "defaultMessage": "Монтирование Model Hub только для чтения"
   },
   "@yovoice.remoteVoice.weightMode": {
     "defaultMessage": "Источник весов"
@@ -6873,13 +6873,13 @@
     "defaultMessage": "Исходные веса находятся вне общего ресурса Model Hub. Поместите их в общий ресурс или выберите передачу."
   },
   "@yovoice.remoteVoice.nfsUnavailable": {
-    "defaultMessage": "Целевой узел не может читать общий ресурс NFS. Проверьте параметры монтирования или выберите передачу весов."
+    "defaultMessage": "Целевой узел не может читать общий ресурс Model Hub. Проверьте параметры монтирования или выберите передачу весов."
   },
   "@yovoice.remoteVoice.phase.copying": {
     "defaultMessage": "Передача весов"
   },
   "@yovoice.remoteVoice.phase.mounting": {
-    "defaultMessage": "Проверка монтирования NFS"
+    "defaultMessage": "Проверка монтирования Model Hub"
   },
   "@yovoice.remoteVoice.phase.registering": {
     "defaultMessage": "Регистрация модели"
@@ -6915,7 +6915,7 @@
     "defaultMessage": "Удалить модель с узла"
   },
   "@yovoice.remoteVoice.removeModelDescription": {
-    "defaultMessage": "Отменяет регистрацию модели и удаляет её копии с целевого узла. Веса на основном узле и в NFS сохраняются."
+    "defaultMessage": "Отменяет регистрацию модели и удаляет её копии с целевого узла. Веса на основном узле и в Model Hub сохраняются."
   },
   "@yovoice.remoteVoice.title": {
     "defaultMessage": "Удалённые узлы"

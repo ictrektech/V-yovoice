@@ -5106,13 +5106,13 @@
     "defaultMessage": "Esta versão ainda não tem faixas. Separe as faixas primeiro."
   },
   "@yovoice.remoteVoice.weight.auto": {
-    "defaultMessage": "Automático (preferir NFS)"
+    "defaultMessage": "Automático (preferir Model Hub)"
   },
   "@yovoice.remoteVoice.weight.copy": {
     "defaultMessage": "Transferir para o nó"
   },
   "@yovoice.remoteVoice.weight.shared": {
-    "defaultMessage": "Montagem NFS somente leitura"
+    "defaultMessage": "Montagem Model Hub somente leitura"
   },
   "@yovoice.remoteVoice.weightMode": {
     "defaultMessage": "Origem dos pesos"
@@ -6873,13 +6873,13 @@
     "defaultMessage": "Os pesos de origem estão fora do compartilhamento do Model Hub. Mova-os para o compartilhamento ou selecione a transferência."
   },
   "@yovoice.remoteVoice.nfsUnavailable": {
-    "defaultMessage": "O nó de destino não consegue ler o compartilhamento NFS. Verifique a montagem ou selecione a transferência de pesos."
+    "defaultMessage": "O nó de destino não consegue ler o compartilhamento Model Hub. Verifique a montagem ou selecione a transferência de pesos."
   },
   "@yovoice.remoteVoice.phase.copying": {
     "defaultMessage": "Transferindo pesos"
   },
   "@yovoice.remoteVoice.phase.mounting": {
-    "defaultMessage": "Verificando montagem NFS"
+    "defaultMessage": "Verificando montagem Model Hub"
   },
   "@yovoice.remoteVoice.phase.registering": {
     "defaultMessage": "Registrando modelo"
@@ -6915,7 +6915,7 @@
     "defaultMessage": "Remover modelo do nó"
   },
   "@yovoice.remoteVoice.removeModelDescription": {
-    "defaultMessage": "Cancela o registro do modelo e remove suas cópias no nó de destino. Os pesos do nó principal e do NFS são preservados."
+    "defaultMessage": "Cancela o registro do modelo e remove suas cópias no nó de destino. Os pesos do nó principal e do Model Hub são preservados."
   },
   "@yovoice.remoteVoice.title": {
     "defaultMessage": "Nós remotos"

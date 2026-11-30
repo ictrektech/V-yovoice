@@ -5106,13 +5106,13 @@
     "defaultMessage": "このバージョンにはまだステムがありません。先にステムを分離してください。"
   },
   "@yovoice.remoteVoice.weight.auto": {
-    "defaultMessage": "自動（NFS を優先）"
+    "defaultMessage": "自動（Model Hub を優先）"
   },
   "@yovoice.remoteVoice.weight.copy": {
     "defaultMessage": "ノードに転送"
   },
   "@yovoice.remoteVoice.weight.shared": {
-    "defaultMessage": "読み取り専用の NFS マウント"
+    "defaultMessage": "読み取り専用の Model Hub マウント"
   },
   "@yovoice.remoteVoice.weightMode": {
     "defaultMessage": "重みの取得元"
@@ -6873,13 +6873,13 @@
     "defaultMessage": "元の重みが Model Hub の共有領域にありません。共有領域に配置するか、転送を選択してください。"
   },
   "@yovoice.remoteVoice.nfsUnavailable": {
-    "defaultMessage": "対象ノードから NFS 共有領域を読み取れません。マウント設定を確認するか、重みの転送を選択してください。"
+    "defaultMessage": "対象ノードから Model Hub 共有領域を読み取れません。マウント設定を確認するか、重みの転送を選択してください。"
   },
   "@yovoice.remoteVoice.phase.copying": {
     "defaultMessage": "重みを転送中"
   },
   "@yovoice.remoteVoice.phase.mounting": {
-    "defaultMessage": "NFS マウントを確認中"
+    "defaultMessage": "Model Hub マウントを確認中"
   },
   "@yovoice.remoteVoice.phase.registering": {
     "defaultMessage": "モデルを登録中"
@@ -6915,7 +6915,7 @@
     "defaultMessage": "ノードのモデルを削除"
   },
   "@yovoice.remoteVoice.removeModelDescription": {
-    "defaultMessage": "このモデルの登録と対象ノードのコピーを削除します。メインノードと NFS の重みは保持されます。"
+    "defaultMessage": "このモデルの登録と対象ノードのコピーを削除します。メインノードと Model Hub の重みは保持されます。"
   },
   "@yovoice.remoteVoice.title": {
     "defaultMessage": "リモートノード"

@@ -6990,10 +6990,10 @@
     "defaultMessage": "权重方式"
   },
   "@yovoice.remoteVoice.weight.auto": {
-    "defaultMessage": "自动（优先 NFS）"
+    "defaultMessage": "自动（优先共享权重）"
   },
   "@yovoice.remoteVoice.weight.shared": {
-    "defaultMessage": "NFS 只读挂载"
+    "defaultMessage": "Model Hub 只读挂载"
   },
   "@yovoice.remoteVoice.weight.copy": {
     "defaultMessage": "传输到节点"
@@ -7002,7 +7002,7 @@
     "defaultMessage": "校验主节点权重"
   },
   "@yovoice.remoteVoice.phase.mounting": {
-    "defaultMessage": "检查 NFS 挂载"
+    "defaultMessage": "检查 Model Hub 挂载"
   },
   "@yovoice.remoteVoice.phase.copying": {
     "defaultMessage": "传输权重"
@@ -7017,10 +7017,10 @@
     "defaultMessage": "清理节点模型"
   },
   "@yovoice.remoteVoice.removeModelDescription": {
-    "defaultMessage": "解除节点模型登记并清理目标节点副本。主节点和 NFS 权重会保留。"
+    "defaultMessage": "解除节点模型登记并清理目标节点副本。主节点和共享权重会保留。"
   },
   "@yovoice.remoteVoice.nfsUnavailable": {
-    "defaultMessage": "目标节点无法读取 NFS 共享。检查节点挂载设置，或选择传输权重。"
+    "defaultMessage": "目标节点无法读取 Model Hub 挂载。请检查节点的权重设置，或选择传输权重。"
   },
   "@yovoice.remoteVoice.nfsSourceMissing": {
     "defaultMessage": "源权重不在 Model Hub 共享目录。请将权重放入共享目录，或选择传输。"

@@ -6990,10 +6990,10 @@
     "defaultMessage": "Weight source"
   },
   "@yovoice.remoteVoice.weight.auto": {
-    "defaultMessage": "Automatic (prefer NFS)"
+    "defaultMessage": "Automatic (prefer shared weights)"
   },
   "@yovoice.remoteVoice.weight.shared": {
-    "defaultMessage": "Read-only NFS mount"
+    "defaultMessage": "Read-only Model Hub mount"
   },
   "@yovoice.remoteVoice.weight.copy": {
     "defaultMessage": "Transfer to node"
@@ -7002,7 +7002,7 @@
     "defaultMessage": "Checking primary-node weights"
   },
   "@yovoice.remoteVoice.phase.mounting": {
-    "defaultMessage": "Checking NFS mount"
+    "defaultMessage": "Checking Model Hub mount"
   },
   "@yovoice.remoteVoice.phase.copying": {
     "defaultMessage": "Transferring weights"
@@ -7017,10 +7017,10 @@
     "defaultMessage": "Remove node model"
   },
   "@yovoice.remoteVoice.removeModelDescription": {
-    "defaultMessage": "Unregister this model and remove its target-node copies. Primary and NFS weights are retained."
+    "defaultMessage": "Unregister this model and remove its target-node copies. Primary and shared weights are retained."
   },
   "@yovoice.remoteVoice.nfsUnavailable": {
-    "defaultMessage": "The target cannot read the NFS share. Check the node mount settings or select weight transfer."
+    "defaultMessage": "The target cannot read the Model Hub mount. Check the node weight settings or select weight transfer."
   },
   "@yovoice.remoteVoice.nfsSourceMissing": {
     "defaultMessage": "Source weights are outside the Model Hub share. Put them in the share or select transfer."

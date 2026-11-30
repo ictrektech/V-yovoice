@@ -5106,13 +5106,13 @@
     "defaultMessage": "Phiên bản này chưa có bè. Hãy tách bè trước."
   },
   "@yovoice.remoteVoice.weight.auto": {
-    "defaultMessage": "Tự động (ưu tiên NFS)"
+    "defaultMessage": "Tự động (ưu tiên Model Hub)"
   },
   "@yovoice.remoteVoice.weight.copy": {
     "defaultMessage": "Truyền đến nút"
   },
   "@yovoice.remoteVoice.weight.shared": {
-    "defaultMessage": "Gắn kết NFS chỉ đọc"
+    "defaultMessage": "Gắn kết Model Hub chỉ đọc"
   },
   "@yovoice.remoteVoice.weightMode": {
     "defaultMessage": "Nguồn trọng số"
@@ -6873,13 +6873,13 @@
     "defaultMessage": "Trọng số nguồn nằm ngoài vùng chia sẻ Model Hub. Hãy đưa chúng vào vùng chia sẻ hoặc chọn truyền tệp."
   },
   "@yovoice.remoteVoice.nfsUnavailable": {
-    "defaultMessage": "Nút đích không đọc được vùng chia sẻ NFS. Kiểm tra cấu hình gắn kết hoặc chọn truyền trọng số."
+    "defaultMessage": "Nút đích không đọc được vùng chia sẻ Model Hub. Kiểm tra cấu hình gắn kết hoặc chọn truyền trọng số."
   },
   "@yovoice.remoteVoice.phase.copying": {
     "defaultMessage": "Đang truyền trọng số"
   },
   "@yovoice.remoteVoice.phase.mounting": {
-    "defaultMessage": "Đang kiểm tra gắn kết NFS"
+    "defaultMessage": "Đang kiểm tra gắn kết Model Hub"
   },
   "@yovoice.remoteVoice.phase.registering": {
     "defaultMessage": "Đang đăng ký mô hình"
@@ -6915,7 +6915,7 @@
     "defaultMessage": "Xóa mô hình khỏi nút"
   },
   "@yovoice.remoteVoice.removeModelDescription": {
-    "defaultMessage": "Hủy đăng ký mô hình và xóa các bản sao trên nút đích. Trọng số trên nút chính và NFS được giữ lại."
+    "defaultMessage": "Hủy đăng ký mô hình và xóa các bản sao trên nút đích. Trọng số trên nút chính và Model Hub được giữ lại."
   },
   "@yovoice.remoteVoice.title": {
     "defaultMessage": "Nút từ xa"

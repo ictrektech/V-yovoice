@@ -5106,13 +5106,13 @@
     "defaultMessage": "이 버전에는 아직 스템이 없습니다. 먼저 스템을 분리하세요."
   },
   "@yovoice.remoteVoice.weight.auto": {
-    "defaultMessage": "자동(NFS 우선)"
+    "defaultMessage": "자동(Model Hub 우선)"
   },
   "@yovoice.remoteVoice.weight.copy": {
     "defaultMessage": "노드로 전송"
   },
   "@yovoice.remoteVoice.weight.shared": {
-    "defaultMessage": "읽기 전용 NFS 마운트"
+    "defaultMessage": "읽기 전용 Model Hub 마운트"
   },
   "@yovoice.remoteVoice.weightMode": {
     "defaultMessage": "가중치 원본"
@@ -6873,13 +6873,13 @@
     "defaultMessage": "원본 가중치가 Model Hub 공유 경로에 없습니다. 공유 경로에 배치하거나 전송을 선택하세요."
   },
   "@yovoice.remoteVoice.nfsUnavailable": {
-    "defaultMessage": "대상 노드가 NFS 공유 경로를 읽을 수 없습니다. 마운트 설정을 확인하거나 가중치 전송을 선택하세요."
+    "defaultMessage": "대상 노드가 Model Hub 공유 경로를 읽을 수 없습니다. 마운트 설정을 확인하거나 가중치 전송을 선택하세요."
   },
   "@yovoice.remoteVoice.phase.copying": {
     "defaultMessage": "가중치 전송 중"
   },
   "@yovoice.remoteVoice.phase.mounting": {
-    "defaultMessage": "NFS 마운트 확인 중"
+    "defaultMessage": "Model Hub 마운트 확인 중"
   },
   "@yovoice.remoteVoice.phase.registering": {
     "defaultMessage": "모델 등록 중"
@@ -6915,7 +6915,7 @@
     "defaultMessage": "노드에서 모델 제거"
   },
   "@yovoice.remoteVoice.removeModelDescription": {
-    "defaultMessage": "이 모델의 등록을 취소하고 대상 노드의 사본을 제거합니다. 주 노드와 NFS의 가중치는 유지됩니다."
+    "defaultMessage": "이 모델의 등록을 취소하고 대상 노드의 사본을 제거합니다. 주 노드와 Model Hub의 가중치는 유지됩니다."
   },
   "@yovoice.remoteVoice.title": {
     "defaultMessage": "원격 노드"

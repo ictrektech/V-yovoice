@@ -5106,13 +5106,13 @@
     "defaultMessage": "Diese Version hat noch keine Spuren. Trenne zuerst die Spuren."
   },
   "@yovoice.remoteVoice.weight.auto": {
-    "defaultMessage": "Automatisch (NFS bevorzugt)"
+    "defaultMessage": "Automatisch (Model Hub bevorzugt)"
   },
   "@yovoice.remoteVoice.weight.copy": {
     "defaultMessage": "Zum Knoten übertragen"
   },
   "@yovoice.remoteVoice.weight.shared": {
-    "defaultMessage": "Schreibgeschützte NFS-Einbindung"
+    "defaultMessage": "Schreibgeschützte Model Hub-Einbindung"
   },
   "@yovoice.remoteVoice.weightMode": {
     "defaultMessage": "Quelle der Gewichte"
@@ -6873,13 +6873,13 @@
     "defaultMessage": "Die Quellgewichte liegen außerhalb der Model-Hub-Freigabe. Verschieben Sie sie in die Freigabe oder wählen Sie die Übertragung."
   },
   "@yovoice.remoteVoice.nfsUnavailable": {
-    "defaultMessage": "Der Zielknoten kann die NFS-Freigabe nicht lesen. Prüfen Sie die Einbindung oder wählen Sie die Übertragung der Gewichte."
+    "defaultMessage": "Der Zielknoten kann die Model Hub-Freigabe nicht lesen. Prüfen Sie die Einbindung oder wählen Sie die Übertragung der Gewichte."
   },
   "@yovoice.remoteVoice.phase.copying": {
     "defaultMessage": "Gewichte werden übertragen"
   },
   "@yovoice.remoteVoice.phase.mounting": {
-    "defaultMessage": "NFS-Einbindung wird geprüft"
+    "defaultMessage": "Model Hub-Einbindung wird geprüft"
   },
   "@yovoice.remoteVoice.phase.registering": {
     "defaultMessage": "Modell wird registriert"
@@ -6915,7 +6915,7 @@
     "defaultMessage": "Modell vom Knoten entfernen"
   },
   "@yovoice.remoteVoice.removeModelDescription": {
-    "defaultMessage": "Die Registrierung und Kopien auf dem Zielknoten werden entfernt. Gewichte auf dem Hauptknoten und in NFS bleiben erhalten."
+    "defaultMessage": "Die Registrierung und Kopien auf dem Zielknoten werden entfernt. Gewichte auf dem Hauptknoten und in Model Hub bleiben erhalten."
   },
   "@yovoice.remoteVoice.title": {
     "defaultMessage": "Remote-Knoten"
