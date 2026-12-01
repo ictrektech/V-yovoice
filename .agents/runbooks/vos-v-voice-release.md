@@ -206,6 +206,19 @@ git diff --check
 
 这两条命令仅在本地检查发布说明和改动格式。确认后提交代码和 CHANGELOG，保持工作区干净。确认发布分支、`origin` 正确，GitHub Actions 已配置 `FEISHU_APP_ID`、`FEISHU_APP_SECRET`、`APPSTORE_IP`、`APPSTORE_TOKEN`，再显式传入已验收的候选版本：
 
+提交并完成飞书镜像回读后，在触发正式发布前运行发布医生。它检查工作区与上游同步、版本递增、公开标签未占用、双语发布说明、依赖锁、飞书六个镜像引用，以及实际构建主机的 Docker、源码所有权、工具链和磁盘余量。同一主机负责的 Profile 必须合并到一个 `--host`，命令示例中的 ARM 主机按实际构建机替换：
+
+```bash
+python3 scripts/release_doctor.py --version "$RELEASE_VERSION" \
+  --host czy@10.144.144.232=amd-cpu,amd-cuda \
+  --host <ARM64 build host>=arm-cpu,arm-cuda \
+  --host czy@192.168.1.207=jetson-orin \
+  --host czy@192.168.1.229=jetson-thor \
+  --check-hosts --check-feishu --require-images
+```
+
+必须修正所有 `FAIL` 后才能继续。`WARN` 中未覆盖的 Profile 仅表示本机没有纳入该轮 SSH 检查，需确认已有对应构建结果；`dgx-spark` 还必须在真实 Spark 设备上验证，不能只用 Jetson Thor 代替。
+
 ```bash
 bash ictrek.app/scripts/update_version.sh "$RELEASE_VERSION"
 ```

@@ -25,6 +25,10 @@ EXCLUDES = (
     ".mypy_cache/",
     ".cache/",
     ".env",
+    "test-results/",
+    "playwright-report/",
+    ".agents/skills/vos-preflight-package",
+    "*.egg-info/",
     "*.pyc",
     "*.log",
     ".DS_Store",
@@ -38,6 +42,9 @@ PROTECTED_COMPONENTS = {
     "build",
     "data",
     ".env",
+    "test-results",
+    "playwright-report",
+    "vos-preflight-package",
 }
 
 
@@ -45,14 +52,25 @@ class SyncError(RuntimeError):
     pass
 
 
+def decode_output(value: bytes | str) -> str:
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    return value
+
+
 def run(command: list[str], *, input_text: str | None = None, timeout: int = 30) -> subprocess.CompletedProcess:
     result = subprocess.run(
         command,
         check=False,
-        input=input_text,
-        text=True,
+        input=None if input_text is None else input_text.encode(),
         capture_output=True,
         timeout=timeout,
+    )
+    result = subprocess.CompletedProcess(
+        result.args,
+        result.returncode,
+        decode_output(result.stdout),
+        decode_output(result.stderr),
     )
     if result.returncode:
         detail = result.stderr.strip() or result.stdout.strip()
@@ -119,7 +137,10 @@ def rsync_command(source: Path, host: str, destination: str, *, dry_run: bool) -
 
 
 def protected_path(path: str) -> bool:
-    return any(part in PROTECTED_COMPONENTS for part in Path(path).parts)
+    return any(
+        part in PROTECTED_COMPONENTS or part.endswith(".egg-info")
+        for part in Path(path).parts
+    )
 
 
 def check_dry_run(output: str) -> list[str]:

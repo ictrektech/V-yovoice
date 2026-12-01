@@ -27,12 +27,29 @@ def test_sync_command_protects_git_credentials_and_caches():
     assert "--exclude=.ruff_cache/" in command
     assert "--exclude=.env" in command
     assert "--exclude=/.git/" in command
+    assert "--exclude=test-results/" in command
+    assert "--exclude=playwright-report/" in command
+    assert "--exclude=.agents/skills/vos-preflight-package" in command
+    assert "--exclude=*.egg-info/" in command
     assert all("whl" not in value for value in command)
 
 
 def test_sync_rejects_protected_deletions():
     with pytest.raises(sync.SyncError, match="protected deletion"):
         sync.check_dry_run("*deleting .git/config\n*deleting cache/file\n")
+    for path in (
+        "web/test-results/run/error-context.md",
+        "web/playwright-report/index.html",
+        ".agents/skills/vos-preflight-package/scripts/plan.py",
+        "v_voice.egg-info/PKG-INFO",
+    ):
+        with pytest.raises(sync.SyncError, match="protected deletion"):
+            sync.check_dry_run(f"*deleting {path}\n")
+
+
+def test_sync_output_survives_non_utf8_filename_escapes():
+    assert sync.decode_output("*deleting docs/group-文.png\n".encode()) == "*deleting docs/group-文.png\n"
+    assert "\ufffd" in sync.decode_output(b"*deleting docs/\xff.png")
 
 
 def test_remote_destination_must_be_dedicated_and_owned():
