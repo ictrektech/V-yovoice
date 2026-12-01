@@ -4,15 +4,23 @@
 
 ## [Unreleased]
 
+## [0.0.48] - 2026-12-01
+
 ### English
 
 - The V-yovoice DSH plugin adds a microphone beside the model selector for voice dictation into the unsent chat draft. Recording stops manually or at the configured limit, recognition stays separate from message submission, and text is inserted only while the captured draft is still current; changed drafts keep the transcript for explicit insertion. Audio is transient and is not saved as a conversation attachment.
+- Speech generation adds Audio8 TTS Realistic with default voices and voice cloning in 11 languages. Ming 3.0 TTS adds built-in voices, emotion, dialect, speed, pitch, volume and free-form controls. Reference audio can come from a file or generated speech, with auditioning, excerpts and transcripts.
+- Generated takes and completed story segments are no longer deleted after a fixed number of versions. Generation history shows the model and saved parameters with JSON export, story narration evens out each line's loudness, and book import recognizes “Name: line” scripts.
+- Community sharing can omit unaligned lyrics. Large score exports and stem exports are safer, and the app fixes Linux WebKitGTK freezes, leaked microphones, dropped draft characters, Local API activation after a port change, clipped labels and rapid page-switch errors.
 - macOS and Windows check for updates through a small file published with each release instead of the GitHub API, so a shared network that has used up GitHub's hourly limit no longer makes updates fail. On macOS, when GitHub does limit checks, the app says so and when to try again; other update errors show their HTTP status.
 - Report a problem: after the app or the inference engine stops unexpectedly, yovoice offers to report it on next launch. Settings › Logs › Report a problem exports a diagnostics package — now with the engine's error output and the system's crash reports — and opens a GitHub issue with your version, system, engine and recent error codes filled in.
 
 ### 简体中文
 
 - V-yovoice DSH 插件在模型选择器旁新增语音听写麦克风，可把语音写入未发送的聊天草稿。录音可手动停止或在达到配置时长时自动结束，识别与消息发送完全分离；只有草稿版本未变化时才自动插入，草稿已修改时保留识别文字供明确插入。音频不会被保存为会话附件。
+- 语音生成新增 Audio8 TTS Realistic，提供 11 种语言的默认音色和音色克隆。Ming 3.0 TTS 新增内置音色、情感、方言、语速、音高、音量和自由指令控制。参考音频可从文件或生成历史选择，并支持试听、截取和填写原文。
+- 生成记录和已完成的故事逐句版本不再按固定版本数删除。生成历史显示模型与保存参数并支持导出 JSON；故事配音逐句统一响度；导入小说可识别“角色：台词”格式。
+- 分享歌曲到社区时可省略尚未对齐的歌词。大型乐谱和分轨导出更安全；修复 Linux WebKitGTK 卡死、麦克风未释放、快速输入正文丢字、修改本地接口端口后无法启用、文字截断和快速切页报错。
 - macOS 和 Windows 改为从每个版本附带的小文件检查更新，不再依赖 GitHub 接口；多人共用的网络用光了 GitHub 每小时的查询次数时，不会再更新失败。macOS 上遇到 GitHub 限制检查次数时会说明原因和多久后可重试，其他更新错误会显示 HTTP 状态码。
 - 反馈问题：应用或推理引擎意外退出后，下次启动会提示反馈。“设置 › 日志 › 反馈问题”导出诊断包（新增推理引擎的错误输出和系统崩溃报告），并打开已填好版本、系统、内核和最近错误码的 GitHub issue。
 
