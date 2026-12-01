@@ -215,17 +215,20 @@
   "@yovoice.create.maxTokens": {
     "defaultMessage": "Longitud máxima de generación"
   },
-  "@yovoice.create.mode.reference": {
+  "@yovoice.create.referencePerformance": {
     "defaultMessage": "Interpretación de referencia"
   },
+  "@yovoice.create.mode.reference": {
+    "defaultMessage": "Imitar"
+  },
   "@yovoice.create.mode.speaker": {
-    "defaultMessage": "Seguir la voz"
+    "defaultMessage": "Auto"
   },
   "@yovoice.create.mode.text": {
-    "defaultMessage": "Guía por texto"
+    "defaultMessage": "Texto"
   },
   "@yovoice.create.mode.vector": {
-    "defaultMessage": "Mezcla de emociones"
+    "defaultMessage": "Emoción"
   },
   "@yovoice.create.model": {
     "defaultMessage": "Modelo"
@@ -3395,6 +3398,48 @@
   "@yovoice.logs.pages": {
     "defaultMessage": "Páginas del registro"
   },
+  "@yovoice.feedback.title": {
+    "defaultMessage": "Informar de un problema"
+  },
+  "@yovoice.feedback.report": {
+    "defaultMessage": "Informar de un problema"
+  },
+  "@yovoice.feedback.export": {
+    "defaultMessage": "Exportar diagnóstico"
+  },
+  "@yovoice.feedback.exportAgain": {
+    "defaultMessage": "Exportar de nuevo"
+  },
+  "@yovoice.feedback.openIssue": {
+    "defaultMessage": "Abrir issue en GitHub"
+  },
+  "@yovoice.feedback.save": {
+    "defaultMessage": "Guardar…"
+  },
+  "@yovoice.feedback.open": {
+    "defaultMessage": "Abrir"
+  },
+  "@yovoice.feedback.attach": {
+    "defaultMessage": "Describir y adjuntar"
+  },
+  "@yovoice.feedback.serviceCrashed": {
+    "defaultMessage": "yovoice no se cerró correctamente la última vez."
+  },
+  "@yovoice.feedback.engineCrashed": {
+    "defaultMessage": "El motor de inferencia se detuvo inesperadamente."
+  },
+  "@yovoice.feedback.stepExport": {
+    "defaultMessage": "Registros, errores del motor e informes de fallos. Guárdalo en un lugar fácil de encontrar."
+  },
+  "@yovoice.feedback.stepIssue": {
+    "defaultMessage": "La versión, el sistema, el motor y los códigos de error recientes ya están rellenados."
+  },
+  "@yovoice.feedback.stepAttach": {
+    "defaultMessage": "Cuenta qué estabas haciendo y arrastra el paquete al cuadro de descripción."
+  },
+  "@yovoice.feedback.privacy": {
+    "defaultMessage": "Tu carpeta personal se sustituye por ~; no incluye textos, letras ni claves. Puedes revisarlo antes de publicarlo."
+  },
   "@yovoice.logs.copy": {
     "defaultMessage": "Copiar"
   },
@@ -4156,6 +4201,9 @@
   },
   "@yovoice.settings.modelDesc.drama": {
     "defaultMessage": "Etiquetas de hablante y evento · Voz predeterminada y clonación · 44.1 kHz"
+  },
+  "@yovoice.settings.modelDesc.audio8": {
+    "defaultMessage": "11 idiomas · Voz predeterminada y clonación · 44,1 kHz"
   },
   "@yovoice.options.silence_duration_sec": {
     "defaultMessage": "Silencio entre fragmentos (segundos)"
@@ -5603,6 +5651,12 @@
   "@yovoice.community.contents": {
     "defaultMessage": "Se suben el audio, la letra y los ajustes de generación de esta versión, pero no las voces de referencia. La canción se publica tras la revisión."
   },
+  "@yovoice.community.lyricsUnaligned": {
+    "defaultMessage": "La letra aún no está sincronizada, así que no aparecerá en la página de la comunidad. Puedes sincronizarla antes en la página de reproducción."
+  },
+  "@yovoice.community.skipLyrics": {
+    "defaultMessage": "Compartir sin letra"
+  },
   "@yovoice.community.terms": {
     "defaultMessage": "Tengo derecho a compartir esta canción y acepto las condiciones de la comunidad"
   },
@@ -7036,5 +7090,158 @@
   },
   "@yovoice.remoteVoice.forceHint": {
     "defaultMessage": "Administrator option. Relaxes soft resource headroom. The selected node and hard resource limits still apply."
+  },
+  "@yovoice.voice.dropAudio": {
+    "defaultMessage": "Arrastra audio aquí o haz clic para elegir un archivo"
+  },
+  "@yovoice.voice.source": {
+    "defaultMessage": "Origen del audio de referencia"
+  },
+  "@yovoice.voice.library": {
+    "defaultMessage": "Biblioteca de referencias"
+  },
+  "@yovoice.voice.generated": {
+    "defaultMessage": "Voces generadas"
+  },
+  "@yovoice.voice.searchGenerated": {
+    "defaultMessage": "Buscar voces generadas"
+  },
+  "@yovoice.voice.noGenerated": {
+    "defaultMessage": "Aún no hay voces generadas. Genera una para seleccionarla aquí como referencia."
+  },
+  "@yovoice.voice.noVoices": {
+    "defaultMessage": "Aún no hay audio de referencia. Importa o graba audio para usarlo aquí."
+  },
+  "@yovoice.voice.excerptTranscriptHelp": {
+    "defaultMessage": "La transcripción debe coincidir con el fragmento. Tras recortarlo, vuelve a introducirla o transcríbela más tarde."
+  },
+  "@yovoice.reference.customVoiceHelp": {
+    "defaultMessage": "La voz integrada determina el hablante; las instrucciones de estilo controlan la interpretación, la emoción y el ritmo. Para diseñar una voz nueva mediante una descripción, elige un modelo VoiceDesign."
+  },
+  "@yovoice.history.enabled": {
+    "defaultMessage": "Activado"
+  },
+  "@yovoice.history.disabled": {
+    "defaultMessage": "Desactivado"
+  },
+  "@yovoice.history.configuration": {
+    "defaultMessage": "Configuración de generación"
+  },
+  "@yovoice.history.exportConfiguration": {
+    "defaultMessage": "Exportar configuración"
+  },
+  "@yovoice.history.generatedAt": {
+    "defaultMessage": "Fecha de generación"
+  },
+  "@yovoice.history.generationText": {
+    "defaultMessage": "Texto de generación"
+  },
+  "@yovoice.history.savedParameters": {
+    "defaultMessage": "Parámetros guardados"
+  },
+  "@yovoice.history.snapshotHelp": {
+    "defaultMessage": "Esta configuración se guardó con la generación. Los cambios posteriores del proyecto o personaje no la modifican. No se deducen valores predeterminados del motor, hardware ni versiones de archivos del modelo que no se hayan registrado."
+  },
+  "@yovoice.ming.control": {
+    "defaultMessage": "Control"
+  },
+  "@yovoice.ming.controlHelp": {
+    "defaultMessage": "Cada generación usa un solo control."
+  },
+  "@yovoice.ming.control.voice_design": {
+    "defaultMessage": "Descripción de voz"
+  },
+  "@yovoice.ming.control.ip": {
+    "defaultMessage": "Voz integrada"
+  },
+  "@yovoice.ming.control.emotion": {
+    "defaultMessage": "Emoción"
+  },
+  "@yovoice.ming.control.dialect": {
+    "defaultMessage": "Dialecto"
+  },
+  "@yovoice.ming.control.basic": {
+    "defaultMessage": "Velocidad / tono / volumen"
+  },
+  "@yovoice.ming.control.freeform": {
+    "defaultMessage": "Instrucción libre"
+  },
+  "@yovoice.ming.freeform": {
+    "defaultMessage": "Instrucción libre"
+  },
+  "@yovoice.ming.freeformHelp": {
+    "defaultMessage": "Describe el tono, el ritmo y la expresión con tus palabras; no hace falta describir la voz."
+  },
+  "@yovoice.ming.freeformPlaceholder": {
+    "defaultMessage": "Por ejemplo: cuenta un cuento para dormir con voz suave y tranquila, como si consolaras a un niño."
+  },
+  "@yovoice.ming.emotionVoices": {
+    "defaultMessage": "Chino (con emociones)"
+  },
+  "@yovoice.ming.tagsHelp": {
+    "defaultMessage": "Elige una para añadirla al final del texto; la voz hará ese sonido ahí."
+  },
+  "@yovoice.ming.emotion.happy": {
+    "defaultMessage": "Alegre"
+  },
+  "@yovoice.ming.emotion.sad": {
+    "defaultMessage": "Triste"
+  },
+  "@yovoice.ming.emotion.angry": {
+    "defaultMessage": "Enfadado"
+  },
+  "@yovoice.ming.emotion.fearful": {
+    "defaultMessage": "Asustado"
+  },
+  "@yovoice.ming.emotion.disgusted": {
+    "defaultMessage": "Asqueado"
+  },
+  "@yovoice.ming.emotion.surprised": {
+    "defaultMessage": "Sorprendido"
+  },
+  "@yovoice.ming.emotion.neutral": {
+    "defaultMessage": "Neutral"
+  },
+  "@yovoice.ming.dialect.cantonese": {
+    "defaultMessage": "Cantonés"
+  },
+  "@yovoice.ming.dialect.chuanyu": {
+    "defaultMessage": "Dialecto de Sichuan"
+  },
+  "@yovoice.ming.speed.slow": {
+    "defaultMessage": "Lenta"
+  },
+  "@yovoice.ming.speed.medium": {
+    "defaultMessage": "Media"
+  },
+  "@yovoice.ming.speed.fast": {
+    "defaultMessage": "Rápida"
+  },
+  "@yovoice.ming.level.low": {
+    "defaultMessage": "Bajo"
+  },
+  "@yovoice.ming.level.medium": {
+    "defaultMessage": "Medio"
+  },
+  "@yovoice.ming.level.high": {
+    "defaultMessage": "Alto"
+  },
+  "@yovoice.options.template_name": {
+    "defaultMessage": "Control"
+  },
+  "@yovoice.options.emotion": {
+    "defaultMessage": "Emoción"
+  },
+  "@yovoice.options.dialect": {
+    "defaultMessage": "Dialecto"
+  },
+  "@yovoice.options.speed": {
+    "defaultMessage": "Velocidad"
+  },
+  "@yovoice.options.pitch": {
+    "defaultMessage": "Tono"
+  },
+  "@yovoice.options.volume": {
+    "defaultMessage": "Volumen"
   }
 }

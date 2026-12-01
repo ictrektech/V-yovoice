@@ -215,6 +215,9 @@
   "@yovoice.create.maxTokens": {
     "defaultMessage": "最大生成長度"
   },
+  "@yovoice.create.referencePerformance": {
+    "defaultMessage": "參考演繹"
+  },
   "@yovoice.create.mode.reference": {
     "defaultMessage": "參考演繹"
   },
@@ -3395,6 +3398,48 @@
   "@yovoice.logs.pages": {
     "defaultMessage": "日誌分頁"
   },
+  "@yovoice.feedback.title": {
+    "defaultMessage": "回報問題"
+  },
+  "@yovoice.feedback.report": {
+    "defaultMessage": "回報問題"
+  },
+  "@yovoice.feedback.export": {
+    "defaultMessage": "匯出診斷包"
+  },
+  "@yovoice.feedback.exportAgain": {
+    "defaultMessage": "重新匯出"
+  },
+  "@yovoice.feedback.openIssue": {
+    "defaultMessage": "開啟 GitHub issue"
+  },
+  "@yovoice.feedback.save": {
+    "defaultMessage": "儲存…"
+  },
+  "@yovoice.feedback.open": {
+    "defaultMessage": "開啟"
+  },
+  "@yovoice.feedback.attach": {
+    "defaultMessage": "描述問題並附上診斷包"
+  },
+  "@yovoice.feedback.serviceCrashed": {
+    "defaultMessage": "yovoice 上次沒有正常結束。"
+  },
+  "@yovoice.feedback.engineCrashed": {
+    "defaultMessage": "推論引擎意外結束了。"
+  },
+  "@yovoice.feedback.stepExport": {
+    "defaultMessage": "日誌、推論引擎錯誤和當機報告，存到容易找到的位置。"
+  },
+  "@yovoice.feedback.stepIssue": {
+    "defaultMessage": "版本、系統、核心和最近的錯誤碼已經填好。"
+  },
+  "@yovoice.feedback.stepAttach": {
+    "defaultMessage": "寫下當時在做什麼，再把診斷包拖進描述框。"
+  },
+  "@yovoice.feedback.privacy": {
+    "defaultMessage": "使用者主目錄已替換為 ~，不含正文、歌詞和金鑰。送出前可以先打開看看。"
+  },
   "@yovoice.logs.copy": {
     "defaultMessage": "複製"
   },
@@ -4156,6 +4201,9 @@
   },
   "@yovoice.settings.modelDesc.drama": {
     "defaultMessage": "說話者與事件標籤 · 預設音色與音色複製 · 44.1 kHz"
+  },
+  "@yovoice.settings.modelDesc.audio8": {
+    "defaultMessage": "11 種語言 · 預設音色與音色複製 · 44.1 kHz"
   },
   "@yovoice.options.silence_duration_sec": {
     "defaultMessage": "段落間靜音（秒）"
@@ -5654,6 +5702,12 @@
   "@yovoice.community.contents": {
     "defaultMessage": "會上傳這一版的音訊、歌詞和生成設定，不包含參考音色。審核通過後公開。"
   },
+  "@yovoice.community.lyricsUnaligned": {
+    "defaultMessage": "歌詞還沒對齊，社群頁不會顯示歌詞。可以先在播放頁對齊後再分享。"
+  },
+  "@yovoice.community.skipLyrics": {
+    "defaultMessage": "不帶歌詞分享"
+  },
   "@yovoice.community.terms": {
     "defaultMessage": "我有權分享這首歌，並同意社群條款"
   },
@@ -7036,5 +7090,158 @@
   },
   "@yovoice.remoteVoice.forceHint": {
     "defaultMessage": "管理員選項。僅放寬軟資源餘量，仍使用所選節點並檢查硬資源限制。"
+  },
+  "@yovoice.voice.dropAudio": {
+    "defaultMessage": "拖入音訊，或點擊選擇檔案"
+  },
+  "@yovoice.voice.source": {
+    "defaultMessage": "參考音訊來源"
+  },
+  "@yovoice.voice.library": {
+    "defaultMessage": "參考音訊庫"
+  },
+  "@yovoice.voice.generated": {
+    "defaultMessage": "生成歷史"
+  },
+  "@yovoice.voice.searchGenerated": {
+    "defaultMessage": "搜尋生成的語音"
+  },
+  "@yovoice.voice.noGenerated": {
+    "defaultMessage": "尚無生成的語音。生成後可在這裡選為參考音訊。"
+  },
+  "@yovoice.voice.noVoices": {
+    "defaultMessage": "還沒有參考音訊。匯入或錄製音訊後可在這裡選用。"
+  },
+  "@yovoice.voice.excerptTranscriptHelp": {
+    "defaultMessage": "原文須與節選一致。調整範圍後請重新填寫，或稍後使用語音辨識。"
+  },
+  "@yovoice.reference.customVoiceHelp": {
+    "defaultMessage": "內建音色決定說話人；風格指導控制語氣、情緒和語速。如需依描述設計新音色，請選擇 VoiceDesign 模型。"
+  },
+  "@yovoice.history.enabled": {
+    "defaultMessage": "開啟"
+  },
+  "@yovoice.history.disabled": {
+    "defaultMessage": "關閉"
+  },
+  "@yovoice.history.configuration": {
+    "defaultMessage": "生成設定"
+  },
+  "@yovoice.history.exportConfiguration": {
+    "defaultMessage": "匯出生成設定"
+  },
+  "@yovoice.history.generatedAt": {
+    "defaultMessage": "生成時間"
+  },
+  "@yovoice.history.generationText": {
+    "defaultMessage": "生成文字"
+  },
+  "@yovoice.history.savedParameters": {
+    "defaultMessage": "儲存的參數"
+  },
+  "@yovoice.history.snapshotHelp": {
+    "defaultMessage": "這是生成時儲存的設定快照，不隨目前作品或角色設定改變。未記錄的引擎預設值、硬體和模型檔案版本不會從目前設定補寫。"
+  },
+  "@yovoice.ming.control": {
+    "defaultMessage": "控制方式"
+  },
+  "@yovoice.ming.controlHelp": {
+    "defaultMessage": "每次生成只使用一種控制方式。"
+  },
+  "@yovoice.ming.control.voice_design": {
+    "defaultMessage": "聲音描述"
+  },
+  "@yovoice.ming.control.ip": {
+    "defaultMessage": "內建音色"
+  },
+  "@yovoice.ming.control.emotion": {
+    "defaultMessage": "情感"
+  },
+  "@yovoice.ming.control.dialect": {
+    "defaultMessage": "方言"
+  },
+  "@yovoice.ming.control.basic": {
+    "defaultMessage": "語速 / 音高 / 音量"
+  },
+  "@yovoice.ming.control.freeform": {
+    "defaultMessage": "自由指令"
+  },
+  "@yovoice.ming.freeform": {
+    "defaultMessage": "自由指令"
+  },
+  "@yovoice.ming.freeformHelp": {
+    "defaultMessage": "用自然語言說明語氣、節奏和表達方式，不必描述音色。"
+  },
+  "@yovoice.ming.freeformPlaceholder": {
+    "defaultMessage": "例如：用溫柔、舒緩的聲音講睡前故事，像在輕聲安慰孩子。"
+  },
+  "@yovoice.ming.emotionVoices": {
+    "defaultMessage": "中文（可選情感）"
+  },
+  "@yovoice.ming.tagsHelp": {
+    "defaultMessage": "選一個加到正文末尾，讀到這裡時發出對應的聲音。"
+  },
+  "@yovoice.ming.emotion.happy": {
+    "defaultMessage": "高興"
+  },
+  "@yovoice.ming.emotion.sad": {
+    "defaultMessage": "悲傷"
+  },
+  "@yovoice.ming.emotion.angry": {
+    "defaultMessage": "憤怒"
+  },
+  "@yovoice.ming.emotion.fearful": {
+    "defaultMessage": "恐懼"
+  },
+  "@yovoice.ming.emotion.disgusted": {
+    "defaultMessage": "厭惡"
+  },
+  "@yovoice.ming.emotion.surprised": {
+    "defaultMessage": "驚訝"
+  },
+  "@yovoice.ming.emotion.neutral": {
+    "defaultMessage": "中性"
+  },
+  "@yovoice.ming.dialect.cantonese": {
+    "defaultMessage": "粵語"
+  },
+  "@yovoice.ming.dialect.chuanyu": {
+    "defaultMessage": "川渝話"
+  },
+  "@yovoice.ming.speed.slow": {
+    "defaultMessage": "慢"
+  },
+  "@yovoice.ming.speed.medium": {
+    "defaultMessage": "中"
+  },
+  "@yovoice.ming.speed.fast": {
+    "defaultMessage": "快"
+  },
+  "@yovoice.ming.level.low": {
+    "defaultMessage": "低"
+  },
+  "@yovoice.ming.level.medium": {
+    "defaultMessage": "中"
+  },
+  "@yovoice.ming.level.high": {
+    "defaultMessage": "高"
+  },
+  "@yovoice.options.template_name": {
+    "defaultMessage": "控制方式"
+  },
+  "@yovoice.options.emotion": {
+    "defaultMessage": "情感"
+  },
+  "@yovoice.options.dialect": {
+    "defaultMessage": "方言"
+  },
+  "@yovoice.options.speed": {
+    "defaultMessage": "語速"
+  },
+  "@yovoice.options.pitch": {
+    "defaultMessage": "音高"
+  },
+  "@yovoice.options.volume": {
+    "defaultMessage": "音量"
   }
 }

@@ -46,6 +46,7 @@ func Call(ctx context.Context, w *workbench.Workbench, method string, data json.
 		Path          string    `json:"path"`
 		Base64        string    `json:"base64"`
 		ReferenceText string    `json:"referenceText"`
+		Range         []float64 `json:"range"`
 		Model         string    `json:"model"`
 		Version       string    `json:"version"`
 		Times         []float64 `json:"times"`
@@ -133,7 +134,7 @@ func Call(ctx context.Context, w *workbench.Workbench, method string, data json.
 	case "character.discardPreview":
 		return true, w.DiscardPreview(p.ID)
 	case "voice.fromGeneration":
-		return w.VoiceFromGeneration(p.ID, p.Name, p.ReferenceText)
+		return w.VoiceFromGeneration(p.ID, p.Name, p.ReferenceText, p.Range)
 	case "timeline.fromGeneration":
 		return w.ImportTimelineGeneration(ctx, p.ID)
 	case "voice.update":
@@ -499,6 +500,14 @@ func Call(ctx context.Context, w *workbench.Workbench, method string, data json.
 			return nil, msg.Err(msg.ErrRequestInvalid, nil)
 		}
 		return diag.Query(w.Store.Root, filter)
+	case "diagnostics.report":
+		// 反馈问题用的摘要：最近的异常退出、错误码，以及预填了运行环境的 GitHub issue 地址。
+		s := w.Store.Read()
+		env := diag.Environment{Version: schema.Clip(p.Version, 40), Backend: s.Preferences.Backend}
+		if s.RuntimeVersion != nil {
+			env.Engine = *s.RuntimeVersion
+		}
+		return diag.Summarize(w.Store.Root, env, time.Now())
 	case "logs.export":
 		if p.Path == "" {
 			return nil, msg.Err(msg.ErrRequestInvalid, nil)

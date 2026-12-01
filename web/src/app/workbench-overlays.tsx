@@ -11,6 +11,7 @@ import { call } from '../shared/lib/client';
 import { formatNotice } from '../shared/i18n/format';
 import { isAligner, isIndexModel, type Character, type Draft, type Generation, type ModelPackage, type State, type Voice } from '../shared/workbench';
 import { LiveAudioNotice } from '../features/media/live-audio-notice';
+import { CrashNotice } from '../features/settings/crash-notice';
 import { Notifications } from './notifications';
 import { PronunciationDialog, type Pronunciation } from './pronunciation-dialog';
 import type { DraftSession } from './use-draft-session';
@@ -46,7 +47,7 @@ export function WorkbenchOverlays({ state, catalog, ready, error, setError, page
   }
   return <>
     <PageBoundary name="notifications" resetKey={error}><Notifications error={error} clearError={() => setError('')} activity={activity} modelActivity={state.modelActivity} draftId={draft.id} page={page} cancel={() => run(() => call('operation.cancel'))} cancelModel={() => run(() => call('model.cancel'))}
-      aiTask={state.aiTask} aiTitle={state.drafts.find(item => item.id === state.aiTask?.projectId)?.title} openAITask={() => { const target = state.drafts.find(item => item.id === state.aiTask?.projectId); if (target) selectDraft(target); }}><UpdateNotice /><LiveAudioNotice projectId={draft.id} page={page} activity={state.activity} /></Notifications></PageBoundary>
+      aiTask={state.aiTask} aiTitle={state.drafts.find(item => item.id === state.aiTask?.projectId)?.title} openAITask={() => { const target = state.drafts.find(item => item.id === state.aiTask?.projectId); if (target) selectDraft(target); }}><UpdateNotice /><CrashNotice /><LiveAudioNotice projectId={draft.id} page={page} activity={state.activity} /></Notifications></PageBoundary>
     <PageBoundary name="update-dialog"><UpdateDialogHost /></PageBoundary>
     {ready && !draft.subtitles && !instrumental && isIndexModel(draft.modelId) && page === 'create' && !voicePicker && !pronunciation && !deleteTarget ? <PageBoundary name="selection-action"><SelectionAction key={draft.id} editor={editor} onEdit={annotate} /></PageBoundary> : null}
 
@@ -56,7 +57,7 @@ export function WorkbenchOverlays({ state, catalog, ready, error, setError, page
     {nowPlaying ? <PageBoundary name="now-playing"><Suspense fallback={null}><NowPlaying item={nowPlaying} title={nowPlaying.title} versions={state.history.filter(item => item.settings.id === nowPlaying.settings.id && !item.segment)}
       aligner={state.models.some(model => isAligner(model.id))} activity={activity} getAligner={() => { setNowPlaying(null); openSettings(catalog.find(model => model.family === 'lyric_align')?.id, 'models'); }} close={() => setNowPlaying(null)} /></Suspense></PageBoundary> : null}
     {voiceEditor ? <PageBoundary name="voice-editor"><VoiceEditor item={voiceEditor} state={state} close={() => setVoiceEditor(null)} /></PageBoundary> : null}
-    {voicePicker ? <PageBoundary name="voice-picker"><Suspense fallback={<p role="status">{t('@yovoice.app.loadingVoicePicker')}</p>}><VoicePicker adding={voicePicker === 'add'} voices={state.voices} onClose={() => setVoicePicker(null)} onSelect={voice => { if ((activeSpeaker || draft.performance) && voicePicker !== 'add') { changeSpeaker(voicePicker === 'emotion' ? { emotionVoiceId: voice.id } : { voiceId: voice.id, referenceText: voice.referenceText ?? '' }); setVoicePicker(null); } else selectVoice(voice); }} /></Suspense></PageBoundary> : null}
+    {voicePicker ? <PageBoundary name="voice-picker"><Suspense fallback={<p role="status">{t('@yovoice.app.loadingVoicePicker')}</p>}><VoicePicker adding={voicePicker === 'add'} voices={state.voices} history={state.history} onClose={() => setVoicePicker(null)} onSelect={voice => { if ((activeSpeaker || draft.performance) && voicePicker !== 'add') { changeSpeaker(voicePicker === 'emotion' ? { emotionVoiceId: voice.id } : { voiceId: voice.id, referenceText: voice.referenceText ?? '' }); setVoicePicker(null); } else selectVoice(voice); }} /></Suspense></PageBoundary> : null}
     {pronunciation ? <PageBoundary name="pronunciation"><PronunciationDialog pronunciation={pronunciation} setPronunciation={setPronunciation} draft={draft} change={change} editor={editor} /></PageBoundary> : null}
     {showIntro ? <PageBoundary name="intro"><Suspense fallback={null}><IntroScreen onStart={finishIntro} /></Suspense></PageBoundary> : null}
     {showTour ? <PageBoundary name="tour"><Suspense fallback={null}><GuideTour hidden={state.preferences.hiddenFeatures} onClose={finishTour} /></Suspense></PageBoundary> : null}

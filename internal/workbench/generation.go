@@ -55,8 +55,6 @@ func (w *Workbench) Synthesize(ctx context.Context, d schema.Draft) (schema.Gene
 	state := w.Store.Read()
 	for _, g := range state.History {
 		if g.Settings.ID == d.ID {
-			// 自动修剪无所属作品的 API 历史记录，最多保留 50 条
-			w.pruneOrphanHistory(50)
 			return g, nil
 		}
 	}
@@ -65,25 +63,6 @@ func (w *Workbench) Synthesize(ctx context.Context, d schema.Draft) (schema.Gene
 		return schema.Generation{}, msg.Err(*activity.ErrorCode, activity.ErrorParams)
 	}
 	return schema.Generation{}, msg.Err(msg.ErrGenerateFailed, nil)
-}
-
-// pruneOrphanHistory 只保留最新的 max 条孤儿历史（接口生成不建作品），时间线仍在使用的版本不计入也不删除。
-// 与 CleanupResiduals 一致，24 小时内的结果始终保留，远程客户端可能稍后才下载音频。
-func (w *Workbench) pruneOrphanHistory(max int) {
-	w.edit.Lock()
-	defer w.edit.Unlock()
-	orphans := orphanGenerations(w.Store.Read())
-	if len(orphans) <= max {
-		return
-	}
-	cutoff := time.Now().Add(-orphanHistoryGrace)
-	ids := map[string]bool{}
-	for _, g := range orphans[max:] {
-		if g.CreatedAt.Before(cutoff) {
-			ids[g.ID] = true
-		}
-	}
-	_ = w.removeGenerations(ids, nil)
 }
 
 func (w *Workbench) generateAudio(d schema.Draft, previewID, cueID, clipID string) error {
