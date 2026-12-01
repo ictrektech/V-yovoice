@@ -15,7 +15,7 @@ dependencies = [
 
 [project.optional-dependencies]
 runtime = ["sherpa-onnx>=1.12"]
-test = ["pytest>=8,<9", "pytest-asyncio>=0.25,<1", "PyYAML>=6,<7"]
+test = ["pytest>=8,<9", "pytest-asyncio>=0.25,<1", "PyYAML>=6,<7", "jsonschema>=4,<5"]
 export-seaco = ["funasr==1.2.6", "onnx==1.17.0", "torch==2.11.0", "torchaudio==2.11.0", "onnxruntime==1.23.2", "modelscope-hub==0.4.6"]
 
 [build-system]
