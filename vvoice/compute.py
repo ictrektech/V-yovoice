@@ -18,16 +18,16 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Resp
 from pydantic import BaseModel, ConfigDict, Field
 
 from .admission import configuration
-from .catalog import find_model, model_root, resolve_files, shared_files_for
+from .catalog import find_model
 from .config import settings
 from .dialogue import Identity, _admin, _verify_user
 from .modelhub import list_models
 from .scheduling_options import operator_headers
 from .worker import MODE
 from .worker_execution import MAX_AUDIO_BYTES, TASK_TYPE, SpeechParameters
-from .worker_models import EMBED, MAX_OUTPUT_BYTES, MODELS, SENSEVOICE, SYNTHESIZE, model_ids, model_spec, workbench_models
+from .worker_models import EMBED, MAX_OUTPUT_BYTES, MODELS, SENSEVOICE, SYNTHESIZE, model_ids, weight_files, workbench_models
 from .speakers import DEFAULT_IDENTIFY_THRESHOLD, SpeakerStore, open_speaker_store
-from .worker_weights import CHUNK_BYTES, write_json
+from .worker_weights import CHUNK_BYTES, Manifest, write_json
 
 router = APIRouter(prefix="/api/v1/compute")
 DEPLOYMENT_ID = r"^[a-f0-9]{32}$"
@@ -71,18 +71,25 @@ async def require_admin(identity: Identity = Depends(_verify_user)) -> None:
         raise HTTPException(403, "VOICE_COMPUTE_ADMIN_REQUIRED")
 
 
-async def node_names(connection: httpx.AsyncClient) -> dict[tuple[str, str], str]:
+async def node_inventory(connection: httpx.AsyncClient) -> dict[tuple[str, str], dict]:
     # 仅附加显示名。节点目录暂不可读时仍保留可调用的部署和节点 ID。
     try:
         inventory = await scheduler(connection, "GET", "managed-nodes")
     except HTTPException:
         return {}
     return {
-        (kind, row["id"]): name
+        (kind, row["id"]): row
         for kind, field in (("ssh", "items"), ("cluster", "cluster_nodes"))
         for row in inventory.get(field, [])
-        if (name := row.get("name") or row.get("hostname"))
     }
+
+
+def node_name(row: dict) -> str | None:
+    return row.get("name") or row.get("hostname")
+
+
+async def node_names(connection: httpx.AsyncClient) -> dict[tuple[str, str], str | None]:
+    return {key: node_name(row) for key, row in (await node_inventory(connection)).items()}
 
 
 @router.get("/placements")
@@ -110,10 +117,10 @@ async def placements(task_type: Literal["voice.transcribe", "voice.synthesize", 
 @router.get("/deployments", dependencies=[Depends(require_admin)])
 async def deployments():
     async with client() as connection:
-        access, rows, names = await asyncio.gather(
+        access, rows, inventory = await asyncio.gather(
             scheduler(connection, "GET", f"backend-deployment-access/{settings.app_id}"),
             scheduler(connection, "GET", "backend-deployments"),
-            node_names(connection),
+            node_inventory(connection),
         )
         async def describe(row):
             registered = []
@@ -124,12 +131,15 @@ async def deployments():
                 except HTTPException as error:
                     if error.status_code != 409:
                         raise
-            return {**row, "node_name": names.get((row["target_kind"], row["target_id"])),
+            node = inventory.get((row["target_kind"], row["target_id"]), {})
+            return {**row, "node_name": node_name(node),
+                    "shared_weights_enabled": row["target_kind"] == "ssh" and
+                    (node.get("app_model_hub_nfs") is True or node.get("app_model_hub_local") is True),
                     "registered_models": registered,
                     "preparations": [record for key in model_ids() if (record := read_preparation(row["id"], key))]}
         descriptions = await asyncio.gather(*(describe(row) for row in rows["items"]
                                               if worker_deployment(row) and row["state"] != "removed"))
-    targets = [{**target, "node_name": names.get((target["kind"], target["id"]))}
+    targets = [{**target, "node_name": node_name(inventory.get((target["kind"], target["id"]), {}))}
                for target in access.get("targets", [])]
     models = await preparation_models()
     return {"targets": targets, "images": access.get("images", {}), "models": models,
@@ -301,32 +311,7 @@ async def run_preparation(key: tuple[str, str], path: str, status_path: Path, re
 
 def source_files(model_id: str = SENSEVOICE) -> tuple[list[dict], dict[str, Path]]:
     try:
-        creative = workbench_models().get(model_id)
-        item = creative or find_model(model_id)
-        root = model_root(item).resolve()
-        if creative:
-            files = shared_files_for(item, root)
-            paths = {f"file_{i}": (root / row["path"]).resolve() for i, row in enumerate(files)}
-            if not all(path.is_relative_to(root) for path in paths.values()):
-                raise ValueError()
-        else:
-            paths = {role: Path(path) for role, path in resolve_files(item).items()}
-        for name in item["runtime"].get("rule_fsts", []):
-            rule = (root / name).resolve()
-            if not rule.is_relative_to(root):
-                raise ValueError()
-            paths[f"fst-{rule.stem}"] = rule
-        if {role: path.name for role, path in paths.items()} != model_spec(model_id)[1]:
-            raise ValueError()
-        records = []
-        for role, path in paths.items():
-            digest = hashlib.sha256()
-            with path.open("rb") as stream:
-                for chunk in iter(lambda: stream.read(CHUNK_BYTES), b""):
-                    digest.update(chunk)
-            records.append({"file_id": role, "path": path.name, "size_bytes": path.stat().st_size,
-                            "sha256": digest.hexdigest()})
-        return records, paths
+        return weight_files(model_id)
     except (KeyError, OSError, ValueError):
         raise HTTPException(409, "VOICE_COMPUTE_SOURCE_MODEL_UNAVAILABLE") from None
 
@@ -335,21 +320,39 @@ async def prepare(connection: httpx.AsyncClient, path: str, mode: WeightMode = "
                   progress: Callable[[str, str | None, int, int], None] | None = None, *,
                   model_id: str = SENSEVOICE):
     report = progress or (lambda *_: None)
-    files, paths = await asyncio.to_thread(source_files, model_id)
-    manifest = {"model_id": model_id, "files": files}
     base = f"{path}/transfers"
-    total = sum(row["size_bytes"] for row in files)
+    source = None
     if mode != "copy":
         try:
-            shared = [
-                {**row, "shared_path": paths[row["file_id"]].relative_to(settings.modelhub_root.resolve()).as_posix()}
-                for row in files
-            ]
             report("mounting", "shared", 0, 0)
             share = await scheduler(connection, "GET", f"{path}/model-hub")
             if share.get("state") != "ready":
                 raise HTTPException(409, "BACKEND_SHARED_MODEL_HUB_UNAVAILABLE")
-            receipt = await scheduler(connection, "POST", base, json={**manifest, "files": shared, "source": "shared"})
+            manifest = None
+            if share.get("weight_transport") in {"local", "nfs"}:
+                try:
+                    observed = await scheduler(connection, "GET", f"{path}/model-hub/models/{model_id}/manifest", timeout=310)
+                except HTTPException as error:
+                    if error.detail not in {"BACKEND_SHARED_MODEL_HUB_UNAVAILABLE", "BACKEND_TRANSFER_NOT_FOUND"}:
+                        raise
+                else:
+                    try:
+                        verified = Manifest.model_validate(observed)
+                    except ValueError:
+                        raise HTTPException(503, "VOICE_COMPUTE_SCHEDULER_UNAVAILABLE") from None
+                    if verified.source != "shared" or verified.model_id != model_id:
+                        raise HTTPException(503, "VOICE_COMPUTE_SCHEDULER_UNAVAILABLE")
+                    manifest = verified.model_dump()
+            if manifest is None:
+                source = await asyncio.to_thread(source_files, model_id)
+                files, paths = source
+                shared = [
+                    {**row, "shared_path": paths[row["file_id"]].relative_to(settings.modelhub_root.resolve()).as_posix()}
+                    for row in files
+                ]
+                manifest = {"model_id": model_id, "files": shared, "source": "shared"}
+            total = sum(row["size_bytes"] for row in manifest["files"])
+            receipt = await scheduler(connection, "POST", base, json=manifest)
             transfer = receipt["transfer_id"]
             report("target_check", "shared", 0, 0)
             await scheduler(connection, "POST", f"{base}/{transfer}/complete", timeout=310)
@@ -362,6 +365,9 @@ async def prepare(connection: httpx.AsyncClient, path: str, mode: WeightMode = "
         else:
             report("registering", "shared", total, total)
             return await scheduler(connection, "POST", f"{path}/models", json={"model_id": model_id, "transfer_id": transfer})
+    files, paths = source if source is not None else await asyncio.to_thread(source_files, model_id)
+    manifest = {"model_id": model_id, "files": files}
+    total = sum(row["size_bytes"] for row in files)
     report("copying", "copy", 0, total)
     receipt = await scheduler(connection, "POST", base, json=manifest)
     transfer = receipt["transfer_id"]

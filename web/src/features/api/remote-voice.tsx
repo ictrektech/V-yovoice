@@ -15,7 +15,7 @@ type Preparation = {
   state: 'preparing' | 'registered' | 'failed' | 'interrupted'; phase: string;
   received_bytes: number; total_bytes: number; error: string | null;
 };
-type Deployment = { id: string; target_id: string; target_kind: Target['kind']; profile: string; node_name?: string | null; image: string; state: string; last_error?: string | null; preparations: Preparation[]; registered_models: string[] };
+type Deployment = { id: string; target_id: string; target_kind: Target['kind']; profile: string; node_name?: string | null; image: string; state: string; last_error?: string | null; shared_weights_enabled?: boolean; preparations: Preparation[]; registered_models: string[] };
 type ComputeModel = { model_id: string; name: string; kind: string; ready: boolean; status: string; progress?: number; error?: string | null };
 type Overview = { models: ComputeModel[]; targets: Target[]; images: Record<string, string>; deployments: Deployment[] };
 const deploymentsPath = '/api/v1/compute/deployments';
@@ -182,10 +182,12 @@ function RemoteVoice({ onClose }: { onClose: () => void }) {
           const registered = row.registered_models ?? [];
           const running = row.state === 'running' && !row.last_error;
           const preparing = preparations.some(item => item.state === 'preparing');
-          const candidates = (overview.models ?? []).filter(item => item.ready && !registered.includes(item.model_id));
-          const modelId = candidates.some(item => item.model_id === modelIds[row.id]) ? modelIds[row.id] : candidates[0]?.model_id;
-          const previous = preparations.find(item => item.model_id === modelId);
+          const available = (overview.models ?? []).filter(item => !registered.includes(item.model_id));
+          const initial = available.find(item => item.ready) ?? available[0];
+          const previous = preparations.find(item => item.model_id === (modelIds[row.id] ?? initial?.model_id));
           const mode = modes[row.id] ?? previous?.weight_mode ?? 'auto';
+          const candidates = available.filter(item => item.ready || (row.shared_weights_enabled && mode !== 'copy'));
+          const modelId = candidates.some(item => item.model_id === modelIds[row.id]) ? modelIds[row.id] : candidates[0]?.model_id;
           const modelNames = new Map((overview.models ?? []).map(item => [item.model_id, item.name]));
           return <VStack key={row.id} gap={2}>
             <strong>{name} · {row.profile}</strong>
@@ -207,14 +209,14 @@ function RemoteVoice({ onClose }: { onClose: () => void }) {
                   </HStack> : null}
                 </VStack>;
               })}
-              {!preparing && modelId ? <HStack gap={2} wrap="wrap" vAlign="end">
-                <Selector label={`${tr('model')} · ${name}`} value={modelId} options={candidates.map(item => ({
+              {!preparing && available.length ? <HStack gap={2} wrap="wrap" vAlign="end">
+                {modelId ? <Selector label={`${tr('model')} · ${name}`} value={modelId} options={candidates.map(item => ({
                   value: item.model_id, label: item.name,
-                }))} onChange={value => setModelIds(current => ({ ...current, [row.id]: value }))} isDisabled={!!busy} />
+                }))} onChange={value => setModelIds(current => ({ ...current, [row.id]: value }))} isDisabled={!!busy} /> : null}
                 <Selector label={`${tr('weightMode')} · ${name}`} value={mode}
                   options={weights.map(value => ({ value, label: tr(`weight.${value}`) }))}
                   onChange={value => setModes(current => ({ ...current, [row.id]: value as WeightMode }))} isDisabled={!!busy} />
-                <Button label={tr('prepare')} variant="primary" isDisabled={!!busy} onClick={() => control(row.id, 'prepare', modelId, mode)} />
+                {modelId ? <Button label={tr('prepare')} variant="primary" isDisabled={!!busy} onClick={() => control(row.id, 'prepare', modelId, mode)} /> : null}
               </HStack> : null}
               {!preparing && !modelId && !registered.length ? <p>{tr('sourceMissing')}</p> : null}
             </> : null}

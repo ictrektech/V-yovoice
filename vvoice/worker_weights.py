@@ -77,8 +77,17 @@ class WeightStore:
         self.shared = shared
         self.lock = RLock()
 
+    def shared_scope(self) -> Path | None:
+        for path in (self.shared, self.shared / "export"):
+            try:
+                if path.is_dir() and path.resolve(strict=True) == path and os.statvfs(path).f_flag & os.ST_RDONLY:
+                    return path
+            except OSError:
+                continue
+        return None
+
     def shared_available(self) -> bool:
-        return os.path.ismount(self.shared) and (self.shared / "export").is_dir()
+        return self.shared_scope() is not None and (self.shared / "export").is_dir()
 
     @contextmanager
     def transfer(self, transfer_id: str):
@@ -109,7 +118,8 @@ class WeightStore:
             return directory / "files" / row.file_id / row.path
         root = self.shared.resolve()
         path = (root / row.shared_path).resolve()
-        if not self.shared_available() or not path.is_relative_to(root):
+        scope = self.shared_scope()
+        if scope is None or not path.is_relative_to(scope):
             raise HTTPException(409, "WEIGHT_SHARED_UNAVAILABLE")
         return path
 

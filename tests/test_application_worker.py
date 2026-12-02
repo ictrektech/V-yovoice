@@ -256,6 +256,44 @@ def test_weight_mode_is_honored(monkeypatch, tmp_path, mode, shared_ready, expec
         assert all(not path.endswith('/model-hub') for _, path, _ in calls)
 
 
+@pytest.mark.parametrize("transport", ["local", "nfs"])
+def test_shared_worker_prepares_without_primary_weights(monkeypatch, tmp_path, transport):
+    from vvoice import compute
+    from vvoice.catalog import catalog, model_root
+    from vvoice.worker_weights import WeightStore
+
+    model_id = "sensevoice-int8"
+    item = next(item for item in catalog() if item["key"] == model_id)
+    share = tmp_path / "share"
+    root = model_root(item, share)
+    root.mkdir(parents=True)
+    for name in item["runtime"]["files"].values():
+        (root / name).write_bytes(name.encode())
+    original_init = WeightStore.__init__
+    monkeypatch.setattr(WeightStore, "__init__", lambda self, _root, _share: original_init(self, tmp_path / "worker", share))
+    monkeypatch.setattr(WeightStore, "shared_scope", lambda self: share if transport == "nfs" else share / "export")
+    monkeypatch.setattr(compute, "source_files", lambda _: pytest.fail("主节点不应读取权重"))
+    token = "a" * 64
+    monkeypatch.setenv("V_SCHEDULER_BACKEND_CHANNEL_TOKEN", token)
+    worker = build_worker(base64.b64encode(json.dumps({"mode":"application-backend-v1","profile":"arm-cpu"}).encode()).decode())
+    with TestClient(worker, headers={"Authorization": "Bearer " + token}) as client:
+        async def request(_client, method, path, **kwargs):
+            assert method != "PUT"
+            suffix = path.removeprefix("deployment")
+            if suffix == "/models":
+                return {"model_id": model_id, **kwargs["json"]}
+            response = client.request(method, "/scheduler" + suffix, json=kwargs.get("json"))
+            assert response.status_code == 200, response.text
+            data = response.json()
+            return {**data, "weight_transport": transport} if suffix == "/model-hub" else data
+
+        monkeypatch.setattr(compute, "scheduler", request)
+        result = asyncio.run(compute.prepare(None, "deployment", "shared"))
+    assert result["model_id"] == model_id
+    assert (tmp_path / "worker" / result["transfer_id"] / "verified.json").is_file()
+    assert not (tmp_path / "worker" / result["transfer_id"] / "files").exists()
+
+
 def test_speech_output_is_bound_to_selected_node_and_verified(monkeypatch):
     import httpx
     from fastapi import FastAPI

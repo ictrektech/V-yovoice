@@ -95,10 +95,10 @@ def catalog() -> list[dict[str, Any]]:
     return result
 
 
-def model_root(item: dict[str, Any]) -> Path:
+def model_root(item: dict[str, Any], modelhub_root: Path | None = None) -> Path:
     source = str(item.get("source") or "ms")
     repo = str(item.get("remote_repo") or item["modelscope_repo"])
-    return settings.modelhub_root / "export" / source / repo / "current"
+    return (modelhub_root or settings.modelhub_root) / "export" / source / repo / "current"
 
 
 def descriptor_for(item: dict[str, Any]) -> dict[str, Any]:
@@ -120,11 +120,11 @@ def descriptor_for(item: dict[str, Any]) -> dict[str, Any]:
     return item
 
 
-def resolve_files(item: dict[str, Any]) -> dict[str, str]:
+def resolve_files(item: dict[str, Any], root: Path | None = None) -> dict[str, str]:
     verified = worker_files.get()
     if verified is not None and item["key"] in verified:
         return verified[item["key"]]
-    root = model_root(item).resolve()
+    root = (root or model_root(item)).resolve()
     resolved: dict[str, str] = {}
     for field, relative in item["runtime"]["files"].items():
         targets = []

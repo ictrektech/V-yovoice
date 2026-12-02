@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { resolve } from 'node:path';
 import { emptyState } from '../src/shared/workbench';
 
-test('VOS 语音识别页在所选节点部署、登记模型并核对转写回执', async ({ page }) => {
+for (const weightMode of ['copy', 'shared'] as const) test(`VOS 语音识别页在所选节点部署、登记模型并核对转写回执（${weightMode}）`, async ({ page }) => {
   test.skip(process.env.VITE_VOS !== 'true' || !process.env.VVOICE_SERVICE_DIST, '需要 VOS 构建');
   const targets = [
     { kind: 'ssh', id: 'gpu-a', profile: 'dgx-spark', node_name: 'Spark A' },
@@ -49,15 +49,15 @@ test('VOS 语音识别页在所选节点部署、登记模型并核对转写回�
       return route.fulfill({ json: { id: selected.deployment_id } });
     }
     return route.fulfill({ json: {
-      targets, models: [{ model_id: selected.model_id, name: 'SenseVoice INT8', kind: 'asr', ready: true }], images: { 'dgx-spark': 'registry.example/voice:thor' },
+      targets, models: [{ model_id: selected.model_id, name: 'SenseVoice INT8', kind: 'asr', ready: weightMode === 'copy' }], images: { 'dgx-spark': 'registry.example/voice:thor' },
       deployments: deployed ? [{ id: selected.deployment_id, target_id: 'gpu-b', target_kind: 'ssh',
         profile: 'dgx-spark', node_name: 'Spark B', image: 'registry.example/voice:thor', state: 'running',
-        registered_models: prepared ? [selected.model_id] : [], preparations: [] }] : [],
+        registered_models: prepared ? [selected.model_id] : [], preparations: [], shared_weights_enabled: weightMode === 'shared' }] : [],
     } });
   });
   await page.route('**/api/v1/compute/deployments/second-deployment/models', route => {
     expect(route.request().method()).toBe('POST');
-    expect(route.request().postDataJSON()).toEqual({ model_id: 'sensevoice-int8', weight_mode: 'copy' });
+    expect(route.request().postDataJSON()).toEqual({ model_id: 'sensevoice-int8', weight_mode: weightMode });
     prepared = true;
     return route.fulfill({ json: selected });
   });
@@ -84,7 +84,7 @@ test('VOS 语音识别页在所选节点部署、登记模型并核对转写回�
   await page.getByRole('option', { name: 'Spark B · dgx-spark' }).click();
   await dialog.getByRole('button', { name: '部署后端' }).click();
   await dialog.getByRole('combobox', { name: '权重方式 · Spark B' }).click();
-  await page.getByRole('option', { name: '传输到节点' }).click();
+  await page.getByRole('option', { name: weightMode === 'copy' ? '传输到节点' : 'Model Hub 只读挂载' }).click();
   await dialog.getByRole('button', { name: '准备并登记模型' }).click();
   await expect(dialog.getByText(/SenseVoice INT8 · 可用/)).toBeVisible();
   await dialog.getByRole('button', { name: '关闭' }).click();

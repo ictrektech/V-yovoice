@@ -14,7 +14,7 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from .worker_execution import ComputeWorker
-from .worker_models import model_ids, model_spec
+from .worker_models import model_ids, model_spec, weight_files
 from .worker_weights import CHUNK_BYTES, MANIFEST_BYTES, Manifest, WeightStore
 
 MODE = "application-backend-v1"
@@ -69,6 +69,20 @@ def build_worker(encoded: str) -> FastAPI:
     @app.get("/scheduler/model-hub", dependencies=channel)
     def model_hub():
         return {"state": "ready" if store.shared_available() else "unavailable"}
+
+    @app.get("/scheduler/model-hub/models/{model_id}/manifest", dependencies=channel)
+    def shared_manifest(model_id: str) -> Manifest:
+        scope = store.shared_scope()
+        if scope is None:
+            raise HTTPException(409, "WEIGHT_SHARED_UNAVAILABLE")
+        try:
+            files, paths = weight_files(model_id, store.shared, scope)
+            return Manifest.model_validate({"model_id": model_id, "source": "shared", "files": [
+                {**row, "shared_path": paths[row["file_id"]].relative_to(store.shared).as_posix()}
+                for row in files
+            ]})
+        except (KeyError, OSError, ValueError):
+            raise HTTPException(409, "WEIGHT_SHARED_UNAVAILABLE") from None
 
     @app.get("/scheduler/capabilities", dependencies=channel)
     def capabilities():
