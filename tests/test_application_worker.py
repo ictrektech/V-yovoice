@@ -11,6 +11,46 @@ from vvoice.worker import build_worker
 from vvoice.worker_models import SENSEVOICE_LIMITS
 
 
+def test_nfs_reconciliation_only_prepares_ready_primary_models(monkeypatch, tmp_path):
+    from contextlib import asynccontextmanager
+    from dataclasses import replace
+
+    from vvoice import compute
+
+    deployment = "a" * 32
+    ready_model = "sensevoice-int8"
+    enqueued = []
+
+    @asynccontextmanager
+    async def client():
+        yield None
+
+    async def scheduler(_connection, _method, path):
+        if path == "backend-deployments":
+            return {"items": [{"id": deployment, "app_id": compute.settings.app_id, "state": "running",
+                               "config": {"mode": compute.MODE}}]}
+        if path.endswith("/model-hub"):
+            return {"state": "ready", "weight_transport": "nfs", "configured_transport": "nfs"}
+        return {"items": []}
+
+    async def preparation_models():
+        return [{"model_id": "vits-zh", "ready": False}, {"model_id": ready_model, "ready": True}]
+
+    def enqueue(key, _path, mode, *, automatic):
+        enqueued.append((key, mode, automatic))
+
+    monkeypatch.setattr(compute, "settings", replace(compute.settings, data_dir=tmp_path))
+    monkeypatch.setattr(compute, "client", client)
+    monkeypatch.setattr(compute, "scheduler", scheduler)
+    monkeypatch.setattr(compute, "preparation_models", preparation_models)
+    monkeypatch.setattr(compute, "model_ids", lambda: ["vits-zh", ready_model])
+    monkeypatch.setattr(compute, "enqueue", enqueue)
+
+    asyncio.run(compute.reconcile_models())
+
+    assert enqueued == [((deployment, ready_model), "auto", True)]
+
+
 def test_model_preparation_route_reaches_the_registration_handler(monkeypatch, tmp_path):
     from contextlib import asynccontextmanager
     from dataclasses import replace

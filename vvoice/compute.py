@@ -370,6 +370,7 @@ async def download_target_model(connection, path: str, model_id: str, report) ->
 
 
 async def reconcile_models() -> None:
+    primary_ready = None
     async with client() as connection:
         deployments = await scheduler(connection, "GET", "backend-deployments")
         for row in deployments["items"]:
@@ -385,6 +386,8 @@ async def reconcile_models() -> None:
                 mode = hub.get("configured_transport")
                 if mode in {"local", "nfs"} and (hub["state"] != "ready" or hub["weight_transport"] != mode):
                     continue
+                if mode == "nfs" and primary_ready is None:
+                    primary_ready = {model["model_id"] for model in await preparation_models() if model["ready"]}
                 remote = await scheduler(connection, "GET", f"{path}/model-hub/models") if mode == "local" else None
                 available = {model["model_id"] for model in ready["items"]}
                 for model_id in model_ids():
@@ -392,6 +395,8 @@ async def reconcile_models() -> None:
                     saved = preparation_path(*key)
                     if (model_id in available or saved.with_suffix(".disabled").exists()
                         or _retry_after.get(key, 0) > monotonic()):
+                        continue
+                    if mode == "nfs" and model_id not in (primary_ready or ()):
                         continue
                     if remote is not None:
                         source, repo, files = repository(model_id)
