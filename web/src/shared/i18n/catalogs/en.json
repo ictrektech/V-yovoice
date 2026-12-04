@@ -7040,6 +7040,18 @@
   "@yovoice.remoteVoice.state.cleanup_failed": {
     "defaultMessage": "Removal unconfirmed"
   },
+  "@yovoice.remoteVoice.nfsAutomatic": {
+    "defaultMessage": "Models on NFS register after primary verification."
+  },
+  "@yovoice.remoteVoice.downloadOnNode": {
+    "defaultMessage": "Download on this node and register"
+  },
+  "@yovoice.remoteVoice.weight.local": {
+    "defaultMessage": "Target Model Hub"
+  },
+  "@yovoice.remoteVoice.phase.downloading": {
+    "defaultMessage": "Downloading on the selected node"
+  },
   "@yovoice.remoteVoice.weightMode": {
     "defaultMessage": "Weight source"
   },

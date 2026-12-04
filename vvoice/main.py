@@ -1632,7 +1632,9 @@ async def start_application_lifecycle():
     await dialogue_manager.recover()
     if os.getenv("VVOICE_SCHEDULER_REQUIRED") == "true":
         from .admission import lifecycle
+        from .compute import start_reconciliation
         lifecycle().start()
+        start_reconciliation()
 
 
 @app.on_event("shutdown")
@@ -1640,4 +1642,6 @@ async def stop_application_lifecycle():
     await dialogue_manager.close()
     from . import admission
     if admission._lifecycle is not None:
+        from .compute import stop_reconciliation
+        await stop_reconciliation()
         await asyncio.to_thread(admission._lifecycle.close)

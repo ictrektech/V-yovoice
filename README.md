@@ -1,12 +1,14 @@
 ## V-Voice for VOS
 
-Open **Manage node deployments** under **Model Management → Speech and speaker models**. Deploy to a node, choose a model and **Automatic**, **Read-only Model Hub mount** or **Transfer to node**, then prepare and register. Compatible backends can generate the manifest from a read-only NFS or target Model Hub mount at `/modelhub-shared`. For **Transfer to node**, install the model on the primary first. Choose the primary node or a remote deployment in the **Execution node** field of the speech recognition, synthesis or speaker form. See **API Documentation** for model coverage and request fields. The separate **Workbench execution node** selector applies to project generation and sound effects, subtitle cue regeneration, character previews, lyric alignment, melody planning and extraction, and score previews. Prepare every model used by a job on the selected deployment. The workbench shows the verified execution node after completion.
+Open **Model Management → Speech and speaker models → Manage node deployments**, select a node and deploy the backend. On NFS nodes, models register when the primary has verified them and that node can read the same revision. On nodes with a separate Model Hub, select a model and **Download on this node and register**. In copy mode, install the model on the primary before preparing it on the selected node. A policy change withdraws old placements from new requests while accepted jobs finish. Use **Execution node** in the recognition, synthesis or speaker form, or **Workbench execution node** for Workbench jobs. The result shows the actual node.
+
+在「模型管理 → 语音与说话人模型 → 管理节点部署」选择节点、部署后端。NFS 节点会登记主节点已核验且目标可读取的同一版本。目标节点自管 Model Hub 时，用「在此节点下载并登记」。复制模式先在主节点准备。权重设置切换期间等待已接收任务结束，再按新来源恢复登记。
 
 The VOS build supports selecting a registered SenseVoice deployment for one-shot transcription. Administrators deploy the same V-Voice image with V-Scheduler and prepare the model on the target node. Use **API documentation → Cross-node transcription** for placement discovery, deployment and inference calls.
 
 V-Voice 0.0.42 packages V-Scheduler 0.0.142 as its minimum dependency. Use the Thor/Spark image for DGX Spark placements. SenseVoice uses CUDA on that profile.
 
-In V-Voice, open **Model Management → Speech and speaker models → Remote nodes** to deploy to a compatible node and prepare SenseVoice. The main instance first needs the model weights. To transcribe, use **Speech Recognition → Remote nodes**, select the model and node, then upload audio. Verify the execution node shown in the result. V-Voice calls V-Scheduler with its own service identity to deploy, transfer weights and register the model.
+In V-Voice, open **Model Management → Speech and speaker models → Remote nodes** to deploy to a compatible node and prepare SenseVoice. Copy mode requires weights on the primary. To transcribe, use **Speech Recognition → Remote nodes**, select the model and node, then upload audio. Verify the execution node shown in the result. V-Voice calls V-Scheduler with its own service identity to deploy, transfer weights and register the model.
 
 在 V-Voice 内打开「模型管理 → 语音与声纹模型 → 远端节点」部署后端、准备并登记 SenseVoice。从「语音识别 ASR → 远端节点」选模型和节点后上传文件，结果显示实际节点。
 

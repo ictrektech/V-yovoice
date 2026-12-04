@@ -37,9 +37,12 @@ class Manifest(BaseModel):
     model_id: str = Field(pattern=IDENTIFIER)
     source: Literal["copy", "shared"] = "copy"
     files: list[WeightFile] = Field(min_length=1, max_length=32)
+    primary_verified: bool = False
 
     @model_validator(mode="after")
     def validate_paths(self):
+        if self.primary_verified and self.source != "shared":
+            raise ValueError("Primary verification requires shared weights")
         if len({row.file_id for row in self.files}) != len(self.files):
             raise ValueError("重复的文件 ID")
         for row in self.files:
@@ -104,7 +107,8 @@ class WeightStore:
         if manifest.source == "shared" and not self.shared_available():
             raise HTTPException(409, "WEIGHT_SHARED_UNAVAILABLE")
         manifest.files.sort(key=lambda row: row.file_id)
-        transfer_id = hashlib.sha256(manifest.model_dump_json().encode()).hexdigest()
+        fields = None if manifest.primary_verified else {"primary_verified"}
+        transfer_id = hashlib.sha256(manifest.model_dump_json(exclude=fields).encode()).hexdigest()
         with self.lock:
             directory = self.root / transfer_id
             directory.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -182,10 +186,14 @@ class WeightStore:
                     if before.st_size != row.size_bytes:
                         raise HTTPException(409, "WEIGHT_SIZE_MISMATCH")
                     with path.open("rb") as stream:
-                        digest = hashlib.sha256()
-                        for chunk in iter(lambda: stream.read(CHUNK_BYTES), b""):
-                            digest.update(chunk)
-                    if digest.hexdigest() != row.sha256 or fingerprint(before) != fingerprint(path.stat()):
+                        if manifest.primary_verified:
+                            matches = bool(stream.read(1))
+                        else:
+                            digest = hashlib.sha256()
+                            for chunk in iter(lambda: stream.read(CHUNK_BYTES), b""):
+                                digest.update(chunk)
+                            matches = digest.hexdigest() == row.sha256
+                    if not matches or fingerprint(before) != fingerprint(path.stat()):
                         raise HTTPException(409, "WEIGHT_CHECKSUM_MISMATCH")
                 except FileNotFoundError:
                     raise HTTPException(409, "WEIGHT_FILE_INCOMPLETE") from None

@@ -253,7 +253,7 @@ def test_weight_mode_is_honored(monkeypatch, tmp_path, mode, shared_ready, expec
     assert transfer.get('source', 'copy') == expected
     assert any(method == 'PUT' for method, _, _ in calls) == (expected == 'copy')
     if mode == 'copy':
-        assert all(not path.endswith('/model-hub') for _, path, _ in calls)
+        assert calls[0][:2] == ('GET', 'deployment/model-hub')
 
 
 @pytest.mark.parametrize("transport", ["local", "nfs"])

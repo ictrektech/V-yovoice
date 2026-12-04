@@ -68,7 +68,7 @@ def build_worker(encoded: str) -> FastAPI:
 
     @app.get("/scheduler/model-hub", dependencies=channel)
     def model_hub():
-        return {"state": "ready" if store.shared_available() else "unavailable"}
+        return {"state": "ready" if store.shared_available() else "unavailable", "primary_verification": True}
 
     @app.get("/scheduler/model-hub/models/{model_id}/manifest", dependencies=channel)
     def shared_manifest(model_id: str) -> Manifest:

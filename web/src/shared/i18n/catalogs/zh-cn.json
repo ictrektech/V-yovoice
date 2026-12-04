@@ -7040,6 +7040,18 @@
   "@yovoice.remoteVoice.state.cleanup_failed": {
     "defaultMessage": "移除未确认"
   },
+  "@yovoice.remoteVoice.nfsAutomatic": {
+    "defaultMessage": "NFS 模型在主节点完成校验后自动登记。"
+  },
+  "@yovoice.remoteVoice.downloadOnNode": {
+    "defaultMessage": "在此节点下载并登记"
+  },
+  "@yovoice.remoteVoice.weight.local": {
+    "defaultMessage": "目标节点 Model Hub"
+  },
+  "@yovoice.remoteVoice.phase.downloading": {
+    "defaultMessage": "正在目标节点下载"
+  },
   "@yovoice.remoteVoice.weightMode": {
     "defaultMessage": "权重方式"
   },

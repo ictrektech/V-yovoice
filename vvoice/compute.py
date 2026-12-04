@@ -6,6 +6,7 @@ import base64
 import binascii
 import hashlib
 import json
+import logging
 import re
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -35,6 +36,9 @@ ID = r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
 WeightMode = Literal["auto", "shared", "copy"]
 _preparations: dict[tuple[str, str], asyncio.Task] = {}
 _mutating: set[str] = set()
+_poller: asyncio.Task | None = None
+_retry_after: dict[tuple[str, str], float] = {}
+logger = logging.getLogger(__name__)
 _shared_errors = {"BACKEND_SHARED_MODEL_HUB_UNAVAILABLE", "BACKEND_TRANSFER_CONFLICT",
                   "BACKEND_TRANSFER_NOT_FOUND"}
 
@@ -133,6 +137,8 @@ async def deployments():
                         raise
             node = inventory.get((row["target_kind"], row["target_id"]), {})
             return {**row, "node_name": node_name(node),
+                    "weight_policy": ("local" if node.get("app_model_hub_local") else "nfs"
+                                      if node.get("app_model_hub_nfs") else "copy"),
                     "shared_weights_enabled": row["target_kind"] == "ssh" and
                     (node.get("app_model_hub_nfs") is True or node.get("app_model_hub_local") is True),
                     "registered_models": registered,
@@ -206,7 +212,10 @@ async def delete_model(deployment_id: str, model_id: str):
         raise HTTPException(404, "VOICE_COMPUTE_MODEL_UNSUPPORTED")
     async with deployment_change(deployment_id) as (connection, path):
         receipt = await scheduler(connection, "DELETE", f"{path}/models/{model_id}")
-        preparation_path(deployment_id, model_id).unlink(missing_ok=True)
+        status_path = preparation_path(deployment_id, model_id)
+        status_path.parent.mkdir(parents=True, exist_ok=True)
+        write_json(status_path.with_suffix(".disabled"), {"model_id": model_id})
+        status_path.unlink(missing_ok=True)
         return receipt
 
 
@@ -261,16 +270,24 @@ async def prepare_model(deployment_id: str, data: PrepareModel):
         models = await scheduler(connection, "GET", f"{path}/models")
         if any(model["model_id"] == data.model_id for model in models["items"]):
             raise HTTPException(409, "VOICE_COMPUTE_MODEL_ALREADY_REGISTERED")
-        record = {
-            "model_id": data.model_id, "weight_mode": data.weight_mode, "weight_source": None,
-            "state": "preparing", "phase": "source_check", "received_bytes": 0,
-            "total_bytes": 0, "error": None,
-        }
-        status_path = preparation_path(*key)
-        status_path.parent.mkdir(parents=True, exist_ok=True)
-        write_json(status_path, record)
-        _preparations[key] = asyncio.create_task(run_preparation(key, path, status_path, record))
-        return record
+        return enqueue(key, path, data.weight_mode)
+
+
+def enqueue(key: tuple[str, str], path: str, mode: WeightMode, *, automatic: bool = False) -> dict:
+    record = {
+        "model_id": key[1], "weight_mode": mode, "weight_source": None, "state": "preparing",
+        "phase": "source_check", "received_bytes": 0, "total_bytes": 0, "error": None,
+    }
+    status_path = preparation_path(*key)
+    status_path.parent.mkdir(parents=True, exist_ok=True)
+    if not automatic:
+        status_path.with_suffix(".disabled").unlink(missing_ok=True)
+    write_json(status_path, record)
+    args = (key, path, status_path, record)
+    _preparations[key] = asyncio.create_task(
+        run_preparation(*args, automatic=True) if automatic else run_preparation(*args)
+    )
+    return record
 
 
 @router.post("/deployments/{deployment_id}/{action}", dependencies=[Depends(require_admin)])
@@ -279,7 +296,7 @@ async def lifecycle(deployment_id: str, action: Literal["start", "stop", "prepar
         return await prepare(connection, path) if action == "prepare" else await scheduler(connection, "POST", f"{path}/{action}")
 
 
-async def run_preparation(key: tuple[str, str], path: str, status_path: Path, record: dict):
+async def run_preparation(key: tuple[str, str], path: str, status_path: Path, record: dict, *, automatic: bool = False):
     last_write = 0.0
 
     def progress(phase: str, source: str | None, received: int, total: int):
@@ -293,7 +310,8 @@ async def run_preparation(key: tuple[str, str], path: str, status_path: Path, re
 
     try:
         async with client() as connection:
-            await prepare(connection, path, record["weight_mode"], progress, model_id=key[1])
+            await prepare(connection, path, record["weight_mode"], progress, model_id=key[1],
+                          allow_target_download=not automatic)
         record.update(state="registered")
     except HTTPException as error:
         record.update(state="failed", error=error.detail)
@@ -307,6 +325,10 @@ async def run_preparation(key: tuple[str, str], path: str, status_path: Path, re
             write_json(status_path, record)
         finally:
             _preparations.pop(key, None)
+            if record["state"] == "failed":
+                _retry_after[key] = monotonic() + 120
+            else:
+                _retry_after.pop(key, None)
 
 
 def source_files(model_id: str = SENSEVOICE) -> tuple[list[dict], dict[str, Path]]:
@@ -316,33 +338,135 @@ def source_files(model_id: str = SENSEVOICE) -> tuple[list[dict], dict[str, Path
         raise HTTPException(409, "VOICE_COMPUTE_SOURCE_MODEL_UNAVAILABLE") from None
 
 
+def repository(model_id: str) -> tuple[str, str, list[str]]:
+    item = workbench_models().get(model_id) or find_model(model_id)
+    return (item.get("source") or "ms", item.get("remote_repo") or item["modelscope_repo"],
+            [file["path"] for file in item.get("shared_files", [])])
+
+
+async def download_target_model(connection, path: str, model_id: str, report) -> None:
+    source, repo, files = repository(model_id)
+    repo_id = f"{source}://{repo}"
+    downloads = f"{path}/model-hub/downloads"
+    tasks = await scheduler(connection, "GET", downloads)
+    job = next((row for row in tasks["items"] if row["model_id"] == repo_id
+                and row["phase"] not in {"READY", "FAILED"}), None)
+    if job is None:
+        payload = {"source": source, "model_id": repo}
+        if files:
+            payload["files"] = files
+        job = await scheduler(connection, "POST", downloads, json=payload)
+    deadline = monotonic() + 6 * 60 * 60
+    while monotonic() < deadline:
+        tasks = await scheduler(connection, "GET", downloads)
+        row = next((row for row in tasks["items"] if row["task_id"] == job["task_id"]), {})
+        if row.get("phase") == "READY":
+            return
+        if row.get("phase") == "FAILED":
+            raise HTTPException(409, "VOICE_COMPUTE_TARGET_DOWNLOAD_FAILED")
+        report("downloading", "local", row.get("bytes_received") or 0, row.get("bytes_total") or 0)
+        await asyncio.sleep(3)
+    raise HTTPException(504, "VOICE_COMPUTE_TARGET_DOWNLOAD_PENDING")
+
+
+async def reconcile_models() -> None:
+    async with client() as connection:
+        deployments = await scheduler(connection, "GET", "backend-deployments")
+        for row in deployments["items"]:
+            deployment_id = row["id"]
+            if (not worker_deployment(row) or row["state"] != "running" or row.get("last_error")
+                or row.get("weight_reconfiguring") or deployment_id in _mutating
+                or any(key[0] == deployment_id for key in _preparations)):
+                continue
+            path = f"backend-deployments/{deployment_id}"
+            try:
+                hub = await scheduler(connection, "GET", f"{path}/model-hub")
+                ready = await scheduler(connection, "GET", f"{path}/models")
+                mode = hub.get("configured_transport")
+                if mode in {"local", "nfs"} and (hub["state"] != "ready" or hub["weight_transport"] != mode):
+                    continue
+                remote = await scheduler(connection, "GET", f"{path}/model-hub/models") if mode == "local" else None
+                available = {model["model_id"] for model in ready["items"]}
+                for model_id in model_ids():
+                    key = (deployment_id, model_id)
+                    saved = preparation_path(*key)
+                    if (model_id in available or saved.with_suffix(".disabled").exists()
+                        or _retry_after.get(key, 0) > monotonic()):
+                        continue
+                    if remote is not None:
+                        source, repo, files = repository(model_id)
+                        if not any(model["model_id"] == f"{source}://{repo}" and
+                                   set(files).issubset(model.get("files") or []) for model in remote["items"]):
+                            continue
+                    elif mode != "nfs" and not saved.exists():
+                        continue
+                    enqueue(key, path, "auto", automatic=True)
+                    break
+            except HTTPException as error:
+                logger.debug("Unable to reconcile voice models on %s: %s", deployment_id, error.detail)
+
+
+async def _reconcile_loop() -> None:
+    while True:
+        try:
+            await reconcile_models()
+        except (HTTPException, ValueError, OSError, KeyError) as error:
+            logger.debug("Unable to reconcile voice models: %s", error)
+        await asyncio.sleep(15)
+
+
+def start_reconciliation() -> None:
+    global _poller
+    _poller = asyncio.create_task(_reconcile_loop())
+
+
+async def stop_reconciliation() -> None:
+    tasks = [task for task in (_poller, *_preparations.values()) if task is not None]
+    for task in tasks:
+        task.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
+
+
 async def prepare(connection: httpx.AsyncClient, path: str, mode: WeightMode = "auto",
                   progress: Callable[[str, str | None, int, int], None] | None = None, *,
-                  model_id: str = SENSEVOICE):
+                  model_id: str = SENSEVOICE, allow_target_download: bool = True):
     report = progress or (lambda *_: None)
     base = f"{path}/transfers"
     source = None
+    configured = None
+    weight_source = "shared"
+    if mode == "copy":
+        policy = await scheduler(connection, "GET", f"{path}/model-hub") if allow_target_download else {}
+        if policy.get("configured_transport") in {"local", "nfs"}:
+            raise HTTPException(409, "VOICE_COMPUTE_WEIGHT_POLICY_CONFLICT")
     if mode != "copy":
         try:
             report("mounting", "shared", 0, 0)
             share = await scheduler(connection, "GET", f"{path}/model-hub")
-            if share.get("state") != "ready":
+            configured = share.get("configured_transport")
+            if share.get("state") != "ready" or (
+                configured in {"local", "nfs"} and share.get("weight_transport") != configured
+            ):
                 raise HTTPException(409, "BACKEND_SHARED_MODEL_HUB_UNAVAILABLE")
             manifest = None
-            if share.get("weight_transport") in {"local", "nfs"}:
+            if share.get("weight_transport") == "local" or (
+                configured is None and share.get("weight_transport") == "nfs"
+            ):
+                weight_source = "local" if share.get("weight_transport") == "local" else "shared"
                 try:
                     observed = await scheduler(connection, "GET", f"{path}/model-hub/models/{model_id}/manifest", timeout=310)
                 except HTTPException as error:
-                    if error.detail not in {"BACKEND_SHARED_MODEL_HUB_UNAVAILABLE", "BACKEND_TRANSFER_NOT_FOUND"}:
+                    if weight_source != "local" or not allow_target_download or error.detail not in _shared_errors:
                         raise
-                else:
-                    try:
-                        verified = Manifest.model_validate(observed)
-                    except ValueError:
-                        raise HTTPException(503, "VOICE_COMPUTE_SCHEDULER_UNAVAILABLE") from None
-                    if verified.source != "shared" or verified.model_id != model_id:
-                        raise HTTPException(503, "VOICE_COMPUTE_SCHEDULER_UNAVAILABLE")
-                    manifest = verified.model_dump()
+                    await download_target_model(connection, path, model_id, report)
+                    observed = await scheduler(connection, "GET", f"{path}/model-hub/models/{model_id}/manifest", timeout=310)
+                try:
+                    verified = Manifest.model_validate(observed)
+                except ValueError:
+                    raise HTTPException(503, "VOICE_COMPUTE_SCHEDULER_UNAVAILABLE") from None
+                if verified.source != "shared" or verified.model_id != model_id:
+                    raise HTTPException(503, "VOICE_COMPUTE_SCHEDULER_UNAVAILABLE")
+                manifest = verified.model_dump(exclude={"primary_verified"})
             if manifest is None:
                 source = await asyncio.to_thread(source_files, model_id)
                 files, paths = source
@@ -354,16 +478,16 @@ async def prepare(connection: httpx.AsyncClient, path: str, mode: WeightMode = "
             total = sum(row["size_bytes"] for row in manifest["files"])
             receipt = await scheduler(connection, "POST", base, json=manifest)
             transfer = receipt["transfer_id"]
-            report("target_check", "shared", 0, 0)
+            report("target_check", weight_source, 0, 0)
             await scheduler(connection, "POST", f"{base}/{transfer}/complete", timeout=310)
         except ValueError:
-            if mode == "shared":
+            if mode == "shared" or configured in {"local", "nfs"}:
                 raise HTTPException(409, "VOICE_COMPUTE_SOURCE_NOT_SHARED") from None
         except HTTPException as error:
-            if mode == "shared" or error.detail not in _shared_errors:
+            if mode == "shared" or configured in {"local", "nfs"} or error.detail not in _shared_errors:
                 raise
         else:
-            report("registering", "shared", total, total)
+            report("registering", weight_source, total, total)
             return await scheduler(connection, "POST", f"{path}/models", json={"model_id": model_id, "transfer_id": transfer})
     files, paths = source if source is not None else await asyncio.to_thread(source_files, model_id)
     manifest = {"model_id": model_id, "files": files}
