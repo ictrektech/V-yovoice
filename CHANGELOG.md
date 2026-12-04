@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### English
+
+- Apply the workbench theme before showing embedded speech and API pages in VOS.
+
+### 简体中文
+
+- VOS 内嵌的语音和 API 页面套用工作台主题后再显示，避免加载时闪出旧样式。
+
 ## [0.0.51] - 2026-12-04
 
 ### English

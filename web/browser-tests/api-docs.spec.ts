@@ -21,11 +21,25 @@ for (const locale of ['zh-CN', 'en-US']) {
     await page.route('**/api/v1/discovery', route => route.fulfill({ json: { models: [] } }));
     await page.route('**/api/v1/creative-models', route => route.fulfill({ json: [] }));
     await page.route('**/studio-api/call', route => route.fulfill({ json: { result: { state, catalog, catalogRevision: 'fixture', assistant: { available: false } } } }));
-    await page.route('**/service/?**', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><main><h1>API contract fixture</h1></main>' }));
+    let loadImage!: () => void;
+    const imageReady = new Promise<void>(resolve => { loadImage = resolve; });
+    await page.route('**/service/theme-delay.svg', async route => {
+      await imageReady;
+      await route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>' });
+    });
+    await page.route('**/service/?**', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><main><h1>API contract fixture</h1><img src="theme-delay.svg" alt=""></main>' }));
     await page.goto('/');
     await page.getByTestId('nav-api-docs').click();
     const frame = page.getByTestId('api-documentation').locator('iframe');
-    await expect(frame).toHaveAttribute('src', new RegExp(`locale=${locale}`));
-    await expect(page.frameLocator('[data-testid="api-documentation"] iframe').getByRole('heading', { name: 'API contract fixture' })).toBeVisible();
+    const content = page.frameLocator('[data-testid="api-documentation"] iframe');
+    try {
+      await expect(frame).toHaveAttribute('src', new RegExp(`locale=${locale}`));
+      await expect(content.locator('h1')).toHaveText('API contract fixture');
+      await expect(frame).toHaveCSS('visibility', 'hidden');
+    } finally {
+      loadImage();
+    }
+    await expect(content.locator('html')).toHaveAttribute('data-workbench-theme', 'true');
+    await expect(content.getByRole('heading', { name: 'API contract fixture' })).toBeVisible();
   });
 }

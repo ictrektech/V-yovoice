@@ -6,6 +6,8 @@ Open **Model Management → Speech and speaker models → Manage node deployment
 
 The VOS build supports selecting a registered SenseVoice deployment for one-shot transcription. Administrators deploy the same V-Voice image with V-Scheduler and prepare the model on the target node. Use **API documentation → Cross-node transcription** for placement discovery, deployment and inference calls.
 
+The embedded speech and API pages display the workbench theme from first paint. This changes the page presentation; the model, execution and API contracts remain the same.
+
 V-Voice 0.0.42 packages V-Scheduler 0.0.142 as its minimum dependency. Use the Thor/Spark image for DGX Spark placements. SenseVoice uses CUDA on that profile.
 
 In V-Voice, open **Model Management → Speech and speaker models → Remote nodes** to deploy to a compatible node and prepare SenseVoice. Copy mode requires weights on the primary. To transcribe, use **Speech Recognition → Remote nodes**, select the model and node, then upload audio. Verify the execution node shown in the result. V-Voice calls V-Scheduler with its own service identity to deploy, transfer weights and register the model.
