@@ -37,7 +37,7 @@ git diff --check
 
 ## 2. 确定候选版本
 
-以下默认递增 `patch`，需要时改为 `minor` 或 `major`。本节只计算包版本，保持 CHANGELOG 的 `Unreleased` 和现有 VERSION，不检查发布说明：
+已有候选包或预检设备上已安装仍在验收的候选版时，直接沿用该 `RELEASE_VERSION`。根据用户指令、上一轮安装包和设备当前版本核对。以下计算仅在开始新一轮预检且尚无候选版本时执行，默认递增 `patch`，需要时改为 `minor` 或 `major`。本节只计算包版本，保持 CHANGELOG 的 `Unreleased` 和现有 VERSION，不检查发布说明。
 
 ```bash
 RELEASE_PART=patch
@@ -53,7 +53,7 @@ RELEASE_VERSION="${VOS_MAJOR}.${VOS_MINOR}.${VOS_PATCH}"
 printf '%s\n' "$RELEASE_VERSION"
 ```
 
-同一任务只确定一次候选版本。后续所有镜像重建、冒烟、候选包重建、VOS 重装和重试都显式复用 `RELEASE_VERSION`，用同名镜像标签和同名安装包覆盖上一轮预检产物，不因重试递增版本。只有最终验证通过并由用户决定正式发布后，才由 `update_version.sh` 将同一个版本写入 `ictrek.app/VERSION`。
+同一轮预检只确定一次候选版本，跨消息、聊天和多次验收均沿用。每次构建和打包显式传入原 `RELEASE_VERSION`，复用镜像标签和安装包路径。目标已装该版本时，按第 4 节执行同版本升级。只有最终验证通过并由用户决定正式发布后，才由 `update_version.sh` 将该版本写入 `ictrek.app/VERSION`。
 
 ## 3. 构建、冒烟并推送候选镜像
 
@@ -106,7 +106,7 @@ L4T 和 Thor 使用相同顺序，在各自构建机执行 `--build-only`、镜�
 
 `haru_dialogue_smoke.py` 自动从当前已安装的 V-Voice 容器找到只读模型目录；没有已安装实例时显式传 `--model-root`。它使用 `docker run --rm`、无网络、临时 `/data`，不修改现有容器，验证 worker `ready`、首个 6400 字节 PCM 帧、正常 `end`、worker 退出码 0、无孤儿进程和驻留状态清理。AMD CUDA、L4T、Thor 都必须通过，不能只看镜像里的 CUDA 链接结果。
 
-默认版本为 `ictrek.app/VERSION` 的下一个 patch；发布时建议明确传入候选版本。预检阶段发现问题时，修复后可用同一候选版本重新构建、冒烟和推送覆盖；尚未写入飞书的候选标签不视为正式发布。
+构建和推送都显式传入第 2 节确定的候选版本。预检发现问题时，修复后使用原候选版本重新构建、冒烟和推送。尚未写入飞书的候选标签不视为正式发布。
 
 本阶段按上表核对七个 Profile。共用代码有改动时，重建受影响的各 Profile。可复用的镜像须按上文登记和验证；打包器只解析并校验镜像引用。
 
@@ -150,27 +150,23 @@ git diff -- ictrek.app/dependency-lock.json
 
 ### 候选包安装预检
 
-“构建预检包”使用 `$vos-preflight-package`。该流程只验证候选包能在 VOS 正常升级，不执行页面或业务功能验收。先运行只读计划：
+使用 `$vos-preflight-package` 验证 VOS 安装。`--target` 只填写用户指定的设备及其 VOS Profile。下例以 tc207 为例，`jetson-orin` 是安装 Profile，构建用的 sheet 和镜像前缀为 `l4t`。
 
 ```bash
 : "${VOS_ADMIN_PASSWORD:?load this from the approved credential source}"
 python3 .agents/skills/vos-preflight-package/scripts/vos_preflight.py plan \
   --package ictrek.app/dist/v_voice_X.Y.Z_pull.tar \
-  --target czy@10.144.144.232=amd-cuda \
-  --target czy@192.168.1.207=l4t \
-  --target czy@192.168.1.229=thor
+  --target czy@192.168.1.207=jetson-orin
 ```
 
 向用户展示设备、当前版本、候选版本、当前 profile 和依赖检查结果，取得明确确认后才能执行：
 
-plan 还会检查 V-Voice 的容器和发布端口 `22700`。端口被当前应用容器占用属于正常；被其他进程或其他应用占用时阻止安装；停止的历史容器只显示警告，不自动删除。apply 会在上传前再次检查，宿主状态变化时停止升级。
+plan 还会检查 V-Voice 的容器和发布端口 `22700`。端口被当前应用容器占用属于正常；被其他进程或其他应用占用时阻止安装；停止的历史容器只显示警告，不自动删除。apply 会在上传前再次检查，宿主状态变化时停止升级。已安装版本等于候选版本时，两条命令均加 `--reinstall`，通过正常升级沿用原配置和存储。
 
 ```bash
 python3 .agents/skills/vos-preflight-package/scripts/vos_preflight.py apply \
   --package ictrek.app/dist/v_voice_X.Y.Z_pull.tar \
-  --target czy@10.144.144.232=amd-cuda \
-  --target czy@192.168.1.207=l4t \
-  --target czy@192.168.1.229=thor \
+  --target czy@192.168.1.207=jetson-orin \
   --confirmed
 ```
 
