@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.0.50] - 2026-12-04
+
 ### English
 
 - Register verified NFS models automatically, download weights in the selected node's Model Hub, and reconcile model availability after weight-policy changes.
