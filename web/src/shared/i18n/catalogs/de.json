@@ -6923,6 +6923,18 @@
   "@yovoice.remoteVoice.model": {
     "defaultMessage": "Modell"
   },
+  "@yovoice.remoteVoice.nfsAutomatic": {
+    "defaultMessage": "Modelle auf NFS werden nach der Prüfung auf dem Primärknoten registriert."
+  },
+  "@yovoice.remoteVoice.downloadOnNode": {
+    "defaultMessage": "Auf diesem Knoten herunterladen und registrieren"
+  },
+  "@yovoice.remoteVoice.weight.local": {
+    "defaultMessage": "Model Hub des Zielknotens"
+  },
+  "@yovoice.remoteVoice.phase.downloading": {
+    "defaultMessage": "Download auf dem ausgewählten Knoten"
+  },
   "@yovoice.remoteVoice.nfsSourceMissing": {
     "defaultMessage": "Die Quellgewichte liegen außerhalb der Model-Hub-Freigabe. Verschieben Sie sie in die Freigabe oder wählen Sie die Übertragung."
   },

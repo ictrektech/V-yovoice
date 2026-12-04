@@ -6923,6 +6923,18 @@
   "@yovoice.remoteVoice.model": {
     "defaultMessage": "모델"
   },
+  "@yovoice.remoteVoice.nfsAutomatic": {
+    "defaultMessage": "NFS의 모델은 주 노드에서 검증된 뒤 등록됩니다."
+  },
+  "@yovoice.remoteVoice.downloadOnNode": {
+    "defaultMessage": "이 노드에서 다운로드하고 등록"
+  },
+  "@yovoice.remoteVoice.weight.local": {
+    "defaultMessage": "대상 노드의 Model Hub"
+  },
+  "@yovoice.remoteVoice.phase.downloading": {
+    "defaultMessage": "선택한 노드에서 다운로드 중"
+  },
   "@yovoice.remoteVoice.nfsSourceMissing": {
     "defaultMessage": "원본 가중치가 Model Hub 공유 경로에 없습니다. 공유 경로에 배치하거나 전송을 선택하세요."
   },

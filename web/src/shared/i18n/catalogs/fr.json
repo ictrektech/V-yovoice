@@ -6923,6 +6923,18 @@
   "@yovoice.remoteVoice.model": {
     "defaultMessage": "Modèle"
   },
+  "@yovoice.remoteVoice.nfsAutomatic": {
+    "defaultMessage": "Les modèles sur NFS sont enregistrés après leur vérification sur le nœud principal."
+  },
+  "@yovoice.remoteVoice.downloadOnNode": {
+    "defaultMessage": "Télécharger sur ce nœud et enregistrer"
+  },
+  "@yovoice.remoteVoice.weight.local": {
+    "defaultMessage": "Model Hub du nœud cible"
+  },
+  "@yovoice.remoteVoice.phase.downloading": {
+    "defaultMessage": "Téléchargement sur le nœud sélectionné"
+  },
   "@yovoice.remoteVoice.nfsSourceMissing": {
     "defaultMessage": "Les poids source sont hors du partage Model Hub. Placez-les dans le partage ou choisissez le transfert."
   },

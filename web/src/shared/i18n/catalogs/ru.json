@@ -6923,6 +6923,18 @@
   "@yovoice.remoteVoice.model": {
     "defaultMessage": "Модель"
   },
+  "@yovoice.remoteVoice.nfsAutomatic": {
+    "defaultMessage": "Модели на NFS регистрируются после проверки на основном узле."
+  },
+  "@yovoice.remoteVoice.downloadOnNode": {
+    "defaultMessage": "Загрузить на этот узел и зарегистрировать"
+  },
+  "@yovoice.remoteVoice.weight.local": {
+    "defaultMessage": "Model Hub целевого узла"
+  },
+  "@yovoice.remoteVoice.phase.downloading": {
+    "defaultMessage": "Загрузка на выбранный узел"
+  },
   "@yovoice.remoteVoice.nfsSourceMissing": {
     "defaultMessage": "Исходные веса находятся вне общего ресурса Model Hub. Поместите их в общий ресурс или выберите передачу."
   },

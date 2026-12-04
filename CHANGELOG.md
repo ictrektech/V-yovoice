@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+## [0.0.51] - 2026-12-04
+
+### English
+
+- Register verified NFS models automatically, download weights in the selected node's Model Hub, and reconcile model availability after weight-policy changes.
+- Localize the node weight controls and statuses in all supported languages.
+
+### 简体中文
+
+- 自动登记 NFS 上已校验的模型，支持在所选节点的 Model Hub 下载权重，并随节点设置更新可用模型。
+- 补齐所有界面语言的节点权重操作与状态文案。
+
 ## [0.0.50] - 2026-12-04
 
 ### English

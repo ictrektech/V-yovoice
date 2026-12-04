@@ -6923,6 +6923,18 @@
   "@yovoice.remoteVoice.model": {
     "defaultMessage": "Modelo"
   },
+  "@yovoice.remoteVoice.nfsAutomatic": {
+    "defaultMessage": "Los modelos en NFS se registran tras verificarse en el nodo principal."
+  },
+  "@yovoice.remoteVoice.downloadOnNode": {
+    "defaultMessage": "Descargar en este nodo y registrar"
+  },
+  "@yovoice.remoteVoice.weight.local": {
+    "defaultMessage": "Model Hub del nodo de destino"
+  },
+  "@yovoice.remoteVoice.phase.downloading": {
+    "defaultMessage": "Descargando en el nodo seleccionado"
+  },
   "@yovoice.remoteVoice.nfsSourceMissing": {
     "defaultMessage": "Los pesos de origen no están en el recurso compartido de Model Hub. Muévelos al recurso compartido o selecciona la transferencia."
   },

@@ -6923,6 +6923,18 @@
   "@yovoice.remoteVoice.model": {
     "defaultMessage": "モデル"
   },
+  "@yovoice.remoteVoice.nfsAutomatic": {
+    "defaultMessage": "NFS 上のモデルは、プライマリノードで検証されると登録されます。"
+  },
+  "@yovoice.remoteVoice.downloadOnNode": {
+    "defaultMessage": "このノードでダウンロードして登録"
+  },
+  "@yovoice.remoteVoice.weight.local": {
+    "defaultMessage": "対象ノードの Model Hub"
+  },
+  "@yovoice.remoteVoice.phase.downloading": {
+    "defaultMessage": "選択したノードでダウンロード中"
+  },
   "@yovoice.remoteVoice.nfsSourceMissing": {
     "defaultMessage": "元の重みが Model Hub の共有領域にありません。共有領域に配置するか、転送を選択してください。"
   },

@@ -6923,6 +6923,18 @@
   "@yovoice.remoteVoice.model": {
     "defaultMessage": "Mô hình"
   },
+  "@yovoice.remoteVoice.nfsAutomatic": {
+    "defaultMessage": "Các mô hình trên NFS được đăng ký sau khi xác minh trên nút chính."
+  },
+  "@yovoice.remoteVoice.downloadOnNode": {
+    "defaultMessage": "Tải xuống trên nút này và đăng ký"
+  },
+  "@yovoice.remoteVoice.weight.local": {
+    "defaultMessage": "Model Hub của nút đích"
+  },
+  "@yovoice.remoteVoice.phase.downloading": {
+    "defaultMessage": "Đang tải xuống trên nút đã chọn"
+  },
   "@yovoice.remoteVoice.nfsSourceMissing": {
     "defaultMessage": "Trọng số nguồn nằm ngoài vùng chia sẻ Model Hub. Hãy đưa chúng vào vùng chia sẻ hoặc chọn truyền tệp."
   },
