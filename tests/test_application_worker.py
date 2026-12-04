@@ -51,6 +51,49 @@ def test_nfs_reconciliation_only_prepares_ready_primary_models(monkeypatch, tmp_
     assert enqueued == [((deployment, ready_model), "auto", True)]
 
 
+@pytest.mark.parametrize("inventory", [None, {}, {"items": [{
+    "id": "remote-a", "name": "Compute A", "profile": "jetson-orin", "status": "offline",
+    "connection_error": "NODE_SSH_AUTH_REJECTED", "ssh_user": "fixture-user", "has_key": True,
+}]}])
+def test_deployment_overview_returns_node_diagnostics(inventory, monkeypatch):
+    import httpx
+    from fastapi import FastAPI
+
+    from vvoice import compute
+    from vvoice.dialogue import Identity
+
+    def exchange(request):
+        path = request.url.path
+        if path == "/managed-nodes":
+            if inventory is None:
+                return httpx.Response(503, json={"code": "NODE_MANAGER_UNAVAILABLE"})
+            data = inventory
+        elif path.startswith("/backend-deployment-access/"):
+            data = {"targets": [], "images": {"jetson-orin": "registry.example/voice:orin"}}
+        else:
+            assert path == "/backend-deployments"
+            data = {"items": []}
+        return httpx.Response(200, json={"code": "OK", "data": data})
+
+    async def preparation_models():
+        return []
+
+    monkeypatch.setattr(compute, "client", lambda: httpx.AsyncClient(
+        base_url="http://scheduler", transport=httpx.MockTransport(exchange)))
+    monkeypatch.setattr(compute, "preparation_models", preparation_models)
+    app = FastAPI()
+    app.include_router(compute.router)
+    app.dependency_overrides[compute._verify_user] = lambda: Identity(subject="fixture", role="system_admin")
+    with TestClient(app) as client:
+        response = client.get("/api/v1/compute/deployments")
+    assert response.status_code == 200
+    expected = None if inventory is None else [{
+        "kind": "ssh", "id": "remote-a", "name": "Compute A", "profile": "jetson-orin",
+        "status": "offline", "connection_error": "NODE_SSH_AUTH_REJECTED",
+    }] if inventory else []
+    assert response.json()["nodes"] == expected
+
+
 def test_model_preparation_route_reaches_the_registration_handler(monkeypatch, tmp_path):
     from contextlib import asynccontextmanager
     from dataclasses import replace

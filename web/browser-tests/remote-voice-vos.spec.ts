@@ -15,6 +15,8 @@ for (const weightMode of ['copy', 'shared'] as const) test(`VOS 语音识别页�
   let deployed = false;
   let prepared = false;
   let calls = 0;
+  let localReady = false;
+  let inventoryState: 'empty' | 'blocked' | 'ready' = 'empty';
   await page.addInitScript(() => {
     localStorage.setItem('v-voice-creator-locale', 'zh-CN');
     window.vos_platform = { getState: async () => ({ locale: 'zh-CN' }), api: { v1000: { oauth2: {
@@ -44,15 +46,22 @@ for (const weightMode of ['copy', 'shared'] as const) test(`VOS 语音识别页�
   await page.route('**/api/v1/compute/deployments', route => {
     expect(route.request().headers().authorization).toBe('Bearer fixture-token');
     if (route.request().method() === 'POST') {
-      expect(route.request().postDataJSON()).toMatchObject({ kind: 'ssh', node_id: 'gpu-b' });
+      expect(route.request().postDataJSON()).toMatchObject({ kind: 'ssh', node_id: 'gpu-b', cpu_millicores: 1000 });
+      expect(route.request().postDataJSON()).not.toHaveProperty('memory_mib');
       deployed = true;
       return route.fulfill({ json: { id: selected.deployment_id } });
     }
+    const nodes = inventoryState === 'blocked' ? [
+      { id: 'bad-auth', kind: 'ssh', profile: 'dgx-spark', name: 'SSH Node', status: 'offline', connection_error: 'NODE_SSH_AUTH_REJECTED' },
+      { id: 'no-image', kind: 'ssh', profile: 'arm-cpu', name: 'CPU Node', status: 'online', connection_error: null },
+    ] : [];
     return route.fulfill({ json: {
-      targets, models: [{ model_id: selected.model_id, name: 'SenseVoice INT8', kind: 'asr', ready: weightMode === 'copy' }], images: { 'dgx-spark': 'registry.example/voice:thor' },
+      nodes, targets: inventoryState === 'ready' ? targets : [],
+      models: [{ model_id: selected.model_id, name: 'SenseVoice INT8', kind: 'asr', ready: localReady, status: localReady ? 'ready' : 'verifying' }],
+      images: { 'dgx-spark': 'registry.example/voice:thor' },
       deployments: deployed ? [{ id: selected.deployment_id, target_id: 'gpu-b', target_kind: 'ssh',
-        profile: 'dgx-spark', node_name: 'Spark B', image: 'registry.example/voice:thor', state: 'running',
-        registered_models: prepared ? [selected.model_id] : [], preparations: [], shared_weights_enabled: weightMode === 'shared' }] : [],
+        profile: 'dgx-spark', node_name: 'Spark B', image: 'registry.example/voice:thor', state: 'running', shared_weights_enabled: true,
+        registered_models: prepared ? [selected.model_id] : [], preparations: [] }] : [],
     } });
   });
   await page.route('**/api/v1/compute/deployments/second-deployment/models', route => {
@@ -80,13 +89,42 @@ for (const weightMode of ['copy', 'shared'] as const) test(`VOS 语音识别页�
   await page.getByTestId('nav-asr').click();
   await page.getByRole('button', { name: '节点部署管理', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('combobox', { name: '目标节点与 Profile' }).click();
-  await page.getByRole('option', { name: 'Spark B · dgx-spark' }).click();
-  await dialog.getByRole('button', { name: '部署后端' }).click();
-  await dialog.getByRole('combobox', { name: '权重方式 · Spark B' }).click();
+  await expect(dialog.getByRole('button', { name: '部署后端' })).toBeDisabled();
+  await expect(dialog.getByText(/尚未登记远端算力节点/)).toBeVisible();
+  inventoryState = 'blocked';
+  await dialog.getByRole('button', { name: '刷新' }).click();
+  await expect(dialog.getByText(/SSH Node.*SSH 鉴权失败/)).toBeVisible();
+  await expect(dialog.getByText(/CPU Node.*没有此 Profile 的后端镜像/)).toBeVisible();
+  inventoryState = 'ready';
+  await dialog.getByRole('button', { name: '刷新' }).click();
+  const target = dialog.getByRole('combobox', { name: '目标节点' });
+  await target.click();
+  await page.getByRole('option', { name: 'Spark B', exact: true }).click();
+  const deploy = dialog.getByRole('button', { name: '部署后端' });
+  const advanced = dialog.getByRole('button', { name: '高级选项' });
+  const cpu = dialog.getByRole('spinbutton', { name: /CPU 上限/ });
+  await expect(deploy).toBeEnabled();
+  await expect(cpu).toBeHidden();
+  await advanced.click();
+  await cpu.fill('50');
+  await cpu.press('Tab');
+  await expect(deploy).toBeDisabled();
+  await cpu.fill('1000');
+  await cpu.press('Tab');
+  await advanced.click();
+  await deploy.click();
+  const node = dialog.getByRole('group', { name: 'Spark B' });
+  const prepare = node.getByRole('button', { name: '准备并登记模型' });
+  await expect(prepare).toBeVisible();
+  await node.getByRole('combobox', { name: '模型文件来源' }).click();
   await page.getByRole('option', { name: weightMode === 'copy' ? '传输到节点' : 'Model Hub 只读挂载' }).click();
-  await dialog.getByRole('button', { name: '准备并登记模型' }).click();
-  await expect(dialog.getByText(/SenseVoice INT8 · 可用/)).toBeVisible();
+  if (weightMode === 'copy') {
+    await expect(prepare).toBeHidden();
+    localReady = true;
+    await dialog.getByRole('button', { name: '刷新' }).click();
+  }
+  await prepare.click();
+  await expect(node.getByText(/SenseVoice INT8 · 已在此节点登记/)).toBeVisible();
   await dialog.getByRole('button', { name: '关闭' }).click();
 
   const form = page.frameLocator('iframe[title="语音识别 ASR"]');

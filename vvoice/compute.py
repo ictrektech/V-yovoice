@@ -75,12 +75,12 @@ async def require_admin(identity: Identity = Depends(_verify_user)) -> None:
         raise HTTPException(403, "VOICE_COMPUTE_ADMIN_REQUIRED")
 
 
-async def node_inventory(connection: httpx.AsyncClient) -> dict[tuple[str, str], dict]:
-    # 仅附加显示名。节点目录暂不可读时仍保留可调用的部署和节点 ID。
+async def node_inventory(connection: httpx.AsyncClient) -> dict[tuple[str, str], dict] | None:
+    # 节点目录暂不可读时仍保留可调用的部署和节点 ID。
     try:
         inventory = await scheduler(connection, "GET", "managed-nodes")
     except HTTPException:
-        return {}
+        return None
     return {
         (kind, row["id"]): row
         for kind, field in (("ssh", "items"), ("cluster", "cluster_nodes"))
@@ -93,7 +93,7 @@ def node_name(row: dict) -> str | None:
 
 
 async def node_names(connection: httpx.AsyncClient) -> dict[tuple[str, str], str | None]:
-    return {key: node_name(row) for key, row in (await node_inventory(connection)).items()}
+    return {key: node_name(row) for key, row in (await node_inventory(connection) or {}).items()}
 
 
 @router.get("/placements")
@@ -126,6 +126,16 @@ async def deployments():
             scheduler(connection, "GET", "backend-deployments"),
             node_inventory(connection),
         )
+        nodes = None if inventory is None else [
+            {"kind": kind, "id": node_id, "name": node_name(node),
+             "profile": node.get("profile"), "status": node.get("status"),
+             "connection_error": node.get("connection_error")
+             if node.get("connection_error") in {
+                 "NODE_SSH_AUTH_REJECTED", "NODE_SSH_SUDO_FAILED", "NODE_SSH_CHECK_TIMEOUT", "NODE_SSH_UNREACHABLE",
+             } else None}
+            for (kind, node_id), node in inventory.items() if node.get("access_mode") != "local"
+        ]
+        inventory = inventory or {}
         async def describe(row):
             registered = []
             if row["state"] == "running" and not row.get("last_error"):
@@ -148,7 +158,7 @@ async def deployments():
     targets = [{**target, "node_name": node_name(inventory.get((target["kind"], target["id"]), {}))}
                for target in access.get("targets", [])]
     models = await preparation_models()
-    return {"targets": targets, "images": access.get("images", {}), "models": models,
+    return {"targets": targets, "images": access.get("images", {}), "models": models, "nodes": nodes,
             "deployments": descriptions}
 
 

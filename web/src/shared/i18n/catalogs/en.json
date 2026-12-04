@@ -6911,8 +6911,68 @@
   "@yovoice.remoteVoice.loading": {
     "defaultMessage": "Loading node information…"
   },
+  "@yovoice.remoteVoice.nodesNotRegistered": {
+    "defaultMessage": "No remote compute nodes are registered. Add one in V-Scheduler → Node Management → SSH compute nodes, then refresh."
+  },
+  "@yovoice.remoteVoice.nodesUnavailable": {
+    "defaultMessage": "Could not read the node list from V-Scheduler. Check V-Scheduler and refresh."
+  },
+  "@yovoice.remoteVoice.nodesAlreadyDeployed": {
+    "defaultMessage": "All matching nodes already have a backend deployment. Manage the existing deployments below."
+  },
+  "@yovoice.remoteVoice.nodesNoEligibleTargets": {
+    "defaultMessage": "V-Scheduler returned no compatible deployment targets. Check the nodes and hardware profiles below."
+  },
+  "@yovoice.remoteVoice.sshAuthRejected": {
+    "defaultMessage": "SSH authentication failed. Update the node credentials in V-Scheduler and rescan it."
+  },
+  "@yovoice.remoteVoice.sshSudoFailed": {
+    "defaultMessage": "SSH connected, but sudo verification failed. Check the node’s sudo settings in V-Scheduler."
+  },
+  "@yovoice.remoteVoice.sshCheckTimeout": {
+    "defaultMessage": "The SSH check timed out. Check the network and rescan the node in V-Scheduler."
+  },
+  "@yovoice.remoteVoice.sshUnreachable": {
+    "defaultMessage": "V-Scheduler could not reach this node over SSH. Check its address and port."
+  },
+  "@yovoice.remoteVoice.nodeOffline": {
+    "defaultMessage": "The node is offline. Rescan it in V-Scheduler."
+  },
+  "@yovoice.remoteVoice.profileUnknown": {
+    "defaultMessage": "Hardware Profile is unknown. Rescan the node in V-Scheduler."
+  },
+  "@yovoice.remoteVoice.profileImageMissing": {
+    "defaultMessage": "This V-Voice installation has no backend image for this Profile."
+  },
+  "@yovoice.remoteVoice.nodeNotOffered": {
+    "defaultMessage": "V-Scheduler has not made this node available for deployment. Check its configuration."
+  },
+  "@yovoice.remoteVoice.remoteModelNotRegistered": {
+    "defaultMessage": "No model registered"
+  },
+  "@yovoice.remoteVoice.advanced": {
+    "defaultMessage": "Advanced options"
+  },
+  "@yovoice.remoteVoice.deploymentDetails": {
+    "defaultMessage": "Deployment details"
+  },
+  "@yovoice.remoteVoice.hardwareProfile": {
+    "defaultMessage": "Hardware profile"
+  },
+  "@yovoice.remoteVoice.backendImage": {
+    "defaultMessage": "Target backend image"
+  },
+  "@yovoice.remoteVoice.localModels": {
+    "defaultMessage": "Local models"
+  },
+  "@yovoice.remoteVoice.primaryState.ready": {
+    "defaultMessage": "Ready on this device"
+  },
+  "@yovoice.remoteVoice.budgetInvalid": {
+    "defaultMessage": "Use 0 for the default, or set at least 100 millicores for CPU and 16 MiB for memory."
+  },
   "@yovoice.remoteVoice.target": {
-    "defaultMessage": "Target node and Profile"
+    "defaultMessage": "Target node"
   },
   "@yovoice.remoteVoice.selectTarget": {
     "defaultMessage": "Choose a node"
@@ -6933,10 +6993,10 @@
     "defaultMessage": "The backend and its remote model registration will be removed."
   },
   "@yovoice.remoteVoice.cpuBudget": {
-    "defaultMessage": "CPU budget (millicores, 0 = automatic)"
+    "defaultMessage": "CPU limit (millicores, 0 = default)"
   },
   "@yovoice.remoteVoice.memoryBudget": {
-    "defaultMessage": "Memory budget (MiB, 0 = automatic)"
+    "defaultMessage": "Memory limit (MiB, 0 = default)"
   },
   "@yovoice.remoteVoice.primary": {
     "defaultMessage": "Primary node (local)"
@@ -6969,7 +7029,7 @@
     "defaultMessage": "Verifying and preparing weights, then registering the model…"
   },
   "@yovoice.remoteVoice.registered": {
-    "defaultMessage": "Ready"
+    "defaultMessage": "Registered on this node"
   },
   "@yovoice.remoteVoice.placement": {
     "defaultMessage": "Model and execution node"
@@ -7053,7 +7113,7 @@
     "defaultMessage": "Downloading on the selected node"
   },
   "@yovoice.remoteVoice.weightMode": {
-    "defaultMessage": "Weight source"
+    "defaultMessage": "Model file source"
   },
   "@yovoice.remoteVoice.weight.auto": {
     "defaultMessage": "Automatic (prefer shared weights)"

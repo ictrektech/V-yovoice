@@ -5163,7 +5163,7 @@
     "defaultMessage": "Gắn kết Model Hub chỉ đọc"
   },
   "@yovoice.remoteVoice.weightMode": {
-    "defaultMessage": "Nguồn trọng số"
+    "defaultMessage": "Nguồn tệp mô hình"
   },
   "@yovoice.remoteVoice.workbenchNode": {
     "defaultMessage": "Nút thực thi của bàn làm việc"
@@ -6912,13 +6912,13 @@
     "defaultMessage": "Dừng tải xuống"
   },
   "@yovoice.remoteVoice.cpuBudget": {
-    "defaultMessage": "Ngân sách CPU (millicore, 0 = tự động)"
+    "defaultMessage": "Giới hạn CPU (millicore, 0 = mặc định)"
   },
   "@yovoice.remoteVoice.install": {
     "defaultMessage": "Cài đặt mô hình"
   },
   "@yovoice.remoteVoice.memoryBudget": {
-    "defaultMessage": "Ngân sách bộ nhớ (MiB, 0 = tự động)"
+    "defaultMessage": "Giới hạn bộ nhớ (MiB, 0 = mặc định)"
   },
   "@yovoice.remoteVoice.model": {
     "defaultMessage": "Mô hình"
@@ -6998,8 +6998,68 @@
   "@yovoice.remoteVoice.loading": {
     "defaultMessage": "Loading node information…"
   },
+  "@yovoice.remoteVoice.nodesNotRegistered": {
+    "defaultMessage": "Chưa đăng ký nút tính toán từ xa nào. Thêm nút trong V-Scheduler → Quản lý nút → Nút SSH, rồi làm mới."
+  },
+  "@yovoice.remoteVoice.nodesUnavailable": {
+    "defaultMessage": "Không đọc được danh sách nút. Kiểm tra V-Scheduler rồi làm mới."
+  },
+  "@yovoice.remoteVoice.nodesAlreadyDeployed": {
+    "defaultMessage": "Tất cả nút tương thích đã có dịch vụ xử lý. Quản lý các bản triển khai bên dưới."
+  },
+  "@yovoice.remoteVoice.nodesNoEligibleTargets": {
+    "defaultMessage": "V-Scheduler không trả về đích triển khai tương thích. Kiểm tra các nút và cấu hình phần cứng bên dưới."
+  },
+  "@yovoice.remoteVoice.sshAuthRejected": {
+    "defaultMessage": "Xác thực SSH thất bại. Cập nhật thông tin xác thực trong V-Scheduler rồi quét lại nút."
+  },
+  "@yovoice.remoteVoice.sshSudoFailed": {
+    "defaultMessage": "SSH đã kết nối nhưng kiểm tra sudo thất bại. Kiểm tra cài đặt sudo trong V-Scheduler."
+  },
+  "@yovoice.remoteVoice.sshCheckTimeout": {
+    "defaultMessage": "Kiểm tra SSH hết thời gian chờ. Kiểm tra mạng rồi quét lại nút trong V-Scheduler."
+  },
+  "@yovoice.remoteVoice.sshUnreachable": {
+    "defaultMessage": "V-Scheduler không kết nối được nút qua SSH. Kiểm tra địa chỉ và cổng."
+  },
+  "@yovoice.remoteVoice.nodeOffline": {
+    "defaultMessage": "Nút đang ngoại tuyến. Quét lại trong V-Scheduler."
+  },
+  "@yovoice.remoteVoice.profileUnknown": {
+    "defaultMessage": "Chưa nhận diện được cấu hình phần cứng. Quét lại nút trong V-Scheduler."
+  },
+  "@yovoice.remoteVoice.profileImageMissing": {
+    "defaultMessage": "Gói V-Voice đã cài đặt không có ảnh dịch vụ xử lý cho cấu hình này."
+  },
+  "@yovoice.remoteVoice.nodeNotOffered": {
+    "defaultMessage": "V-Scheduler chưa cung cấp nút này để triển khai. Kiểm tra cấu hình nút."
+  },
+  "@yovoice.remoteVoice.remoteModelNotRegistered": {
+    "defaultMessage": "Chưa đăng ký mô hình"
+  },
+  "@yovoice.remoteVoice.advanced": {
+    "defaultMessage": "Tùy chọn nâng cao"
+  },
+  "@yovoice.remoteVoice.deploymentDetails": {
+    "defaultMessage": "Chi tiết triển khai"
+  },
+  "@yovoice.remoteVoice.hardwareProfile": {
+    "defaultMessage": "Cấu hình phần cứng"
+  },
+  "@yovoice.remoteVoice.backendImage": {
+    "defaultMessage": "Ảnh backend của nút đích"
+  },
+  "@yovoice.remoteVoice.localModels": {
+    "defaultMessage": "Mô hình cục bộ"
+  },
+  "@yovoice.remoteVoice.primaryState.ready": {
+    "defaultMessage": "Sẵn sàng trên thiết bị này"
+  },
+  "@yovoice.remoteVoice.budgetInvalid": {
+    "defaultMessage": "Nhập 0 để dùng mặc định, hoặc nhập tối thiểu 100 millicore CPU và 16 MiB bộ nhớ."
+  },
   "@yovoice.remoteVoice.target": {
-    "defaultMessage": "Nút đích và cấu hình"
+    "defaultMessage": "Nút đích"
   },
   "@yovoice.remoteVoice.selectTarget": {
     "defaultMessage": "Chọn nút"
@@ -7026,7 +7086,7 @@
     "defaultMessage": "Verifying and preparing weights, then registering the model…"
   },
   "@yovoice.remoteVoice.registered": {
-    "defaultMessage": "Ready for transcription"
+    "defaultMessage": "Đã đăng ký trên nút này"
   },
   "@yovoice.remoteVoice.placement": {
     "defaultMessage": "Mô hình và nút thực thi"

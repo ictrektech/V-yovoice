@@ -5163,7 +5163,7 @@
     "defaultMessage": "読み取り専用の Model Hub マウント"
   },
   "@yovoice.remoteVoice.weightMode": {
-    "defaultMessage": "重みの取得元"
+    "defaultMessage": "モデルファイルの取得元"
   },
   "@yovoice.remoteVoice.workbenchNode": {
     "defaultMessage": "ワークベンチの実行ノード"
@@ -6912,13 +6912,13 @@
     "defaultMessage": "ダウンロードを停止"
   },
   "@yovoice.remoteVoice.cpuBudget": {
-    "defaultMessage": "CPU 予算（ミリコア、0 = 自動）"
+    "defaultMessage": "CPU 上限（ミリコア、0 = 既定値）"
   },
   "@yovoice.remoteVoice.install": {
     "defaultMessage": "モデルをインストール"
   },
   "@yovoice.remoteVoice.memoryBudget": {
-    "defaultMessage": "メモリ予算（MiB、0 = 自動）"
+    "defaultMessage": "メモリ上限（MiB、0 = 既定値）"
   },
   "@yovoice.remoteVoice.model": {
     "defaultMessage": "モデル"
@@ -6998,8 +6998,68 @@
   "@yovoice.remoteVoice.loading": {
     "defaultMessage": "Loading node information…"
   },
+  "@yovoice.remoteVoice.nodesNotRegistered": {
+    "defaultMessage": "リモート計算ノードが未登録です。V-Scheduler の「ノード管理 → SSH 計算ノード」で追加してから更新してください。"
+  },
+  "@yovoice.remoteVoice.nodesUnavailable": {
+    "defaultMessage": "V-Scheduler のノード一覧を取得できません。V-Scheduler を確認して更新してください。"
+  },
+  "@yovoice.remoteVoice.nodesAlreadyDeployed": {
+    "defaultMessage": "対応するノードにはすべてバックエンドがデプロイ済みです。下の一覧で管理できます。"
+  },
+  "@yovoice.remoteVoice.nodesNoEligibleTargets": {
+    "defaultMessage": "V-Scheduler から対応するデプロイ先が返されませんでした。下のノードとハードウェアプロファイルを確認してください。"
+  },
+  "@yovoice.remoteVoice.sshAuthRejected": {
+    "defaultMessage": "SSH 認証に失敗しました。V-Scheduler で認証情報を更新し、再スキャンしてください。"
+  },
+  "@yovoice.remoteVoice.sshSudoFailed": {
+    "defaultMessage": "SSH は接続できましたが、sudo の確認に失敗しました。V-Scheduler でノードの sudo 設定を確認してください。"
+  },
+  "@yovoice.remoteVoice.sshCheckTimeout": {
+    "defaultMessage": "SSH の確認がタイムアウトしました。ネットワークを確認し、V-Scheduler で再スキャンしてください。"
+  },
+  "@yovoice.remoteVoice.sshUnreachable": {
+    "defaultMessage": "V-Scheduler から SSH で接続できません。アドレスとポートを確認してください。"
+  },
+  "@yovoice.remoteVoice.nodeOffline": {
+    "defaultMessage": "ノードがオフラインです。V-Scheduler で再スキャンしてください。"
+  },
+  "@yovoice.remoteVoice.profileUnknown": {
+    "defaultMessage": "ハードウェアプロファイルが不明です。V-Scheduler で再スキャンしてください。"
+  },
+  "@yovoice.remoteVoice.profileImageMissing": {
+    "defaultMessage": "インストール済みの V-Voice に、このプロファイル用のバックエンドイメージがありません。"
+  },
+  "@yovoice.remoteVoice.nodeNotOffered": {
+    "defaultMessage": "V-Scheduler はこのノードをデプロイ先に指定していません。ノードの設定を確認してください。"
+  },
+  "@yovoice.remoteVoice.remoteModelNotRegistered": {
+    "defaultMessage": "登録済みモデルなし"
+  },
+  "@yovoice.remoteVoice.advanced": {
+    "defaultMessage": "詳細設定"
+  },
+  "@yovoice.remoteVoice.deploymentDetails": {
+    "defaultMessage": "デプロイの詳細"
+  },
+  "@yovoice.remoteVoice.hardwareProfile": {
+    "defaultMessage": "ハードウェアプロファイル"
+  },
+  "@yovoice.remoteVoice.backendImage": {
+    "defaultMessage": "対象ノードのバックエンドイメージ"
+  },
+  "@yovoice.remoteVoice.localModels": {
+    "defaultMessage": "ローカルモデル"
+  },
+  "@yovoice.remoteVoice.primaryState.ready": {
+    "defaultMessage": "この端末で準備完了"
+  },
+  "@yovoice.remoteVoice.budgetInvalid": {
+    "defaultMessage": "既定値を使うには 0 を入力してください。個別に指定する場合は CPU が 100 ミリコア以上、メモリが 16 MiB 以上です。"
+  },
   "@yovoice.remoteVoice.target": {
-    "defaultMessage": "対象ノードとプロファイル"
+    "defaultMessage": "対象ノード"
   },
   "@yovoice.remoteVoice.selectTarget": {
     "defaultMessage": "ノードを選択"
@@ -7026,7 +7086,7 @@
     "defaultMessage": "Verifying and preparing weights, then registering the model…"
   },
   "@yovoice.remoteVoice.registered": {
-    "defaultMessage": "Ready for transcription"
+    "defaultMessage": "このノードに登録済み"
   },
   "@yovoice.remoteVoice.placement": {
     "defaultMessage": "モデルと実行ノード"

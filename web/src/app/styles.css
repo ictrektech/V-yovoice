@@ -15,6 +15,7 @@
 @import '../features/transcribe/transcribe.css';
 @import '../features/dialogue/dialogue.css';
 @import '../features/update/update.css';
+@import '../features/api/remote-voice.css';
 @import './motion.css';
 @import './polish.css';
 

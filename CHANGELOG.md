@@ -6,10 +6,12 @@
 
 ### English
 
+- Simplify VOS node deployment. Select a target, deploy the backend and register models on that node. Find images and resource settings in expandable sections. Section titles remain fully visible when collapsed, and unavailable nodes show the reason.
 - Apply the workbench theme before showing embedded speech and API pages in VOS.
 
 ### 简体中文
 
+- 简化 VOS 节点部署。选择目标节点并部署后端，再在对应节点下登记模型。镜像和资源设置默认折叠，折叠标题完整显示，并保留节点不可选的原因说明。
 - VOS 内嵌的语音和 API 页面套用工作台主题后再显示，避免加载时闪出旧样式。
 
 ## [0.0.51] - 2026-12-04

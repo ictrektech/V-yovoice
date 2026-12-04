@@ -5163,7 +5163,7 @@
     "defaultMessage": "Schreibgeschützte Model Hub-Einbindung"
   },
   "@yovoice.remoteVoice.weightMode": {
-    "defaultMessage": "Quelle der Gewichte"
+    "defaultMessage": "Quelle der Modelldateien"
   },
   "@yovoice.remoteVoice.workbenchNode": {
     "defaultMessage": "Ausführungsknoten der Werkbank"
@@ -6912,13 +6912,13 @@
     "defaultMessage": "Download stoppen"
   },
   "@yovoice.remoteVoice.cpuBudget": {
-    "defaultMessage": "CPU-Budget (Millikerne, 0 = automatisch)"
+    "defaultMessage": "CPU-Limit (Millicores, 0 = Standard)"
   },
   "@yovoice.remoteVoice.install": {
     "defaultMessage": "Modell installieren"
   },
   "@yovoice.remoteVoice.memoryBudget": {
-    "defaultMessage": "Arbeitsspeicherbudget (MiB, 0 = automatisch)"
+    "defaultMessage": "Speicherlimit (MiB, 0 = Standard)"
   },
   "@yovoice.remoteVoice.model": {
     "defaultMessage": "Modell"
@@ -6998,8 +6998,68 @@
   "@yovoice.remoteVoice.loading": {
     "defaultMessage": "Loading node information…"
   },
+  "@yovoice.remoteVoice.nodesNotRegistered": {
+    "defaultMessage": "Es sind keine entfernten Rechenknoten registriert. Füge unter V-Scheduler → Knotenverwaltung → SSH-Rechenknoten einen hinzu und aktualisiere die Liste."
+  },
+  "@yovoice.remoteVoice.nodesUnavailable": {
+    "defaultMessage": "Die Knotenliste konnte nicht gelesen werden. Prüfe V-Scheduler und aktualisiere die Liste."
+  },
+  "@yovoice.remoteVoice.nodesAlreadyDeployed": {
+    "defaultMessage": "Alle passenden Knoten haben bereits ein Backend. Verwalte die vorhandenen Bereitstellungen unten."
+  },
+  "@yovoice.remoteVoice.nodesNoEligibleTargets": {
+    "defaultMessage": "V-Scheduler hat keine kompatiblen Ziele zurückgegeben. Prüfe unten die Knoten und Hardwareprofile."
+  },
+  "@yovoice.remoteVoice.sshAuthRejected": {
+    "defaultMessage": "Die SSH-Authentifizierung ist fehlgeschlagen. Aktualisiere die Zugangsdaten in V-Scheduler und scanne den Knoten erneut."
+  },
+  "@yovoice.remoteVoice.sshSudoFailed": {
+    "defaultMessage": "Die SSH-Verbindung steht, aber die sudo-Prüfung ist fehlgeschlagen. Prüfe die sudo-Einstellungen in V-Scheduler."
+  },
+  "@yovoice.remoteVoice.sshCheckTimeout": {
+    "defaultMessage": "Zeitüberschreitung bei der SSH-Prüfung. Prüfe das Netzwerk und scanne den Knoten in V-Scheduler erneut."
+  },
+  "@yovoice.remoteVoice.sshUnreachable": {
+    "defaultMessage": "V-Scheduler kann den Knoten nicht per SSH erreichen. Prüfe Adresse und Port."
+  },
+  "@yovoice.remoteVoice.nodeOffline": {
+    "defaultMessage": "Der Knoten ist offline. Scanne ihn in V-Scheduler erneut."
+  },
+  "@yovoice.remoteVoice.profileUnknown": {
+    "defaultMessage": "Das Hardwareprofil ist unbekannt. Scanne den Knoten in V-Scheduler erneut."
+  },
+  "@yovoice.remoteVoice.profileImageMissing": {
+    "defaultMessage": "Das installierte V-Voice-Paket enthält kein Backend-Image für dieses Profil."
+  },
+  "@yovoice.remoteVoice.nodeNotOffered": {
+    "defaultMessage": "V-Scheduler bietet diesen Knoten nicht für die Bereitstellung an. Prüfe seine Konfiguration."
+  },
+  "@yovoice.remoteVoice.remoteModelNotRegistered": {
+    "defaultMessage": "Kein Modell registriert"
+  },
+  "@yovoice.remoteVoice.advanced": {
+    "defaultMessage": "Erweiterte Optionen"
+  },
+  "@yovoice.remoteVoice.deploymentDetails": {
+    "defaultMessage": "Bereitstellungsdetails"
+  },
+  "@yovoice.remoteVoice.hardwareProfile": {
+    "defaultMessage": "Hardwareprofil"
+  },
+  "@yovoice.remoteVoice.backendImage": {
+    "defaultMessage": "Backend-Image des Zielknotens"
+  },
+  "@yovoice.remoteVoice.localModels": {
+    "defaultMessage": "Lokale Modelle"
+  },
+  "@yovoice.remoteVoice.primaryState.ready": {
+    "defaultMessage": "Auf diesem Gerät bereit"
+  },
+  "@yovoice.remoteVoice.budgetInvalid": {
+    "defaultMessage": "0 nutzt den Standardwert. Eigene Limits erfordern mindestens 100 Millicores für die CPU und 16 MiB für den Speicher."
+  },
   "@yovoice.remoteVoice.target": {
-    "defaultMessage": "Zielknoten und Profil"
+    "defaultMessage": "Zielknoten"
   },
   "@yovoice.remoteVoice.selectTarget": {
     "defaultMessage": "Knoten auswählen"
@@ -7026,7 +7086,7 @@
     "defaultMessage": "Verifying and preparing weights, then registering the model…"
   },
   "@yovoice.remoteVoice.registered": {
-    "defaultMessage": "Ready for transcription"
+    "defaultMessage": "Auf diesem Knoten registriert"
   },
   "@yovoice.remoteVoice.placement": {
     "defaultMessage": "Modell und Ausführungsknoten"

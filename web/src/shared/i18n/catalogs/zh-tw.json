@@ -6911,8 +6911,68 @@
   "@yovoice.remoteVoice.loading": {
     "defaultMessage": "正在讀取節點…"
   },
+  "@yovoice.remoteVoice.nodesNotRegistered": {
+    "defaultMessage": "尚未登記遠端算力節點。請在 V-Scheduler → 節點管理 → SSH 算力節點新增後重新整理。"
+  },
+  "@yovoice.remoteVoice.nodesUnavailable": {
+    "defaultMessage": "暫時無法讀取 V-Scheduler 的節點清單。檢查 V-Scheduler 後重新整理。"
+  },
+  "@yovoice.remoteVoice.nodesAlreadyDeployed": {
+    "defaultMessage": "所有相符節點都已有後端部署。可在下方管理既有部署。"
+  },
+  "@yovoice.remoteVoice.nodesNoEligibleTargets": {
+    "defaultMessage": "V-Scheduler 沒有傳回相容的部署目標。請檢查下方節點及硬體 Profile。"
+  },
+  "@yovoice.remoteVoice.sshAuthRejected": {
+    "defaultMessage": "SSH 驗證失敗。請在 V-Scheduler 更新節點憑證並重新掃描。"
+  },
+  "@yovoice.remoteVoice.sshSudoFailed": {
+    "defaultMessage": "SSH 已連線，但 sudo 驗證失敗。請檢查 V-Scheduler 中的節點 sudo 設定。"
+  },
+  "@yovoice.remoteVoice.sshCheckTimeout": {
+    "defaultMessage": "SSH 檢查逾時。請檢查網路並在 V-Scheduler 重新掃描節點。"
+  },
+  "@yovoice.remoteVoice.sshUnreachable": {
+    "defaultMessage": "V-Scheduler 無法透過 SSH 連線至此節點。請檢查位址和通訊埠。"
+  },
+  "@yovoice.remoteVoice.nodeOffline": {
+    "defaultMessage": "節點已離線。請在 V-Scheduler 重新掃描。"
+  },
+  "@yovoice.remoteVoice.profileUnknown": {
+    "defaultMessage": "硬體 Profile 尚未辨識。請在 V-Scheduler 重新掃描節點。"
+  },
+  "@yovoice.remoteVoice.profileImageMissing": {
+    "defaultMessage": "目前的 V-Voice 安裝套件沒有此 Profile 的後端映像。"
+  },
+  "@yovoice.remoteVoice.nodeNotOffered": {
+    "defaultMessage": "V-Scheduler 尚未將此節點列為部署目標。請檢查節點設定。"
+  },
+  "@yovoice.remoteVoice.remoteModelNotRegistered": {
+    "defaultMessage": "此節點尚未登記模型"
+  },
+  "@yovoice.remoteVoice.advanced": {
+    "defaultMessage": "進階選項"
+  },
+  "@yovoice.remoteVoice.deploymentDetails": {
+    "defaultMessage": "部署詳情"
+  },
+  "@yovoice.remoteVoice.hardwareProfile": {
+    "defaultMessage": "硬體設定"
+  },
+  "@yovoice.remoteVoice.backendImage": {
+    "defaultMessage": "目標節點的後端映像檔"
+  },
+  "@yovoice.remoteVoice.localModels": {
+    "defaultMessage": "本機模型"
+  },
+  "@yovoice.remoteVoice.primaryState.ready": {
+    "defaultMessage": "本機已就緒"
+  },
+  "@yovoice.remoteVoice.budgetInvalid": {
+    "defaultMessage": "填 0 使用預設值。自訂 CPU 至少為 100 毫核心，記憶體至少為 16 MiB。"
+  },
   "@yovoice.remoteVoice.target": {
-    "defaultMessage": "目標節點與 Profile"
+    "defaultMessage": "目標節點"
   },
   "@yovoice.remoteVoice.selectTarget": {
     "defaultMessage": "選擇節點"
@@ -6933,10 +6993,10 @@
     "defaultMessage": "將移除後端和遠端模型登記。"
   },
   "@yovoice.remoteVoice.cpuBudget": {
-    "defaultMessage": "CPU 預算（毫核，0 為自動）"
+    "defaultMessage": "CPU 上限（毫核心，0 為預設）"
   },
   "@yovoice.remoteVoice.memoryBudget": {
-    "defaultMessage": "記憶體預算（MiB，0 為自動）"
+    "defaultMessage": "記憶體上限（MiB，0 為預設）"
   },
   "@yovoice.remoteVoice.primary": {
     "defaultMessage": "主節點（本機）"
@@ -6969,7 +7029,7 @@
     "defaultMessage": "正在驗證並準備權重，完成後登記模型…"
   },
   "@yovoice.remoteVoice.registered": {
-    "defaultMessage": "可用"
+    "defaultMessage": "已在此節點登記"
   },
   "@yovoice.remoteVoice.placement": {
     "defaultMessage": "模型與執行節點"
@@ -7053,7 +7113,7 @@
     "defaultMessage": "正在目標節點下載"
   },
   "@yovoice.remoteVoice.weightMode": {
-    "defaultMessage": "權重方式"
+    "defaultMessage": "模型檔案來源"
   },
   "@yovoice.remoteVoice.weight.auto": {
     "defaultMessage": "自動（優先共用權重）"

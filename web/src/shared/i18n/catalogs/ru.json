@@ -5163,7 +5163,7 @@
     "defaultMessage": "Монтирование Model Hub только для чтения"
   },
   "@yovoice.remoteVoice.weightMode": {
-    "defaultMessage": "Источник весов"
+    "defaultMessage": "Источник файлов модели"
   },
   "@yovoice.remoteVoice.workbenchNode": {
     "defaultMessage": "Узел выполнения в рабочей области"
@@ -6912,13 +6912,13 @@
     "defaultMessage": "Остановить загрузку"
   },
   "@yovoice.remoteVoice.cpuBudget": {
-    "defaultMessage": "Бюджет ЦП (миллиядра, 0 — автоматически)"
+    "defaultMessage": "Лимит ЦП (миллиядра, 0 = по умолчанию)"
   },
   "@yovoice.remoteVoice.install": {
     "defaultMessage": "Установить модель"
   },
   "@yovoice.remoteVoice.memoryBudget": {
-    "defaultMessage": "Бюджет памяти (МиБ, 0 — автоматически)"
+    "defaultMessage": "Лимит памяти (МиБ, 0 = по умолчанию)"
   },
   "@yovoice.remoteVoice.model": {
     "defaultMessage": "Модель"
@@ -6998,8 +6998,68 @@
   "@yovoice.remoteVoice.loading": {
     "defaultMessage": "Loading node information…"
   },
+  "@yovoice.remoteVoice.nodesNotRegistered": {
+    "defaultMessage": "Удалённые вычислительные узлы не зарегистрированы. Добавьте узел в V-Scheduler → Управление узлами → Узлы SSH и обновите список."
+  },
+  "@yovoice.remoteVoice.nodesUnavailable": {
+    "defaultMessage": "Не удалось получить список узлов. Проверьте V-Scheduler и обновите список."
+  },
+  "@yovoice.remoteVoice.nodesAlreadyDeployed": {
+    "defaultMessage": "На всех подходящих узлах уже развёрнут бэкенд. Управлять развёртываниями можно ниже."
+  },
+  "@yovoice.remoteVoice.nodesNoEligibleTargets": {
+    "defaultMessage": "V-Scheduler не вернул совместимых целей. Проверьте узлы и профили оборудования ниже."
+  },
+  "@yovoice.remoteVoice.sshAuthRejected": {
+    "defaultMessage": "Не удалось пройти SSH-аутентификацию. Обновите учётные данные в V-Scheduler и проверьте узел снова."
+  },
+  "@yovoice.remoteVoice.sshSudoFailed": {
+    "defaultMessage": "SSH подключён, но проверка sudo не прошла. Проверьте настройки sudo узла в V-Scheduler."
+  },
+  "@yovoice.remoteVoice.sshCheckTimeout": {
+    "defaultMessage": "Время проверки SSH истекло. Проверьте сеть и повторите проверку узла в V-Scheduler."
+  },
+  "@yovoice.remoteVoice.sshUnreachable": {
+    "defaultMessage": "V-Scheduler не смог подключиться к узлу по SSH. Проверьте адрес и порт."
+  },
+  "@yovoice.remoteVoice.nodeOffline": {
+    "defaultMessage": "Узел не в сети. Повторите проверку в V-Scheduler."
+  },
+  "@yovoice.remoteVoice.profileUnknown": {
+    "defaultMessage": "Профиль оборудования неизвестен. Повторите проверку узла в V-Scheduler."
+  },
+  "@yovoice.remoteVoice.profileImageMissing": {
+    "defaultMessage": "В установленном пакете V-Voice нет образа бэкенда для этого профиля."
+  },
+  "@yovoice.remoteVoice.nodeNotOffered": {
+    "defaultMessage": "V-Scheduler не предлагает этот узел для развёртывания. Проверьте настройки узла."
+  },
+  "@yovoice.remoteVoice.remoteModelNotRegistered": {
+    "defaultMessage": "Модели не зарегистрированы"
+  },
+  "@yovoice.remoteVoice.advanced": {
+    "defaultMessage": "Дополнительные параметры"
+  },
+  "@yovoice.remoteVoice.deploymentDetails": {
+    "defaultMessage": "Сведения о развёртывании"
+  },
+  "@yovoice.remoteVoice.hardwareProfile": {
+    "defaultMessage": "Профиль оборудования"
+  },
+  "@yovoice.remoteVoice.backendImage": {
+    "defaultMessage": "Образ сервера для целевого узла"
+  },
+  "@yovoice.remoteVoice.localModels": {
+    "defaultMessage": "Локальные модели"
+  },
+  "@yovoice.remoteVoice.primaryState.ready": {
+    "defaultMessage": "Готово на этом устройстве"
+  },
+  "@yovoice.remoteVoice.budgetInvalid": {
+    "defaultMessage": "Укажите 0 для значения по умолчанию или задайте не менее 100 миллиядер ЦП и 16 МиБ памяти."
+  },
   "@yovoice.remoteVoice.target": {
-    "defaultMessage": "Целевой узел и профиль"
+    "defaultMessage": "Целевой узел"
   },
   "@yovoice.remoteVoice.selectTarget": {
     "defaultMessage": "Выбрать узел"
@@ -7026,7 +7086,7 @@
     "defaultMessage": "Verifying and preparing weights, then registering the model…"
   },
   "@yovoice.remoteVoice.registered": {
-    "defaultMessage": "Ready for transcription"
+    "defaultMessage": "Зарегистрировано на этом узле"
   },
   "@yovoice.remoteVoice.placement": {
     "defaultMessage": "Модель и узел выполнения"

@@ -6911,8 +6911,68 @@
   "@yovoice.remoteVoice.loading": {
     "defaultMessage": "正在读取节点…"
   },
+  "@yovoice.remoteVoice.nodesNotRegistered": {
+    "defaultMessage": "尚未登记远端算力节点。请在 V-Scheduler → 节点管理 → SSH 算力节点添加后刷新。"
+  },
+  "@yovoice.remoteVoice.nodesUnavailable": {
+    "defaultMessage": "暂时无法读取 V-Scheduler 的节点清单。检查 V-Scheduler 后刷新。"
+  },
+  "@yovoice.remoteVoice.nodesAlreadyDeployed": {
+    "defaultMessage": "所有匹配节点都已有后端部署。可在下方管理已有部署。"
+  },
+  "@yovoice.remoteVoice.nodesNoEligibleTargets": {
+    "defaultMessage": "V-Scheduler 没有返回兼容的部署目标。请检查下方节点及硬件 Profile。"
+  },
+  "@yovoice.remoteVoice.sshAuthRejected": {
+    "defaultMessage": "SSH 鉴权失败。请在 V-Scheduler 更新节点凭据并重新扫描。"
+  },
+  "@yovoice.remoteVoice.sshSudoFailed": {
+    "defaultMessage": "SSH 已连接，但 sudo 验证失败。请检查 V-Scheduler 中的节点 sudo 设置。"
+  },
+  "@yovoice.remoteVoice.sshCheckTimeout": {
+    "defaultMessage": "SSH 检查超时。请检查网络并在 V-Scheduler 重新扫描节点。"
+  },
+  "@yovoice.remoteVoice.sshUnreachable": {
+    "defaultMessage": "V-Scheduler 无法通过 SSH 连接此节点。请检查地址和端口。"
+  },
+  "@yovoice.remoteVoice.nodeOffline": {
+    "defaultMessage": "节点已离线。请在 V-Scheduler 重新扫描。"
+  },
+  "@yovoice.remoteVoice.profileUnknown": {
+    "defaultMessage": "硬件 Profile 未识别。请在 V-Scheduler 重新扫描节点。"
+  },
+  "@yovoice.remoteVoice.profileImageMissing": {
+    "defaultMessage": "当前 V-Voice 安装包没有此 Profile 的后端镜像。"
+  },
+  "@yovoice.remoteVoice.nodeNotOffered": {
+    "defaultMessage": "V-Scheduler 尚未将此节点列为部署目标。请检查节点配置。"
+  },
+  "@yovoice.remoteVoice.remoteModelNotRegistered": {
+    "defaultMessage": "此节点尚未登记模型"
+  },
+  "@yovoice.remoteVoice.advanced": {
+    "defaultMessage": "高级选项"
+  },
+  "@yovoice.remoteVoice.deploymentDetails": {
+    "defaultMessage": "部署详情"
+  },
+  "@yovoice.remoteVoice.hardwareProfile": {
+    "defaultMessage": "硬件配置"
+  },
+  "@yovoice.remoteVoice.backendImage": {
+    "defaultMessage": "目标节点的后端镜像"
+  },
+  "@yovoice.remoteVoice.localModels": {
+    "defaultMessage": "本机模型"
+  },
+  "@yovoice.remoteVoice.primaryState.ready": {
+    "defaultMessage": "本机已就绪"
+  },
+  "@yovoice.remoteVoice.budgetInvalid": {
+    "defaultMessage": "填 0 使用默认值。自定义 CPU 至少为 100 毫核，内存至少为 16 MiB。"
+  },
   "@yovoice.remoteVoice.target": {
-    "defaultMessage": "目标节点与 Profile"
+    "defaultMessage": "目标节点"
   },
   "@yovoice.remoteVoice.selectTarget": {
     "defaultMessage": "选择节点"
@@ -6933,10 +6993,10 @@
     "defaultMessage": "将移除后端和远端模型登记。"
   },
   "@yovoice.remoteVoice.cpuBudget": {
-    "defaultMessage": "CPU 预算（毫核，0 为自动）"
+    "defaultMessage": "CPU 上限（毫核，0 为默认）"
   },
   "@yovoice.remoteVoice.memoryBudget": {
-    "defaultMessage": "内存预算（MiB，0 为自动）"
+    "defaultMessage": "内存上限（MiB，0 为默认）"
   },
   "@yovoice.remoteVoice.primary": {
     "defaultMessage": "主节点（本机）"
@@ -6969,7 +7029,7 @@
     "defaultMessage": "正在校验并准备权重，完成后登记模型…"
   },
   "@yovoice.remoteVoice.registered": {
-    "defaultMessage": "可用"
+    "defaultMessage": "已在此节点登记"
   },
   "@yovoice.remoteVoice.placement": {
     "defaultMessage": "模型与执行节点"
@@ -7053,7 +7113,7 @@
     "defaultMessage": "正在目标节点下载"
   },
   "@yovoice.remoteVoice.weightMode": {
-    "defaultMessage": "权重方式"
+    "defaultMessage": "模型文件来源"
   },
   "@yovoice.remoteVoice.weight.auto": {
     "defaultMessage": "自动（优先共享权重）"

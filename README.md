@@ -1,10 +1,12 @@
 ## V-Voice for VOS
 
-Open **Model Management → Speech and speaker models → Manage node deployments**, select a node and deploy the backend. On NFS nodes, models register when the primary has verified them and that node can read the same revision. On nodes with a separate Model Hub, select a model and **Download on this node and register**. In copy mode, install the model on the primary before preparing it on the selected node. A policy change withdraws old placements from new requests while accepted jobs finish. Use **Execution node** in the recognition, synthesis or speaker form, or **Workbench execution node** for Workbench jobs. The result shows the actual node.
+Open **Manage node deployments** under **Model Management → Speech and speaker models**. Choose a **Target node** and click **Deploy backend**. **Advanced options** shows the target image and optional CPU and memory limits. NFS models register automatically once the target can read the revision verified on the primary. With a separate Model Hub, select a model and click **Download on this node and register**. For copy mode, use **Local models** to check or install the model on the primary, then click **Prepare and register model** for the target. A policy change withdraws old placements from new requests while accepted jobs finish. Use **Execution node** in the recognition, synthesis or speaker form. Use **Workbench execution node** for project generation and sound effects, subtitle cue regeneration, character previews, lyric alignment, melody planning and extraction, and score previews. Prepare every model used by the job on the selected deployment. The result shows the actual node.
 
-在「模型管理 → 语音与说话人模型 → 管理节点部署」选择节点、部署后端。NFS 节点会登记主节点已核验且目标可读取的同一版本。目标节点自管 Model Hub 时，用「在此节点下载并登记」。复制模式先在主节点准备。权重设置切换期间等待已接收任务结束，再按新来源恢复登记。
+在「模型管理 → 语音与声纹模型 → 节点部署管理」选择节点、部署后端。NFS 节点会登记主节点已核验且目标可读取的同一版本。目标节点自管 Model Hub 时，用「在此节点下载并登记」。复制模式先在主节点准备。权重设置切换期间等待已接收任务结束，再按新来源恢复登记。
 
 The VOS build supports selecting a registered SenseVoice deployment for one-shot transcription. Administrators deploy the same V-Voice image with V-Scheduler and prepare the model on the target node. Use **API documentation → Cross-node transcription** for placement discovery, deployment and inference calls.
+
+If the target selector is disabled, check **Manage node deployments** for the reason. Add missing nodes in V-Scheduler, fix the node's SSH settings, or choose a Profile with an image published in the installed V-Voice package. Wait for the target model to register before using the node for inference. The administrator's `GET /api/v1/compute/deployments` response includes the node diagnostics in `nodes`.
 
 The embedded speech and API pages display the workbench theme from first paint. This changes the page presentation; the model, execution and API contracts remain the same.
 

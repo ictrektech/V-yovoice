@@ -1,0 +1,6 @@
+@layer app {
+  /* 折叠时弹窗会裁剪超出高度的内容，标题行须保留中文字体的完整行框。 */
+  .remote-voice-disclosure > .astryx-collapsible-trigger > span {
+    text-box-trim: none;
+  }
+}

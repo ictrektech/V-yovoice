@@ -5163,7 +5163,7 @@
     "defaultMessage": "Montaggio Model Hub in sola lettura"
   },
   "@yovoice.remoteVoice.weightMode": {
-    "defaultMessage": "Origine dei pesi"
+    "defaultMessage": "Origine dei file del modello"
   },
   "@yovoice.remoteVoice.workbenchNode": {
     "defaultMessage": "Nodo di esecuzione dello studio"
@@ -6912,13 +6912,13 @@
     "defaultMessage": "Interrompi download"
   },
   "@yovoice.remoteVoice.cpuBudget": {
-    "defaultMessage": "Budget CPU (millicore, 0 = automatico)"
+    "defaultMessage": "Limite CPU (millicore, 0 = predefinito)"
   },
   "@yovoice.remoteVoice.install": {
     "defaultMessage": "Installa modello"
   },
   "@yovoice.remoteVoice.memoryBudget": {
-    "defaultMessage": "Budget di memoria (MiB, 0 = automatico)"
+    "defaultMessage": "Limite di memoria (MiB, 0 = predefinito)"
   },
   "@yovoice.remoteVoice.model": {
     "defaultMessage": "Modello"
@@ -6998,8 +6998,68 @@
   "@yovoice.remoteVoice.loading": {
     "defaultMessage": "Loading node information…"
   },
+  "@yovoice.remoteVoice.nodesNotRegistered": {
+    "defaultMessage": "Non ci sono nodi di calcolo remoti registrati. Aggiungine uno in V-Scheduler → Gestione nodi → Nodi SSH e aggiorna."
+  },
+  "@yovoice.remoteVoice.nodesUnavailable": {
+    "defaultMessage": "Impossibile leggere l’elenco dei nodi. Controlla V-Scheduler e aggiorna."
+  },
+  "@yovoice.remoteVoice.nodesAlreadyDeployed": {
+    "defaultMessage": "Tutti i nodi compatibili hanno già un backend. Gestisci le distribuzioni esistenti qui sotto."
+  },
+  "@yovoice.remoteVoice.nodesNoEligibleTargets": {
+    "defaultMessage": "V-Scheduler non ha restituito destinazioni compatibili. Controlla i nodi e i profili hardware qui sotto."
+  },
+  "@yovoice.remoteVoice.sshAuthRejected": {
+    "defaultMessage": "Autenticazione SSH non riuscita. Aggiorna le credenziali in V-Scheduler e ripeti la scansione."
+  },
+  "@yovoice.remoteVoice.sshSudoFailed": {
+    "defaultMessage": "SSH connesso, ma la verifica di sudo non è riuscita. Controlla le impostazioni di sudo in V-Scheduler."
+  },
+  "@yovoice.remoteVoice.sshCheckTimeout": {
+    "defaultMessage": "La verifica SSH è scaduta. Controlla la rete e ripeti la scansione in V-Scheduler."
+  },
+  "@yovoice.remoteVoice.sshUnreachable": {
+    "defaultMessage": "V-Scheduler non riesce a raggiungere il nodo via SSH. Controlla indirizzo e porta."
+  },
+  "@yovoice.remoteVoice.nodeOffline": {
+    "defaultMessage": "Il nodo è offline. Ripeti la scansione in V-Scheduler."
+  },
+  "@yovoice.remoteVoice.profileUnknown": {
+    "defaultMessage": "Il profilo hardware è sconosciuto. Ripeti la scansione del nodo in V-Scheduler."
+  },
+  "@yovoice.remoteVoice.profileImageMissing": {
+    "defaultMessage": "Il pacchetto V-Voice installato non contiene un’immagine backend per questo profilo."
+  },
+  "@yovoice.remoteVoice.nodeNotOffered": {
+    "defaultMessage": "V-Scheduler non offre questo nodo come destinazione. Controlla la configurazione."
+  },
+  "@yovoice.remoteVoice.remoteModelNotRegistered": {
+    "defaultMessage": "Nessun modello registrato"
+  },
+  "@yovoice.remoteVoice.advanced": {
+    "defaultMessage": "Opzioni avanzate"
+  },
+  "@yovoice.remoteVoice.deploymentDetails": {
+    "defaultMessage": "Dettagli della distribuzione"
+  },
+  "@yovoice.remoteVoice.hardwareProfile": {
+    "defaultMessage": "Profilo hardware"
+  },
+  "@yovoice.remoteVoice.backendImage": {
+    "defaultMessage": "Immagine del backend del nodo di destinazione"
+  },
+  "@yovoice.remoteVoice.localModels": {
+    "defaultMessage": "Modelli locali"
+  },
+  "@yovoice.remoteVoice.primaryState.ready": {
+    "defaultMessage": "Pronto su questo dispositivo"
+  },
+  "@yovoice.remoteVoice.budgetInvalid": {
+    "defaultMessage": "Usa 0 per il valore predefinito o inserisci almeno 100 millicore di CPU e 16 MiB di memoria."
+  },
   "@yovoice.remoteVoice.target": {
-    "defaultMessage": "Nodo di destinazione e profilo"
+    "defaultMessage": "Nodo di destinazione"
   },
   "@yovoice.remoteVoice.selectTarget": {
     "defaultMessage": "Scegli un nodo"
@@ -7026,7 +7086,7 @@
     "defaultMessage": "Verifying and preparing weights, then registering the model…"
   },
   "@yovoice.remoteVoice.registered": {
-    "defaultMessage": "Ready for transcription"
+    "defaultMessage": "Registrato su questo nodo"
   },
   "@yovoice.remoteVoice.placement": {
     "defaultMessage": "Modello e nodo di esecuzione"
