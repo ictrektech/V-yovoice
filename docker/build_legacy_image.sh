@@ -9,6 +9,18 @@ REPOSITORY="${REGISTRY}/v-voice"
 VERSION="${VVOICE_IMAGE_VERSION:?VVOICE_IMAGE_VERSION is required}"
 SHERPA_ONNX_VERSION="${SHERPA_ONNX_VERSION:-1.13.8}"
 
+verify_runtime_dir() {
+  local directory="$1" manifest="$2" label="$3"
+  [[ -d "$directory" && ! -L "$directory" && -O "$directory" ]] || {
+    echo "$label runtime directory must be an owned, non-symlink directory: $directory" >&2
+    exit 1
+  }
+  (
+    cd "$directory"
+    sha256sum -c "$root_dir/$manifest"
+  )
+}
+
 case "$(uname -m)" in
   x86_64|amd64) host_arch=amd ;;
   aarch64|arm64) host_arch=arm ;;
@@ -43,12 +55,11 @@ case "$sheet" in
   *) echo "unsupported sheet: $sheet" >&2; exit 1 ;;
 esac
 
-if [[ "$dockerfile" != docker/Dockerfile.cpu && "$sheet" != thor_spark ]]; then
+if [[ "$dockerfile" != docker/Dockerfile.cpu && "$sheet" != thor_spark && "$sheet" != ARM_with_cuda ]]; then
   wheel_root="${SHERPA_WHEEL_DIR:-${HOME}/dev/build/v-voice/sherpa-wheels}"
   case "$sheet" in
     AMD_with_cuda) wheel_profile=amd ;;
     l4t) wheel_profile=l4t ;;
-    ARM_with_cuda) wheel_profile=arm-cuda13 ;;
   esac
   wheel_dir="${wheel_root}/${wheel_profile}"
   mkdir -p "$wheel_dir"
@@ -74,22 +85,20 @@ if [[ "$dockerfile" != docker/Dockerfile.cpu && "$sheet" != thor_spark ]]; then
     wheels=("$wheel_dir"/sherpa_onnx-"${SHERPA_ONNX_VERSION}"+*.whl)
     [[ ${#wheels[@]} -eq 1 && -s "${wheels[0]}" ]] || {
       echo "expected exactly one profile-compatible sherpa-onnx wheel in $wheel_dir" >&2
-      echo "L4T requires CUDA 12/CUDNN 9; ARM_with_cuda requires its CUDA 13 wheel." >&2
+      echo "L4T requires CUDA 12/CUDNN 9." >&2
       exit 1
     }
   fi
   build_args+=(--build-context "sherpa_wheels=${wheel_dir}")
 fi
+if [[ "$sheet" == ARM_with_cuda && "$build" == true ]]; then
+  arm_cuda_runtime="${VVOICE_ARM_CUDA_RUNTIME_DIR:-${HOME}/dev/build/v-voice/arm-cuda-runtime}"
+  verify_runtime_dir "$arm_cuda_runtime" docker/arm-cuda-runtime.sha256 "ARM CUDA"
+  build_args+=(--build-context "arm_cuda_runtime=$arm_cuda_runtime")
+fi
 if [[ "$sheet" == thor_spark && "$build" == true ]]; then
   thor_runtime="${VVOICE_THOR_RUNTIME_DIR:-${HOME}/dev/build/v-voice/thor-runtime}"
-  [[ -d "$thor_runtime" && ! -L "$thor_runtime" && -O "$thor_runtime" ]] || {
-    echo "Thor runtime directory must be an owned, non-symlink directory: $thor_runtime" >&2
-    exit 1
-  }
-  (
-    cd "$thor_runtime"
-    sha256sum -c "$root_dir/docker/thor-runtime.sha256"
-  )
+  verify_runtime_dir "$thor_runtime" docker/thor-runtime.sha256 "Thor"
   build_args+=(--build-context "thor_runtime=$thor_runtime")
   spark_runtime="${VVOICE_SPARK_RUNTIME_DIR:?set VVOICE_SPARK_RUNTIME_DIR to the validated GB10 CUDA wheel directory}"
   (

@@ -77,6 +77,10 @@ bash docker/build_image.sh --sheet l4t --dry-run
 | `jetson-thor` | `thor_spark` | `thor_X.Y.Z` | Jetson Thor |
 | `dgx-spark` | `thor_spark` | `thor_X.Y.Z` | 在 Spark 上验证该 CUDA 镜像 |
 
+`arm-cuda` 使用 CUDA 13 的 Sherpa/ONNX Runtime 运行库，默认目录为
+`~/dev/build/v-voice/arm-cuda-runtime`，可用 `VVOICE_ARM_CUDA_RUNTIME_DIR`
+覆盖；目录内轮子必须与 `docker/arm-cuda-runtime.sha256` 一致。
+
 正式发布必须验证表中全部七个 Profile。受影响的镜像用 `--sheet` 重建，通过冒烟后推送并登记飞书。构建输入未受影响的 Profile 可以复用已有镜像，先确认该镜像可拉取且通过本次冒烟，再在 `ictrek.app/image-reuse/<版本>.json` 记录。文件以镜像变量为键，每项包含 `image`（飞书表中该 Profile 的完整镜像引用）和 `reason`（构建输入未受影响的依据）。例如 `{"VVOICE_ARM_IMAGE":{"image":"swr.cn-southwest-2.myhuaweicloud.com/ictrek/v-voice:arm_0.0.42","reason":"ARM CPU 构建输入未变，冒烟验证通过"}}`。版本脚本先从飞书核对六组引用，打包时再校验最终安装包。
 
 Thor 构建使用独立的 Thor 运行库目录，默认 `~/dev/build/v-voice/thor-runtime`，可用 `VVOICE_THOR_RUNTIME_DIR` 覆盖；目录内轮子和 `docker/thor-runtime.sha256` 必须一致。DGX Spark 继续使用 `VVOICE_SPARK_RUNTIME_DIR` 指向的独立运行库，镜像内按部署 Profile 选择，不能用 Spark 轮子替代 Thor 验证。
