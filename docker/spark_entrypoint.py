@@ -1,4 +1,4 @@
-"""在同一个后端镜像内为 DGX Spark 选择兼容的 CUDA 运行库。"""
+"""在 Thor 镜像内为 DGX Spark 选择专属 CUDA 运行库。"""
 from __future__ import annotations
 
 import base64

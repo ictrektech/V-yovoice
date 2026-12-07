@@ -16,6 +16,7 @@ FROM ubuntu:24.04
 ARG SHERPA_ONNX_VERSION=1.13.8
 ENV DEBIAN_FRONTEND=noninteractive \
     PATH=/opt/vvoice/python/bin:${PATH} \
+    PYTHONPATH=/opt/vvoice/thor-runtime \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     VVOICE_PROVIDER=cuda \
@@ -30,23 +31,15 @@ RUN apt-get update \
 COPY pyproject.toml README.md ./
 COPY vvoice ./vvoice
 COPY catalog ./catalog
-COPY docker/modules/onnxruntime_gpu-1.27.0-cp312-cp312-linux_aarch64.whl /tmp/
-COPY --from=sherpa_wheels / /tmp/sherpa-wheels/
 ARG PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
 RUN python3 -m pip install --no-cache-dir --index-url "${PIP_INDEX_URL}" . "numpy==1.26.4" \
-    && python3 -m pip install --no-cache-dir --index-url "${PIP_INDEX_URL}" coloredlogs flatbuffers packaging protobuf sympy \
-    && python3 -m pip install --force-reinstall --no-deps \
-      /tmp/onnxruntime_gpu-1.27.0-cp312-cp312-linux_aarch64.whl \
-    && python3 -m pip install --no-cache-dir --verbose --no-deps \
-      /tmp/sherpa-wheels/*.whl \
-    && sherpa_lib="$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')/sherpa_onnx/lib" \
-    && ln -sf libonnxruntime.so.1.27.0 "${sherpa_lib}/libonnxruntime.so.1" \
-    && rm /tmp/onnxruntime_gpu-1.27.0-cp312-cp312-linux_aarch64.whl \
-    && rm -rf /tmp/sherpa-wheels
+    && python3 -m pip install --no-cache-dir --index-url "${PIP_INDEX_URL}" coloredlogs flatbuffers packaging protobuf sympy
+RUN --mount=type=bind,from=thor_runtime,target=/tmp/thor-runtime,ro \
+    python3 -m pip install --no-index --no-deps --target /opt/vvoice/thor-runtime /tmp/thor-runtime/*.whl
 COPY --from=frontend /src/frontend/dist ./frontend/dist
 RUN --mount=type=bind,from=spark_runtime,target=/tmp/spark-runtime,ro \
     python3 -m pip install --no-index --no-deps --target /opt/vvoice/spark-runtime /tmp/spark-runtime/*.whl
-RUN python3 -c "import sherpa_onnx, onnxruntime; assert '+cuda' in sherpa_onnx.__version__; assert 'CUDAExecutionProvider' in onnxruntime.get_available_providers(); print(sherpa_onnx.__version__)"
+RUN python3 -c "import sherpa_onnx, onnxruntime; assert '+cuda' in sherpa_onnx.__version__; assert onnxruntime.__version__ == '1.24.0'; assert 'CUDAExecutionProvider' in onnxruntime.get_available_providers(); print(sherpa_onnx.__version__, onnxruntime.__version__)"
 RUN PYTHONPATH=/opt/vvoice/spark-runtime python3 -c "import sherpa_onnx, onnxruntime; assert '+cuda' in sherpa_onnx.__version__; assert onnxruntime.__version__ == '1.27.1'; assert 'CUDAExecutionProvider' in onnxruntime.get_available_providers()"
 COPY docker/spark_entrypoint.py /opt/vvoice/spark_entrypoint.py
 EXPOSE 7070

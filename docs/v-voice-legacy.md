@@ -230,7 +230,7 @@ VOS 包提供六个互斥 profile，见 `ictrek.app/src/manifest.yml`：
 | `arm` | ARM64 CPU |
 | `arm-cuda` | 通用 ARM64 NVIDIA CUDA |
 | `l4t` | Jetson / L4T CUDA |
-| `thor` | Thor / Spark CUDA |
+| `thor` | Jetson Thor / DGX Spark CUDA（按 sm_110 / sm_121 选择运行库） |
 
 镜像构建与飞书 sheet 映射见 [ictrek.app/README.md](ictrek.app/README.md)。
 

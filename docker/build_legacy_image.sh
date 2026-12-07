@@ -43,12 +43,12 @@ case "$sheet" in
   *) echo "unsupported sheet: $sheet" >&2; exit 1 ;;
 esac
 
-if [[ "$dockerfile" != docker/Dockerfile.cpu ]]; then
+if [[ "$dockerfile" != docker/Dockerfile.cpu && "$sheet" != thor_spark ]]; then
   wheel_root="${SHERPA_WHEEL_DIR:-${HOME}/dev/build/v-voice/sherpa-wheels}"
   case "$sheet" in
     AMD_with_cuda) wheel_profile=amd ;;
     l4t) wheel_profile=l4t ;;
-    ARM_with_cuda|thor_spark) wheel_profile=arm-cuda13 ;;
+    ARM_with_cuda) wheel_profile=arm-cuda13 ;;
   esac
   wheel_dir="${wheel_root}/${wheel_profile}"
   mkdir -p "$wheel_dir"
@@ -74,13 +74,23 @@ if [[ "$dockerfile" != docker/Dockerfile.cpu ]]; then
     wheels=("$wheel_dir"/sherpa_onnx-"${SHERPA_ONNX_VERSION}"+*.whl)
     [[ ${#wheels[@]} -eq 1 && -s "${wheels[0]}" ]] || {
       echo "expected exactly one profile-compatible sherpa-onnx wheel in $wheel_dir" >&2
-      echo "L4T requires CUDA 12/CUDNN 9; ARM_with_cuda and thor_spark require CUDA 13/ONNX Runtime 1.27." >&2
+      echo "L4T requires CUDA 12/CUDNN 9; ARM_with_cuda requires its CUDA 13 wheel." >&2
       exit 1
     }
   fi
   build_args+=(--build-context "sherpa_wheels=${wheel_dir}")
 fi
 if [[ "$sheet" == thor_spark && "$build" == true ]]; then
+  thor_runtime="${VVOICE_THOR_RUNTIME_DIR:-${HOME}/dev/build/v-voice/thor-runtime}"
+  [[ -d "$thor_runtime" && ! -L "$thor_runtime" && -O "$thor_runtime" ]] || {
+    echo "Thor runtime directory must be an owned, non-symlink directory: $thor_runtime" >&2
+    exit 1
+  }
+  (
+    cd "$thor_runtime"
+    sha256sum -c "$root_dir/docker/thor-runtime.sha256"
+  )
+  build_args+=(--build-context "thor_runtime=$thor_runtime")
   spark_runtime="${VVOICE_SPARK_RUNTIME_DIR:?set VVOICE_SPARK_RUNTIME_DIR to the validated GB10 CUDA wheel directory}"
   (
     cd "$spark_runtime"
