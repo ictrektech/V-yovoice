@@ -4,6 +4,9 @@
 
 在语音识别或语音合成表单中，通过「执行节点」选择主节点或分节点。声纹识别页的「执行节点」位于表单上方，供注册、识别和验证共用。支持的模型和接口字段见「API 文档」。「工作台执行节点」用于配音、音乐和音效生成、字幕逐句重做、角色试听、歌词对齐、扒谱、出谱及编曲渲染和试听。先在同一个分节点登记任务所需的全部模型，完成后核对实际执行节点。
 
+yovoice v0.10.0 新增播放栏「对齐歌词」入口。先在所选工作台执行节点登记获准的歌词对齐模型，再从有歌词且尚未对齐的版本点击该入口。YuE2 旋律谱的菜单支持升降人声音区、换调和统一重复段落的和弦，结果写入当前谱面，可在谱面编辑器撤回。歌词对齐继续走已有调度流程，这些操作不新增公开 API。
+
+桌面端升级 audio.cpp 至 v0.9.7 后可使用 CosyVoice 3。「设置 → 模型 → LoRA」用于管理 YuE2 风格包，「社区音乐」从侧栏打开。VOS 沿用已审批的 audio.cpp v0.9.3 镜像和 V-Scheduler 模型管理流程。CosyVoice 3 需要所选 VOS 节点提供更新的内核才能运行。
 
 请从 VOS 应用抽屉打开 V-Voice，使用平台模型及推理功能。
 实验性的 `make dev-browser` 本地服务开发流程已移除。
@@ -133,7 +136,7 @@ yovoice 是一款适用于 macOS、Windows 和 Linux 的开源、本地优先（
 
 - 🔒 **100% 本地离线与数据隐私**：所有模型均在本地显卡/CPU 推理，文本稿件和声音样本永远不会上传到第三方云端。
 - 💸 **零按字/按秒扣费**：无需订阅昂贵的云端 API（告别 ElevenLabs、Suno、商用配音会员计费）。
-- ⚡ **原生 C++ 极速引擎，免配 Python**：基于 [audio.cpp](https://github.com/0xShug0/audio.cpp) v0.9.3 原生构建，支持 macOS Metal 与 Windows NVIDIA CUDA 12.4/13.3 开箱即用，告别 Conda 与 PyTorch 依赖地狱。
+- ⚡ **原生 C++ 极速引擎，免配 Python**：基于 [audio.cpp](https://github.com/0xShug0/audio.cpp) v0.9.7 原生构建，支持 macOS Metal 与 Windows NVIDIA CUDA 12.4/13.3 开箱即用，告别 Conda 与 PyTorch 依赖地狱。
 - 🎛️ **全流程专业创作流**：多版本试听对比（Takes）、多轨时间轴吸附裁剪、General MIDI 音色库本地渲染与分轨导出（Stems）。
 - 🤖 **原生 MCP 与 AI Agent 协创**：接入 DeepSeek、通义千问、Claude、OpenAI 或本地 Ollama，用对话完成写歌写谱到生成的全流程，并提供 Model Context Protocol (MCP) 服务，支持在 Cursor 或 Claude Code 中直接调用。
 
@@ -157,7 +160,7 @@ yovoice 是一款适用于 macOS、Windows 和 Linux 的开源、本地优先（
 | --- | --- |
 | 音色克隆与情绪控制 | IndexTTS 2.0 / 2.5、Qwen3-TTS Base |
 | 声音设计与克隆 | VoxCPM2、OmniVoice、Qwen3-TTS VoiceDesign、Breeze TTS 2、Ming 3.0 TTS |
-| 更多音色克隆 | XTTS v2（17 种语言）、Plapre 3（丹麦语）、Fish Audio Drama 3（说话人与事件标签）、Audio8 TTS Realistic（11 种语言） |
+| 更多音色克隆 | XTTS v2（17 种语言）、Plapre 3（丹麦语）、Fish Audio Drama 3（说话人与事件标签）、Audio8 TTS Realistic（11 种语言）、CosyVoice 3（演绎指令与中文方言） |
 | 内置音色 | Kokoro-82M、Qwen3-TTS CustomVoice、Voxtral 4B TTS、Gradium Phonon |
 | 歌曲与纯音乐 | ACE-Step 1.5 Turbo / XL Turbo、YuE2 3B |
 | 纯音乐与音效 | Stable Audio 3 Small Music / Small SFX / Medium |

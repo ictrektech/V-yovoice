@@ -10,6 +10,10 @@ If the target selector is disabled, check **Manage node deployments** for the re
 
 The embedded speech and API pages display the workbench theme from first paint. This changes the page presentation; the model, execution and API contracts remain the same.
 
+The yovoice v0.10.0 source update adds a player-bar **Align lyrics** shortcut for versions with unaligned lyrics. Prepare the approved lyric alignment model on the selected workbench execution node, then use the shortcut on that version. In the YuE2 melody score, use the score menu to shift the vocal by an octave, select a key, or match chords in repeated sections. These edits apply to the current score and can be undone in the score editor. The shortcut uses the existing scheduled lyric alignment operation. These controls add no public API endpoints.
+
+On desktop, update to audio.cpp v0.9.7 to generate speech with CosyVoice 3. Settings → Models → LoRA manages YuE2 styles, and Community Music opens from the sidebar. VOS keeps the approved audio.cpp v0.9.3 image and the V-Scheduler model workflow. CosyVoice 3 requires a newer engine on the selected VOS node before it can run there.
+
 V-Voice 0.0.42 packages V-Scheduler 0.0.142 as its minimum dependency. Use the Thor/Spark image for DGX Spark placements. SenseVoice uses CUDA on that profile.
 
 In V-Voice, open **Model Management → Speech and speaker models → Remote nodes** to deploy to a compatible node and prepare SenseVoice. Copy mode requires weights on the primary. To transcribe, use **Speech Recognition → Remote nodes**, select the model and node, then upload audio. Verify the execution node shown in the result. V-Voice calls V-Scheduler with its own service identity to deploy, transfer weights and register the model.
@@ -231,7 +235,7 @@ Turn text into expressive speech, natural cloned voices, complete vocal songs, a
 
 - 🔒 **100% Local Privacy**: Runs entirely on your local GPU/CPU. Your manuscripts, reference voices, and creations never leave your computer.
 - 💸 **Zero Recurring Fees**: Say goodbye to per-character/per-minute meters and expensive cloud voice/music subscriptions.
-- ⚡ **Native C++ Performance (No Python Hell)**: Powered by [audio.cpp](https://github.com/0xShug0/audio.cpp) v0.9.3. Ships with bundled Windows CUDA 12.4/13.3 runtimes and native macOS Metal support. Double-click and create—no Conda or PyTorch conflicts.
+- ⚡ **Native C++ Performance (No Python Hell)**: Powered by [audio.cpp](https://github.com/0xShug0/audio.cpp) v0.9.7. Ships with bundled Windows CUDA 12.4/13.3 runtimes and native macOS Metal support. Double-click and create—no Conda or PyTorch conflicts.
 - 🎛️ **Creator Workstation**: Multi-take versioning for side-by-side comparison, waveform trimming, timeline scrolling, and clean stems/MIDI export.
 - 🤖 **MCP & AI Agent Ecosystem**: Chat with DeepSeek, Qwen, Claude, OpenAI, or local Ollama to create and edit works end to end. Includes a native Model Context Protocol (MCP) server for Cursor and Claude Code.
 
@@ -255,7 +259,7 @@ Turn text into expressive speech, natural cloned voices, complete vocal songs, a
 | --- | --- |
 | Voice cloning and emotion | IndexTTS 2.0 / 2.5, Qwen3-TTS Base |
 | Voice design and cloning | VoxCPM2, OmniVoice, Qwen3-TTS VoiceDesign, Breeze TTS 2, Ming 3.0 TTS |
-| More voice cloning | XTTS v2 (17 languages), Plapre 3 (Danish), Fish Audio Drama 3 (speaker and event tags), Audio8 TTS Realistic (11 languages) |
+| More voice cloning | XTTS v2 (17 languages), Plapre 3 (Danish), Fish Audio Drama 3 (speaker and event tags), Audio8 TTS Realistic (11 languages), CosyVoice 3 (delivery instructions and Chinese dialects) |
 | Built-in voices | Kokoro-82M, Qwen3-TTS CustomVoice, Voxtral 4B TTS, Gradium Phonon |
 | Songs and instrumentals | ACE-Step 1.5 Turbo / XL Turbo, YuE2 3B |
 | Instrumentals and sound effects | Stable Audio 3 Small Music / Small SFX / Medium |

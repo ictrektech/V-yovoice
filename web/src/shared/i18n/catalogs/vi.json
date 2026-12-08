@@ -5888,9 +5888,6 @@
   "@yovoice.transcribe.resizeVideo": {
     "defaultMessage": "Đổi kích thước video"
   },
-  "@yovoice.community.lyricsUnaligned": {
-    "defaultMessage": "Lời bài hát chưa được căn thời gian nên sẽ không hiện trên trang cộng đồng. Bạn có thể căn lời trên trang phát nhạc trước."
-  },
   "@yovoice.community.emptyTitle": {
     "defaultMessage": "Đặt bài hát của bạn lên kệ cộng đồng"
   },
@@ -7315,5 +7312,287 @@
   },
   "@yovoice.options.volume": {
     "defaultMessage": "Âm lượng"
+  },
+  "@yovoice.settings.download.queued": {
+    "defaultMessage": "Đang chờ"
+  },
+  "@yovoice.melody.issue.empty": {
+    "defaultMessage": "bản nhạc không có nốt nào để xử lý."
+  },
+  "@yovoice.melody.issue.shift": {
+    "defaultMessage": "mức dịch chuyển quá lớn."
+  },
+  "@yovoice.melody.issue.range": {
+    "defaultMessage": "dịch chuyển sẽ đưa các nốt ra khỏi âm vực."
+  },
+  "@yovoice.melody.issue.sections": {
+    "defaultMessage": "không có đoạn nào bắt đầu ở ô nhịp đó; các đoạn lấy từ chú thích như % chorus."
+  },
+  "@yovoice.melody.octaveUp": {
+    "defaultMessage": "Giọng hát lên một quãng tám"
+  },
+  "@yovoice.melody.octaveDown": {
+    "defaultMessage": "Giọng hát xuống một quãng tám"
+  },
+  "@yovoice.melody.octaveUpHint": {
+    "defaultMessage": "Chuyển giai điệu từ âm vực nam sang âm vực nữ. Chỉ ghi \"female vocal\" trong phong cách sẽ không đổi giọng."
+  },
+  "@yovoice.melody.octaveDownHint": {
+    "defaultMessage": "Chuyển giai điệu từ âm vực nữ sang âm vực nam. Chỉ ghi \"male vocal\" trong phong cách sẽ không đổi giọng."
+  },
+  "@yovoice.melody.key": {
+    "defaultMessage": "Giọng"
+  },
+  "@yovoice.melody.syncChords": {
+    "defaultMessage": "Đồng bộ hợp âm các đoạn lặp lại"
+  },
+  "@yovoice.melody.syncChordsHint": {
+    "defaultMessage": "Các điệp khúc sau và những đoạn lặp lại khác dùng hợp âm của lần xuất hiện đầu tiên. Giai điệu giữ nguyên."
+  },
+  "@yovoice.melody.register.low": {
+    "defaultMessage": "Dòng giọng hát nằm thấp (nốt giữa {note}). YuE2 tự viết giọng hát trong khoảng C4 đến A#5; ra ngoài khoảng đó giọng hát có thể kém đi."
+  },
+  "@yovoice.melody.register.high": {
+    "defaultMessage": "Dòng giọng hát nằm cao (nốt giữa {note}). YuE2 tự viết giọng hát trong khoảng C4 đến A#5; ra ngoài khoảng đó giọng hát có thể kém đi."
+  },
+  "@yovoice.settings.modelDesc.cosyvoice": {
+    "defaultMessage": "Đa ngôn ngữ và phương ngữ · Nhân bản giọng nói và chỉ dẫn · 24 kHz"
+  },
+  "@yovoice.cosy.instruction": {
+    "defaultMessage": "Chỉ dẫn cách đọc (tùy chọn)"
+  },
+  "@yovoice.cosy.instructionHelp": {
+    "defaultMessage": "Mô tả trong một câu cách đọc, ví dụ phương ngữ, cảm xúc hoặc tốc độ. Khi điền, mô hình làm theo chỉ dẫn và không dùng bản ghi lời."
+  },
+  "@yovoice.cosy.instructionPlaceholder": {
+    "defaultMessage": "Ví dụ: Hãy nói ấm áp và rõ ràng."
+  },
+  "@yovoice.cosy.transcriptUnused": {
+    "defaultMessage": "Đã có chỉ dẫn cách đọc nên lần này không dùng bản ghi lời."
+  },
+  "@yovoice.error.adapterUnsupported": {
+    "defaultMessage": "LoRA này thay đổi các lớp mà YuE2 không có ({detail}). LoRA làm cho các nút YuE của ComfyUI không dùng được ở đây; hãy chọn LoRA được huấn luyện cho giai đoạn sáng tác hoặc âm sắc của YuE2."
+  },
+  "@yovoice.error.adapterMixed": {
+    "defaultMessage": "Tệp này chứa trọng số cho cả giai đoạn sáng tác và âm sắc. Hãy dùng LoRA dành cho một giai đoạn."
+  },
+  "@yovoice.error.adapterWrongPart": {
+    "defaultMessage": "LoRA này thuộc giai đoạn còn lại. Hãy chọn nó trong danh sách kia."
+  },
+  "@yovoice.lora.delete": {
+    "defaultMessage": "Xóa LoRA này"
+  },
+  "@yovoice.lora.importHint": {
+    "defaultMessage": "Khi nhập, yovoice nhận biết LoRA dành cho giai đoạn nào và xếp vào Sáng tác hoặc Âm sắc. Tệp chứa cả hai giai đoạn, như LoRA của ComfyUI, được tách vào cả hai danh sách."
+  },
+  "@yovoice.lora.packs": {
+    "defaultMessage": "Gói phong cách"
+  },
+  "@yovoice.lora.trigger": {
+    "defaultMessage": "Từ kích hoạt: {word}. Khi áp dụng gói, từ này được thêm vào đầu phong cách."
+  },
+  "@yovoice.lora.pack.instrumental": {
+    "defaultMessage": "Nhạc không lời. Chỉ để thẻ đoạn trong lời bài hát, hoặc bật Không lời."
+  },
+  "@yovoice.lora.pack.instrumentalKto": {
+    "defaultMessage": "Giữ nhạc không lời không có tiếng hát: trong thử nghiệm nghe mù của tác giả, tỷ lệ bài có giọng giảm từ 56% xuống 0%. Gần với điều kiện thử của tác giả nhất khi bài đã có bản nhạc. Cường độ 2 là thiết lập của tác giả."
+  },
+  "@yovoice.lora.pack.realAudio": {
+    "defaultMessage": "Giúp giai đoạn âm sắc nghe giống bản thu thật hơn. Dùng được với mọi phong cách."
+  },
+  "@yovoice.lora.pack.ethio": {
+    "defaultMessage": "Phong cách nhạc Ethiopia cho giai đoạn sáng tác."
+  },
+  "@yovoice.lora.pack.maleVoice": {
+    "defaultMessage": "Đẩy giai đoạn sáng tác về phía một giọng nam trưởng thành hát chính. Giọng vẫn theo bản nhạc: với giai điệu ở âm vực nữ, hãy hạ giọng hát xuống một quãng tám."
+  },
+  "@yovoice.lora.pack.femaleVoice": {
+    "defaultMessage": "Đẩy giai đoạn sáng tác về phía một giọng nữ trưởng thành hát chính. Giọng vẫn theo bản nhạc: với giai điệu ở âm vực nam, hãy nâng giọng hát lên một quãng tám."
+  },
+  "@yovoice.lora.pack.grvl": {
+    "defaultMessage": "Giọng nữ rock và soul khàn, mạnh. Thay đổi cả phần sáng tác lẫn âm sắc. Viết lời bằng tiếng Anh và tạo theo bản nhạc."
+  },
+  "@yovoice.lora.download": {
+    "defaultMessage": "Tải xuống"
+  },
+  "@yovoice.lora.downloading": {
+    "defaultMessage": "Đang tải gói phong cách"
+  },
+  "@yovoice.lora.apply": {
+    "defaultMessage": "Dùng"
+  },
+  "@yovoice.lora.applied": {
+    "defaultMessage": "Đang dùng"
+  },
+  "@yovoice.lora.license": {
+    "defaultMessage": "Gói phong cách do cộng đồng làm, mỗi gói ghi rõ giấy phép. CC BY-NC nghĩa là chỉ dùng phi thương mại."
+  },
+  "@yovoice.replay.action": {
+    "defaultMessage": "Kết xuất lại âm sắc"
+  },
+  "@yovoice.replay.label": {
+    "defaultMessage": "Kết xuất lại"
+  },
+  "@yovoice.activity.replay": {
+    "defaultMessage": "Đang kết xuất lại với cùng phần sáng tác"
+  },
+  "@yovoice.error.replaySource": {
+    "defaultMessage": "Chỉ các phiên bản YuE2 tạo bằng phiên bản ứng dụng này mới kết xuất lại được. Hãy tạo lại bài hát trước."
+  },
+  "@yovoice.music.alignAction": {
+    "defaultMessage": "Căn lời bài hát"
+  },
+  "@yovoice.music.alignGetModel": {
+    "defaultMessage": "Cần mô hình căn lời. Nhấn để tải trong Cài đặt."
+  },
+  "@yovoice.music.alignHint": {
+    "defaultMessage": "Gắn thời gian cho từng dòng và từng chữ theo giọng hát: lời sáng lên từng chữ ở trang phát và đi kèm khi xuất LRC hoặc chia sẻ lên cộng đồng."
+  },
+  "@yovoice.settings.tabLora": {
+    "defaultMessage": "LoRA"
+  },
+  "@yovoice.lora.manage": {
+    "defaultMessage": "Quản lý"
+  },
+  "@yovoice.lora.packsEmpty": {
+    "defaultMessage": "Chưa tải gói phong cách nào."
+  },
+  "@yovoice.lora.getPacks": {
+    "defaultMessage": "Tải gói"
+  },
+  "@yovoice.lora.imported": {
+    "defaultMessage": "LoRA đã nhập"
+  },
+  "@yovoice.lora.importedEmpty": {
+    "defaultMessage": "Chưa nhập LoRA nào."
+  },
+  "@yovoice.lora.deletePack": {
+    "defaultMessage": "Xóa"
+  },
+  "@yovoice.nav.communityMusic": {
+    "defaultMessage": "Nhạc cộng đồng"
+  },
+  "@yovoice.communityMusic.pick": {
+    "defaultMessage": "Chọn một đĩa. Hạ kim xuống."
+  },
+  "@yovoice.communityMusic.lead": {
+    "defaultMessage": "Mỗi bài hát ở đây đều được tạo bằng yovoice, ngay trên máy tính của ai đó."
+  },
+  "@yovoice.communityMusic.deck": {
+    "defaultMessage": "Mâm đĩa"
+  },
+  "@yovoice.communityMusic.crate": {
+    "defaultMessage": "Thùng đĩa"
+  },
+  "@yovoice.communityMusic.sort": {
+    "defaultMessage": "Sắp xếp"
+  },
+  "@yovoice.communityMusic.sortNew": {
+    "defaultMessage": "Mới về"
+  },
+  "@yovoice.communityMusic.sortHot": {
+    "defaultMessage": "Nghe nhiều"
+  },
+  "@yovoice.communityMusic.allTags": {
+    "defaultMessage": "Tất cả"
+  },
+  "@yovoice.communityMusic.filter": {
+    "defaultMessage": "Lọc theo thẻ"
+  },
+  "@yovoice.communityMusic.search": {
+    "defaultMessage": "Tìm theo tên"
+  },
+  "@yovoice.communityMusic.noMatch": {
+    "defaultMessage": "Không có đĩa nào phù hợp"
+  },
+  "@yovoice.communityMusic.noLyrics": {
+    "defaultMessage": "Chưa có lời bài hát"
+  },
+  "@yovoice.communityMusic.noLyricsLead": {
+    "defaultMessage": "Bài hát này chưa có lời để hiển thị."
+  },
+  "@yovoice.communityMusic.resetView": {
+    "defaultMessage": "Đặt lại góc nhìn"
+  },
+  "@yovoice.communityMusic.like": {
+    "defaultMessage": "Thích"
+  },
+  "@yovoice.communityMusic.plays": {
+    "defaultMessage": "Lượt nghe"
+  },
+  "@yovoice.communityMusic.loading": {
+    "defaultMessage": "Đang tải đĩa…"
+  },
+  "@yovoice.communityMusic.modeOrder": {
+    "defaultMessage": "Phát theo thứ tự"
+  },
+  "@yovoice.communityMusic.modeShuffle": {
+    "defaultMessage": "Phát ngẫu nhiên"
+  },
+  "@yovoice.communityMusic.modeRepeat": {
+    "defaultMessage": "Lặp lại bài này"
+  },
+  "@yovoice.communityMusic.play": {
+    "defaultMessage": "Phát"
+  },
+  "@yovoice.communityMusic.pause": {
+    "defaultMessage": "Tạm dừng"
+  },
+  "@yovoice.communityMusic.seek": {
+    "defaultMessage": "Vị trí phát (kéo cần đĩa)"
+  },
+  "@yovoice.communityMusic.empty": {
+    "defaultMessage": "Thùng đĩa vẫn còn trống"
+  },
+  "@yovoice.communityMusic.error": {
+    "defaultMessage": "Hiện không kết nối được với cộng đồng. Hãy quay lại sau."
+  },
+  "@yovoice.communityMusic.audioError": {
+    "defaultMessage": "Hiện chưa phát được đĩa này."
+  },
+  "@yovoice.communityMusic.emptyLead": {
+    "defaultMessage": "Khi xong một bài hát, chọn “Chia sẻ lên cộng đồng” trên thanh phát, bài sẽ xuất hiện ở đây."
+  },
+  "@yovoice.communityMusic.mine": {
+    "defaultMessage": "Bài tôi chia sẻ"
+  },
+  "@yovoice.communityMusic.mineLogin": {
+    "defaultMessage": "Đăng nhập cộng đồng để chỉ xem bài bạn chia sẻ (Cài đặt › Cộng đồng)"
+  },
+  "@yovoice.communityMusic.emptyMine": {
+    "defaultMessage": "Bạn chưa có bài hát công khai nào. Bài bạn chia sẻ sẽ hiện ở đây sau khi được duyệt."
+  },
+  "@yovoice.communityMusic.retry": {
+    "defaultMessage": "Thử lại"
+  },
+  "@yovoice.communityMusic.loadMore": {
+    "defaultMessage": "Tải thêm"
+  },
+  "@yovoice.communityMusic.deckHint": {
+    "defaultMessage": "Bấm vào đĩa hoặc cần đĩa để phát hay tạm dừng. Kéo cần đĩa để tua, xoay đĩa để scratch, kéo chỗ trống để xoay góc nhìn."
+  },
+  "@yovoice.communityMusic.readout": {
+    "defaultMessage": "Thông số kim"
+  },
+  "@yovoice.communityMusic.readoutScope": {
+    "defaultMessage": "Thành rãnh đang chạy dưới kim"
+  },
+  "@yovoice.communityMusic.readoutSpeed": {
+    "defaultMessage": "tốc độ"
+  },
+  "@yovoice.communityMusic.readoutGroove": {
+    "defaultMessage": "rãnh"
+  },
+  "@yovoice.communityMusic.readoutRadius": {
+    "defaultMessage": "bán kính"
+  },
+  "@yovoice.communityMusic.readoutLevel": {
+    "defaultMessage": "mức"
+  },
+  "@yovoice.communityMusic.readoutTime": {
+    "defaultMessage": "thời gian"
+  },
+  "@yovoice.communityMusic.readoutCat": {
+    "defaultMessage": "mã"
   }
 }

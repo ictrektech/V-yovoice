@@ -5,7 +5,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { HStack, VStack, Layout } from '@astryxdesign/core/Layout';
 import { useLocale, useTranslator } from '@astryxdesign/core/i18n';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
-import { PanelLeft, PanelRight, Check, Disc3, Download, Info, FolderOpen, History, LoaderCircle, MoreHorizontal, Share2 } from 'lucide-react';
+import { PanelLeft, PanelRight, AudioLines, Check, Disc3, Download, Info, FolderOpen, History, LoaderCircle, MoreHorizontal, Share2 } from 'lucide-react';
 import { NewProject, Projects, useNewProject } from '../features/library/projects';
 import { MediaLibrary } from '../features/library/media-library';
 import { CharacterEditor, CharacterLibrary } from '../features/library/characters';
@@ -30,7 +30,8 @@ import { RemoteVoiceButton } from '../features/api/remote-voice';
 import { WorkbenchExecutionNode } from '../features/api/workbench-node';
 const ApiDocumentation = lazy(() => import('../features/api/api-documentation').then(module => ({ default: module.ApiDocumentation })));
 import { noticeMessage } from '../shared/lib/call-error';
-import { isYuE, projectKind, createDraft, requiresVoice, synthesisSettings, type Draft, type EngineInfo, type State, type ModelPackage, type Voice, type Generation, type Track, preferredModel, newId } from '../shared/workbench';
+import { formatActivity } from '../shared/i18n/format';
+import { isAligner, isYuE, projectKind, createDraft, requiresVoice, synthesisSettings, type Draft, type EngineInfo, type State, type ModelPackage, type Voice, type Generation, type Track, preferredModel, newId } from '../shared/workbench';
 // 助手（含形象与点阵动画）首屏后再加载，不占主包。
 const AssistantDock = lazy(() => import('../features/assistant/assistant-dock').then(module => ({ default: module.AssistantDock })));
 const AssistantTitleButton = lazy(() => import('../features/assistant/assistant-dock').then(module => ({ default: module.AssistantTitleButton })));
@@ -68,6 +69,8 @@ const TranscribePage = lazy(() => import('../features/transcribe/transcribe-page
 const DialoguePage = lazy(() => import('../features/dialogue/dialogue-page').then(module => ({ default: module.DialoguePage })));
 // 分轨工作台（分轨与转 MIDI 的结果）按需加载。
 const StemStudio = lazy(() => import('../features/music/stem-studio').then(module => ({ default: module.StemStudio })));
+// 社区音乐带唱机渲染器，打开时再加载。
+const CommunityMusic = lazy(() => import('../features/community-music/community-music').then(module => ({ default: module.CommunityMusic })));
 const BookImport = lazy(() => import('../features/library/book-import').then(module => ({ default: module.BookImport })));
 
 // 工作台界面：导航、页面切换与各页面之间的协作；作品保存由 useDraftSession 负责。
@@ -234,6 +237,9 @@ export function WorkbenchChrome({ state, catalog, catalogRevision, engine, ready
   // 局部重唱：按当前作品的谱和歌词，只重唱这一版里改动的小节，其余部分保持原样。
   const canResing = (item: Generation) => music && isYuE(draft.modelId) && isYuE(item.settings.modelId) && item.settings.id === draft.id && !item.stemOf && !item.segment && !!item.settings.abc?.trim() && !!draft.abc?.trim();
   const resing = (item: Generation) => run(async () => { await persistDraft(draft); await call('generation.resing', { id: item.id, draft }); });
+  // 精确复现：作曲与唱法不变，只用新的种子重新渲染音色；步数取作品当前设置，先 8 步定稿、再调高步数出最终版。
+  const canReplay = (item: Generation) => music && !!item.semantic && isYuE(item.settings.modelId) && !item.stemOf;
+  const replay = (item: Generation) => run(() => call('generation.replay', { id: item.id, steps: Number(draft.modelOptions?.yue2?.num_inference_steps) || 0 }));
   const midiImport = state.midiImport;
   useEffect(() => {
     if (!midiImport) return;
@@ -309,9 +315,23 @@ export function WorkbenchChrome({ state, catalog, catalogRevision, engine, ready
   const inspector = <InspectorSlot draft={draft} setDraft={setDraft} change={change} state={state} catalog={catalog} generate={generate} run={run} openSettings={openSettings} setShowInspector={setShowInspector} advanced={advanced} setAdvanced={setAdvanced} cues={cues} selectedCharacter={selectedCharacter} setVoicePicker={setVoicePicker} audition={audition} createVoice={createVoice} openCharacter={openCharacter} applyCharacter={applyCharacter} characterSelectorId={characterSelectorId} />;
   // 播放器工具栏右侧：打开当前音频所在位置（导出在“更多”菜单里），查看历史（语音生成是“历史生成”，音乐与编曲是本作品的“版本记录”），删除在历史里处理；音乐另有播放页。
   const historyLabel = t(projectKind(draft) === 'text' ? '@yovoice.history.generations' : '@yovoice.history.versions');
+  // 歌词对齐原本只在播放页的“歌词工具”菜单里，很多人找不到：有歌词、还没对齐或校准过的歌曲版本在播放栏直接给出入口。
+  // 对齐中换成转圈的“停止对齐”；对齐完成后按钮消失，重新对齐仍在播放页。没装对齐模型时点它去设置下载。
+  const aligningSong = activity?.status === 'running' && activity.task === 'align' && activity.projectId === draft.id;
+  const alignable = !!currentVersion && music && !currentVersion.stemOf && !currentVersion.settings.instrumental && !!currentVersion.settings.lyrics?.trim()
+    && !currentVersion.lyricWords?.length && !currentVersion.lyricTimes?.length;
+  // VOS 由调度器校验所选节点的模型，本机的安装状态不能判断分节点是否可用。
+  const hasAligner = isVos || state.models.some(model => isAligner(model.id));
+  const alignSong = (item: Generation) => {
+    if (!hasAligner) { openSettings(catalog.find(model => model.family === 'lyric_align')?.id, 'models'); return; }
+    void call('generation.alignLyrics', { id: item.id }).catch(e => onError(noticeMessage(e)));
+  };
   const playerActions = projectKind(draft) === 'story' ? undefined : <HStack gap={2} vAlign="center">
     {currentVersion ? <AudioCheckBadge check={currentVersion.check} /> : null}
+    {/* 歌曲版本的主操作：分享到社区放在播放栏最前面，用主色按钮。 */}
     {currentVersion && music && !isVos && !currentVersion.stemOf ? <Button className="player-share" label={t('@yovoice.community.share')} size="sm" variant="primary" icon={<Share2 />} onClick={() => setShareTarget(currentVersion)} /> : null}
+    {aligningSong ? <Button className="player-tool" label={t('@yovoice.music.stopAlign')} tooltip={`${formatActivity(t, activity)} · ${t('@yovoice.music.stopAlign')}`} size="sm" icon={<LoaderCircle className="generation-spinner" />} onClick={() => { void call('operation.cancel').catch(() => undefined); }} />
+      : alignable && currentVersion ? <Button className="player-tool" label={t('@yovoice.music.alignAction')} tooltip={t(hasAligner ? '@yovoice.music.alignHint' : '@yovoice.music.alignGetModel')} size="sm" icon={<AudioLines />} isDisabled={hasAligner && busy} onClick={() => alignSong(currentVersion)} /> : null}
     {currentVersion ? <Button className="player-tool" label={t(isVos ? '@yovoice.app.exportVersion' : '@yovoice.player.reveal')} tooltip={t(isVos ? '@yovoice.app.exportVersion' : '@yovoice.player.reveal')} size="sm" icon={isVos ? <Download /> : <FolderOpen />} onClick={() => { if (isVos) exportVersion(currentVersion); else void call('media.reveal', { kind: 'outputs', id: currentVersion.id }).catch(e => onError(noticeMessage(e))); }} /> : null}
     {currentVersion && music ? <Button className="player-tool" label={t('@yovoice.music.nowPlaying')} tooltip={withHotkey(t('@yovoice.music.nowPlaying'), songEditing ? nowPlayingKeys : '')} aria-keyshortcuts={songEditing ? nowPlayingAria : undefined} size="sm" variant="ghost" icon={<Disc3 />} onClick={() => setNowPlaying(currentVersion)} /> : null}
     {/* 历史入口始终保留：还没生成过时也能进入历史页查看其他作品的生成记录。 */}
@@ -320,6 +340,7 @@ export function WorkbenchChrome({ state, catalog, catalogRevision, engine, ready
       { label: t('@yovoice.app.exportVersion'), endContent: versionHotkeys.on && exportKeys ? exportKeys : undefined, isDisabled: busy, onClick: () => exportVersion(currentVersion) },
       ...(music && !isVos && !currentVersion.stemOf && !state.history.some(item => item.stemOf === currentVersion.id) ? [{ label: t('@yovoice.stems.separate'), endContent: songEditing && stemsKeys ? stemsKeys : undefined, isDisabled: busy, onClick: () => separateStems(currentVersion) }] : []),
       ...(canResing(currentVersion) && !isVos ? [{ label: t('@yovoice.resing.action'), isDisabled: busy, onClick: () => resing(currentVersion) }] : []),
+      ...(canReplay(currentVersion) && !isVos ? [{ label: t('@yovoice.replay.action'), isDisabled: busy, onClick: () => replay(currentVersion) }] : []),
       ...(music && !isVos && (currentVersion.stemOf || state.history.some(item => item.stemOf === currentVersion.id)) ? [{ label: t('@yovoice.stems.open'), endContent: songEditing && stemsKeys ? stemsKeys : undefined, onClick: () => openStems(currentVersion) }] : []),
       ...(music && !isVos && !currentVersion.stemOf && state.history.some(item => item.stemOf === currentVersion.id) ? [{ label: t('@yovoice.stems.resplit'), isDisabled: busy, onClick: () => separateStems(currentVersion, true) }] : []),
       ...(music && !isVos ? [{ label: t('@yovoice.stems.toMidi'), isDisabled: busy, onClick: () => transcribeMidi(currentVersion) }] : []),
@@ -382,6 +403,9 @@ export function WorkbenchChrome({ state, catalog, catalogRevision, engine, ready
           {isVos && (['asr', 'tts', 'speaker', 'hotwords'] as string[]).includes(page) ? <VStack className="page-panel" gap={0}><PageBoundary name={page}><SpeechService page={page as SpeechPage} /></PageBoundary></VStack> : null}
           {isVos && page === 'api-docs' ? <VStack className="page-panel" gap={0}><PageBoundary name="api-docs"><Suspense fallback={<p role="status">{t('@yovoice.app.loading')}</p>}><ApiDocumentation /></Suspense></PageBoundary></VStack> : null}
           {isVos && page === 'dialogue' ? <VStack className="page-panel" gap={0}><PageBoundary name="dialogue"><Suspense fallback={<p className="loading" role="status">{t('@yovoice.app.loading')}</p>}><DialoguePage /></Suspense></PageBoundary></VStack> : null}
+          {!isVos && visited.has('community-music') ? <VStack id="community-music-panel" className="page-panel" gap={0} style={{ display: page === 'community-music' ? 'flex' : 'none' }}><PageBoundary name="community-music">
+            <Suspense fallback={<p className="loading" role="status">{t('@yovoice.app.loading')}</p>}><CommunityMusic state={state} active={page === 'community-music'} /></Suspense>
+          </PageBoundary></VStack> : null}
           {visited.has('settings') ? <VStack className="page-panel" gap={0} style={{ display: page === 'settings' ? 'flex' : 'none' }}>
             <PageBoundary name="settings"><Suspense fallback={<p role="status">{t('@yovoice.app.loadingSettings')}</p>}><Settings openModels={() => setPage('models')} focus={settingsFocus} state={state} catalog={catalog} engine={engine} draft={draft} run={run} active={page === 'settings'} onError={onError}
               openProject={id => { const item = state.drafts.find(d => d.id === id); if (item) selectDraft(item); }} /></Suspense></PageBoundary>
@@ -393,7 +417,7 @@ export function WorkbenchChrome({ state, catalog, catalogRevision, engine, ready
               query={destination === 'voices' ? voiceQuery : historyQuery} onQueryChange={destination === 'voices' ? setVoiceQuery : setHistoryQuery}
               track={page === destination ? previewTrack : null} audition={audition} stop={() => setPreviewTrack(null)} suspended={page !== destination || voicePicker !== null || !!voiceEditor || !!nowPlaying}
               addVoice={() => setVoicePicker('add')} editVoice={setVoiceEditor} exportCaptions={setCaptionTarget} saveCharacter={characterFromGeneration} onError={onError}
-              reuse={reuseGeneration} exportItem={exportVersion} share={setShareTarget} play={setNowPlaying} separate={separateStems} transcribe={transcribeMidi} openStems={openStems} resing={item => canResing(item) ? () => resing(item) : undefined} />
+              reuse={reuseGeneration} exportItem={exportVersion} share={setShareTarget} play={setNowPlaying} separate={separateStems} transcribe={transcribeMidi} openStems={openStems} resing={item => canResing(item) ? () => resing(item) : undefined} replay={item => canReplay(item) ? () => replay(item) : undefined} />
           </PageBoundary></VStack>)}
         </>}
 

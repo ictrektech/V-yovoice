@@ -5888,9 +5888,6 @@
   "@yovoice.transcribe.resizeVideo": {
     "defaultMessage": "동영상 크기 조정"
   },
-  "@yovoice.community.lyricsUnaligned": {
-    "defaultMessage": "가사가 아직 맞춰지지 않아 커뮤니티 페이지에 표시되지 않습니다. 먼저 재생 화면에서 가사를 맞출 수 있어요."
-  },
   "@yovoice.community.emptyTitle": {
     "defaultMessage": "내 노래를 커뮤니티 선반에 올려 보세요"
   },
@@ -7315,5 +7312,287 @@
   },
   "@yovoice.options.volume": {
     "defaultMessage": "음량"
+  },
+  "@yovoice.settings.download.queued": {
+    "defaultMessage": "대기 중"
+  },
+  "@yovoice.melody.issue.empty": {
+    "defaultMessage": "악보에 처리할 음표가 없습니다."
+  },
+  "@yovoice.melody.issue.shift": {
+    "defaultMessage": "이동 폭이 너무 큽니다."
+  },
+  "@yovoice.melody.issue.range": {
+    "defaultMessage": "이동하면 음표가 음역을 벗어납니다."
+  },
+  "@yovoice.melody.issue.sections": {
+    "defaultMessage": "그 마디는 구간의 시작이 아닙니다. 구간은 악보의 % chorus 같은 주석으로 정해집니다."
+  },
+  "@yovoice.melody.octaveUp": {
+    "defaultMessage": "보컬 한 옥타브 올리기"
+  },
+  "@yovoice.melody.octaveDown": {
+    "defaultMessage": "보컬 한 옥타브 내리기"
+  },
+  "@yovoice.melody.octaveUpHint": {
+    "defaultMessage": "남성 음역의 멜로디를 여성 음역으로 옮깁니다. 스타일에 \"female vocal\"만 써서는 목소리가 바뀌지 않습니다."
+  },
+  "@yovoice.melody.octaveDownHint": {
+    "defaultMessage": "여성 음역의 멜로디를 남성 음역으로 옮깁니다. 스타일에 \"male vocal\"만 써서는 목소리가 바뀌지 않습니다."
+  },
+  "@yovoice.melody.key": {
+    "defaultMessage": "조"
+  },
+  "@yovoice.melody.syncChords": {
+    "defaultMessage": "반복 구간의 코드 맞추기"
+  },
+  "@yovoice.melody.syncChordsHint": {
+    "defaultMessage": "두 번째 후렴 등 반복되는 구간의 코드를 처음 나온 구간의 코드로 맞춥니다. 멜로디는 그대로입니다."
+  },
+  "@yovoice.melody.register.low": {
+    "defaultMessage": "보컬 라인이 낮습니다(중간 음 {note}). YuE2가 직접 쓴 악보는 보컬을 C4~A#5 사이에 두며, 벗어나면 노래가 불안정할 수 있습니다."
+  },
+  "@yovoice.melody.register.high": {
+    "defaultMessage": "보컬 라인이 높습니다(중간 음 {note}). YuE2가 직접 쓴 악보는 보컬을 C4~A#5 사이에 두며, 벗어나면 노래가 불안정할 수 있습니다."
+  },
+  "@yovoice.settings.modelDesc.cosyvoice": {
+    "defaultMessage": "다국어 및 방언 · 음성 복제와 연기 지시 · 24 kHz"
+  },
+  "@yovoice.cosy.instruction": {
+    "defaultMessage": "연기 지시 (선택)"
+  },
+  "@yovoice.cosy.instructionHelp": {
+    "defaultMessage": "방언, 감정, 말하는 속도 등 읽는 방식을 한 문장으로 적어 주세요. 입력하면 지시대로 읽고 참조 원문은 사용하지 않습니다."
+  },
+  "@yovoice.cosy.instructionPlaceholder": {
+    "defaultMessage": "예: 따뜻하고 또박또박 말해 주세요."
+  },
+  "@yovoice.cosy.transcriptUnused": {
+    "defaultMessage": "연기 지시가 입력되어 있어 이번에는 원문을 사용하지 않습니다."
+  },
+  "@yovoice.error.adapterUnsupported": {
+    "defaultMessage": "이 LoRA는 YuE2에 없는 층을 바꿉니다({detail}). ComfyUI YuE 노드용 LoRA는 여기서 쓸 수 없습니다. YuE2 작곡 또는 음색 단계용으로 학습된 LoRA를 선택하세요."
+  },
+  "@yovoice.error.adapterMixed": {
+    "defaultMessage": "이 파일에는 작곡과 음색 두 단계의 가중치가 모두 들어 있습니다. 한 단계용 LoRA를 사용하세요."
+  },
+  "@yovoice.error.adapterWrongPart": {
+    "defaultMessage": "이 LoRA는 다른 단계용입니다. 다른 목록에서 선택하세요."
+  },
+  "@yovoice.lora.delete": {
+    "defaultMessage": "이 LoRA 삭제"
+  },
+  "@yovoice.lora.importHint": {
+    "defaultMessage": "가져올 때 LoRA가 어느 단계용인지 확인해 작곡 또는 음색 목록에 넣습니다. ComfyUI LoRA처럼 두 단계가 한 파일에 있으면 나눠서 두 목록에 넣습니다."
+  },
+  "@yovoice.lora.packs": {
+    "defaultMessage": "스타일 팩"
+  },
+  "@yovoice.lora.trigger": {
+    "defaultMessage": "트리거 단어: {word}. 적용하면 스타일 맨 앞에 추가합니다."
+  },
+  "@yovoice.lora.pack.instrumental": {
+    "defaultMessage": "보컬 없는 연주곡. 가사는 구간 태그만 적거나 '연주곡'을 켜세요."
+  },
+  "@yovoice.lora.pack.instrumentalKto": {
+    "defaultMessage": "연주곡에 노래가 섞이지 않게 합니다. 작성자의 블라인드 테스트에서 목소리가 들어간 비율이 56%에서 0%로 줄었습니다. 멜로디 악보가 있을 때 작성자의 테스트 조건에 가장 가깝고, 강도 2가 작성자의 설정입니다."
+  },
+  "@yovoice.lora.pack.realAudio": {
+    "defaultMessage": "음색 단계의 소리를 실제 녹음에 가깝게 만듭니다. 어떤 스타일에도 쓸 수 있습니다."
+  },
+  "@yovoice.lora.pack.ethio": {
+    "defaultMessage": "작곡 단계용 에티오피아 음악 스타일."
+  },
+  "@yovoice.lora.pack.maleVoice": {
+    "defaultMessage": "작곡 단계를 성인 남성 리드 보컬 쪽으로 기울입니다. 목소리는 여전히 악보 음역을 따르므로, 여성 음역 멜로디라면 보컬도 한 옥타브 내리세요."
+  },
+  "@yovoice.lora.pack.femaleVoice": {
+    "defaultMessage": "작곡 단계를 성인 여성 리드 보컬 쪽으로 기울입니다. 목소리는 여전히 악보 음역을 따르므로, 남성 음역 멜로디라면 보컬도 한 옥타브 올리세요."
+  },
+  "@yovoice.lora.pack.grvl": {
+    "defaultMessage": "거칠고 힘 있는 여성 록·소울 보컬. 작곡과 음색을 함께 바꿉니다. 가사는 영어로 쓰고 멜로디 악보로 생성하세요."
+  },
+  "@yovoice.lora.download": {
+    "defaultMessage": "다운로드"
+  },
+  "@yovoice.lora.downloading": {
+    "defaultMessage": "스타일 팩 다운로드 중"
+  },
+  "@yovoice.lora.apply": {
+    "defaultMessage": "사용"
+  },
+  "@yovoice.lora.applied": {
+    "defaultMessage": "사용 중"
+  },
+  "@yovoice.lora.license": {
+    "defaultMessage": "스타일 팩은 커뮤니티가 만들었으며 각각 라이선스가 표시됩니다. CC BY-NC는 비상업적 용도로만 쓸 수 있습니다."
+  },
+  "@yovoice.replay.action": {
+    "defaultMessage": "음색만 다시 렌더링"
+  },
+  "@yovoice.replay.label": {
+    "defaultMessage": "다시 렌더링"
+  },
+  "@yovoice.activity.replay": {
+    "defaultMessage": "같은 작곡으로 다시 렌더링하는 중"
+  },
+  "@yovoice.error.replaySource": {
+    "defaultMessage": "이 버전의 앱으로 생성한 YuE2 버전만 다시 렌더링할 수 있습니다. 먼저 한 번 더 생성하세요."
+  },
+  "@yovoice.music.alignAction": {
+    "defaultMessage": "가사 맞추기"
+  },
+  "@yovoice.music.alignGetModel": {
+    "defaultMessage": "가사 정렬 모델이 필요합니다. 클릭하면 설정에서 다운로드합니다."
+  },
+  "@yovoice.music.alignHint": {
+    "defaultMessage": "노래에 맞춰 각 줄과 단어의 시간을 표시합니다. 재생 화면에서 단어별로 강조되고 LRC 내보내기와 커뮤니티 공유에 함께 포함됩니다."
+  },
+  "@yovoice.settings.tabLora": {
+    "defaultMessage": "LoRA"
+  },
+  "@yovoice.lora.manage": {
+    "defaultMessage": "관리"
+  },
+  "@yovoice.lora.packsEmpty": {
+    "defaultMessage": "아직 다운로드한 스타일 팩이 없습니다."
+  },
+  "@yovoice.lora.getPacks": {
+    "defaultMessage": "다운로드하기"
+  },
+  "@yovoice.lora.imported": {
+    "defaultMessage": "가져온 LoRA"
+  },
+  "@yovoice.lora.importedEmpty": {
+    "defaultMessage": "아직 가져온 LoRA가 없습니다."
+  },
+  "@yovoice.lora.deletePack": {
+    "defaultMessage": "삭제"
+  },
+  "@yovoice.nav.communityMusic": {
+    "defaultMessage": "커뮤니티 음악"
+  },
+  "@yovoice.communityMusic.pick": {
+    "defaultMessage": "한 장 골라 바늘을 올리세요"
+  },
+  "@yovoice.communityMusic.lead": {
+    "defaultMessage": "여기 있는 노래는 모두 누군가 자기 컴퓨터의 yovoice로 만든 것입니다."
+  },
+  "@yovoice.communityMusic.deck": {
+    "defaultMessage": "턴테이블"
+  },
+  "@yovoice.communityMusic.crate": {
+    "defaultMessage": "레코드 상자"
+  },
+  "@yovoice.communityMusic.sort": {
+    "defaultMessage": "정렬"
+  },
+  "@yovoice.communityMusic.sortNew": {
+    "defaultMessage": "새로 들어온"
+  },
+  "@yovoice.communityMusic.sortHot": {
+    "defaultMessage": "인기"
+  },
+  "@yovoice.communityMusic.allTags": {
+    "defaultMessage": "전체"
+  },
+  "@yovoice.communityMusic.filter": {
+    "defaultMessage": "태그로 필터"
+  },
+  "@yovoice.communityMusic.search": {
+    "defaultMessage": "제목 검색"
+  },
+  "@yovoice.communityMusic.noMatch": {
+    "defaultMessage": "맞는 레코드가 없습니다"
+  },
+  "@yovoice.communityMusic.noLyrics": {
+    "defaultMessage": "가사 없음"
+  },
+  "@yovoice.communityMusic.noLyricsLead": {
+    "defaultMessage": "이 노래에는 표시할 가사가 없습니다."
+  },
+  "@yovoice.communityMusic.resetView": {
+    "defaultMessage": "시점 초기화"
+  },
+  "@yovoice.communityMusic.like": {
+    "defaultMessage": "좋아요"
+  },
+  "@yovoice.communityMusic.plays": {
+    "defaultMessage": "재생 수"
+  },
+  "@yovoice.communityMusic.loading": {
+    "defaultMessage": "레코드를 불러오는 중…"
+  },
+  "@yovoice.communityMusic.modeOrder": {
+    "defaultMessage": "순서대로 재생"
+  },
+  "@yovoice.communityMusic.modeShuffle": {
+    "defaultMessage": "무작위 재생"
+  },
+  "@yovoice.communityMusic.modeRepeat": {
+    "defaultMessage": "한 곡 반복"
+  },
+  "@yovoice.communityMusic.play": {
+    "defaultMessage": "재생"
+  },
+  "@yovoice.communityMusic.pause": {
+    "defaultMessage": "일시정지"
+  },
+  "@yovoice.communityMusic.seek": {
+    "defaultMessage": "재생 위치(톤암을 드래그)"
+  },
+  "@yovoice.communityMusic.empty": {
+    "defaultMessage": "상자가 아직 비어 있어요"
+  },
+  "@yovoice.communityMusic.error": {
+    "defaultMessage": "지금은 커뮤니티에 연결할 수 없습니다. 나중에 다시 방문해 주세요."
+  },
+  "@yovoice.communityMusic.audioError": {
+    "defaultMessage": "이 레코드는 지금 재생할 수 없습니다."
+  },
+  "@yovoice.communityMusic.emptyLead": {
+    "defaultMessage": "노래를 완성한 뒤 재생 바에서 '커뮤니티에 공유'를 누르면 여기에 나타납니다."
+  },
+  "@yovoice.communityMusic.mine": {
+    "defaultMessage": "내 공유"
+  },
+  "@yovoice.communityMusic.mineLogin": {
+    "defaultMessage": "커뮤니티에 로그인하면 내 공유만 볼 수 있습니다(설정 › 커뮤니티)"
+  },
+  "@yovoice.communityMusic.emptyMine": {
+    "defaultMessage": "아직 공개된 노래가 없습니다. 공유한 노래는 검토를 통과하면 여기에 표시됩니다."
+  },
+  "@yovoice.communityMusic.retry": {
+    "defaultMessage": "다시 시도"
+  },
+  "@yovoice.communityMusic.loadMore": {
+    "defaultMessage": "더 보기"
+  },
+  "@yovoice.communityMusic.deckHint": {
+    "defaultMessage": "레코드나 톤암을 눌러 재생·일시정지합니다. 톤암을 끌어 위치를 옮기고, 레코드를 돌려 스크래치하고, 빈 곳을 끌어 시점을 돌립니다."
+  },
+  "@yovoice.communityMusic.readout": {
+    "defaultMessage": "바늘 판독값"
+  },
+  "@yovoice.communityMusic.readoutScope": {
+    "defaultMessage": "바늘 아래를 지나는 홈"
+  },
+  "@yovoice.communityMusic.readoutSpeed": {
+    "defaultMessage": "회전수"
+  },
+  "@yovoice.communityMusic.readoutGroove": {
+    "defaultMessage": "선속도"
+  },
+  "@yovoice.communityMusic.readoutRadius": {
+    "defaultMessage": "반경"
+  },
+  "@yovoice.communityMusic.readoutLevel": {
+    "defaultMessage": "레벨"
+  },
+  "@yovoice.communityMusic.readoutTime": {
+    "defaultMessage": "시간"
+  },
+  "@yovoice.communityMusic.readoutCat": {
+    "defaultMessage": "번호"
   }
 }

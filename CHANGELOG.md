@@ -11,6 +11,17 @@
 - Keep the execution node above the speaker forms and apply the workbench theme to the 1:1 verification card.
 - Fix SenseVoice CUDA transcription on Jetson Thor by supplying a Thor-compatible ONNX Runtime while keeping the separate DGX Spark runtime.
 - Fix the generic ARM64 CUDA image by using a CUDA 13 Sherpa/ONNX Runtime build, restoring SenseVoice CUDA transcription on CUDA 13 ARM64 devices.
+- Desktop YuE2 style packs: download *YuE2 Instrumental* (songs with no vocals), *YuE2 Real Audio* (a sound closer to a real recording) or *Ethio-Music-YuE2* (Ethiopian styles) under Settings › Models › LoRA, then click Use in Music › Advanced › LoRA to load them with the recommended strength. The packs are community-made and licensed CC BY-NC 4.0, so music made with them is for non-commercial use only.
+- Importing a YuE2 LoRA detects whether it is for the composition or timbre stage and lists it there. Files it cannot map are rejected with the reason instead of failing at generation. Imported LoRAs can be deleted.
+- Downloading style packs, importing and deleting LoRAs moved to a new LoRA tab under Settings › Models. The music inspector keeps only picking the LoRA, its strength and the downloaded packs; *Manage* opens the tab.
+- Melody score: move the vocal up or down an octave, or transpose the whole score by a semitone (notes, chords and key together). YuE2 sings in the register the vocal is written in, so switching between a male and a female voice needs the octave move; the score warns when the vocal sits outside YuE2's usual range, and Ocho suggests the move when the style's voice and the register disagree.
+- Style packs *YuE2 Male Voice* and *YuE2 Female Voice* (composition stage, CC BY-NC 4.0) lean the lead toward one adult man or woman.
+- LoRAs that hold both stages in one file, such as those made for ComfyUI's YuE nodes, and ntc-ai's slider files now import: both-stage files are split into a composition and a timbre LoRA with the same name.
+- Melody score: pick a new key from a list instead of stepping by semitones. Each key moves up or down, whichever keeps the vocal in YuE2's usual range; transposing now reaches ±24 semitones. *Match chords of repeated sections* gives later choruses and other repeated sections the chords of their first appearance, moved to the section's key when it changed.
+- Style packs *YuE2 Instrumental KTO* (composition, keeps instrumentals free of singing) and *GRVL Thunder* (both stages, a raspy female rock and soul voice), both CC BY-NC 4.0. Packs that need a trigger word show it, and *Use* adds it to the start of the style. LoRAs whose factors are named `lora_a` / `lora_b` now import.
+- On desktop, *Re-render the timbre* in a YuE2 version's menu renders the same song again with a new seed: the melody, arrangement and phrasing stay exactly as they were and only the sound changes, for a take whose composition you like but whose audio came out muddy or noisy. It works for versions generated from this release on.
+- The yovoice skill has YuE2 tips from official docs and community tests: what style tags actually change, why `instrumental` in the style doesn't stop the vocals, matching syllables to notes, and when to use a LoRA.
+- On desktop, *Community Music* in the sidebar (below My Voices) lists songs shared to the yovoice community. Click a sleeve to play it on a 3D turntable: drag the tonearm to seek, hold the record to scratch, and drag the background to look around. A readout under the deck shows the groove passing under the stylus, with speed, radius, level and time. Aligned lyrics follow the song word by word, and clicking a line plays from there. Sort by newest or most played, filter by tag or title, like songs, and after signing in under Settings › Community show only your own shares.
 
 ### 简体中文
 
@@ -19,6 +30,17 @@
 - 执行节点移到声纹表单上方，修复注册和识别表单错位，并让 1:1 验证卡跟随工作台主题。
 - 修复 Jetson Thor 上的 SenseVoice CUDA 转写，提供兼容 Thor 的 ONNX Runtime，并保留独立的 DGX Spark 运行库。
 - 修复通用 ARM64 CUDA 镜像，改用 CUDA 13 的 Sherpa/ONNX Runtime 运行库，恢复 CUDA 13 ARM64 设备上的 SenseVoice CUDA 转写。
+- 桌面端 YuE2 风格包：在“设置 › 模型 › LoRA”下载 *YuE2 Instrumental*（无人声的纯音乐）、*YuE2 Real Audio*（更像真实录音）或 *Ethio-Music-YuE2*（埃塞俄比亚风格），再在“音乐 › 高级设置 › LoRA”点“使用”按推荐强度挂上。风格包由社区制作，许可为 CC BY-NC 4.0，做出的音乐只能非商业使用。
+- 导入 YuE2 LoRA 时会识别它属于作曲还是音色阶段，放进对应列表；无法对应的文件会直接说明原因拒绝，不再到生成时才失败。导入的 LoRA 可以删除。
+- 下载风格包、导入和删除 LoRA 移到“设置 › 模型”新增的 LoRA 标签页。音乐检查器里只留选用：选 LoRA、调强度、使用已下载的风格包，点“管理”打开这个标签页。
+- 旋律谱：人声可以升降一个八度，整首可以升降半音（音、和弦、调一起移）。YuE2 按人声线所在的音区唱，换男女声要移八度；人声超出 YuE2 常用音区时旋律谱会提示，风格里的人声和音区对不上时 Ocho 会建议移八度。
+- 新增风格包 *YuE2 Male Voice*、*YuE2 Female Voice*（作曲阶段，CC BY-NC 4.0），让主唱偏向一位成年男声或女声。
+- 两个阶段装在一个文件里的 LoRA（如为 ComfyUI 的 YuE 节点做的）和 ntc-ai 的滑杆文件现在可以导入：双阶段文件会拆成同名的作曲、音色两个 LoRA。
+- 旋律谱：换调改成从列表里选调，不用再一个半音一个半音地点。每个调往上还是往下移，取让人声留在 YuE2 常用音区的方向；移调范围扩到 ±24 半音。新增“统一重复段落的和弦”：后面的副歌等重复段落改用第一次出现时的和弦，段落换了调时按调移过去。
+- 新增风格包 *YuE2 Instrumental KTO*（作曲阶段，让纯音乐不出人声）和 *GRVL Thunder*（两个阶段，沙哑有力的女声摇滚与灵魂乐），都是 CC BY-NC 4.0。需要触发词的包会显示触发词，点“使用”时补到风格开头。因子名写成 `lora_a` / `lora_b` 的 LoRA 现在可以导入。
+- 桌面端 YuE2 版本菜单里新增“换个音色重新渲染”：用新的种子把同一首歌再渲染一遍，旋律、编曲和唱法完全不变，只换声音。适合作曲满意、但声音发糊或有杂音的版本。从这个版本起生成的歌曲可以使用。
+- yovoice skill 补充了来自官方文档和社区对照测试的 YuE2 经验：哪些风格词真正起作用、为什么风格里写 `instrumental` 挡不住人声、字数与音符对齐、什么时候该用 LoRA。
+- 桌面端侧栏“我的声音”下面新增“社区音乐”，列出分享到 yovoice 社区的歌。点封套在 3D 唱机上播放：拖唱臂跳到别处，按住唱片可以搓碟，拖空白处转视角。唱机下面的读数显示唱针下正经过的纹路，以及转速、半径、电平和时间。对齐过的歌词逐字跟着走，点一句从那里放。可以按新到或热门排序，按标签和歌名筛选，喜欢一首歌；在“设置 › 社区”登录后可以只看自己的分享。
 
 ## [0.0.51] - 2026-12-04
 
@@ -191,6 +213,32 @@
 - 会话开始前先准备麦克风，收到模型首帧输出后才检查生成延迟。首轮说话和模型思考时间不再误报“落后超过一秒”；会话失败会立即释放模型驻留。
 - 实时对话界面已覆盖 V-Voice 支持的全部界面语言，包括日语、韩语、德语、法语、西班牙语、意大利语、葡萄牙语、俄语和越南语。
 - 首版仅在 tc207 完成验证。AMD CUDA 和 Thor 的 0.0.38 镜像包含本次其他更新，但不显示实时对话入口；AMD CPU、ARM CPU 和通用 ARM CUDA profile 继续使用已有的 0.0.37 镜像。
+
+## [0.10.0] - 2026-12-01
+
+### English
+
+- New voice model CosyVoice 3 (0.5B, Q8 2.26 GB): clones a reference voice in Chinese, English, Japanese, Korean, German, Spanish, French, Italian, Russian and Cantonese. Add the reference transcript to stay closer to the original, or write a delivery instruction such as "请用广东话表达。" to change dialect, emotion or pace. Speed is under Advanced.
+- Inference engine upgraded to audio.cpp v0.9.7 (required by CosyVoice 3). The Linux build works again on Ubuntu 24.04 and other systems with glibc 2.38 or later, and the `.deb` now declares that requirement so `apt` refuses older systems up front. Click Upgrade to v0.9.7 in Settings › Inference engine; downloaded models do not need downloading again.
+- Model downloads queue up: clicking Download while another model is downloading adds it to the queue, and queued downloads can be paused or cancelled.
+- Report a problem: after the app or engine stops unexpectedly, yovoice offers to report it on next launch. Settings › Logs › Report a problem exports a diagnostics package with the engine's error output and system crash reports, and opens a pre-filled GitHub issue.
+- macOS and Windows check for updates through a small file published with each release instead of the GitHub API, so shared networks that hit GitHub's hourly limit no longer fail to update.
+- New AI services OpenCode Zen (pay as you go) and OpenCode Go (subscription); the model list only shows models the selected protocol can call when the gateway says so.
+- Songs with unaligned lyrics show Align lyrics in the player bar; if the alignment model is missing, it opens Settings to download it.
+- Windows: the title bar, menus and native dialogs follow the active theme, including dark themes and system appearance changes, and launch without a white flash.
+- Fixes: Transcribe to MIDI now says no notes were recognized instead of reporting an unreadable MIDI file.
+
+### 简体中文
+
+- 新增语音模型 CosyVoice 3（0.5B，Q8 2.26 GB）：克隆参考音色，支持中、英、日、韩、德、西、法、意、俄语和粤语。填写参考原文更贴近原声，也可以写演绎指令（如“请用广东话表达。”）改变方言、情绪或语速；语速在“高级”里调。
+- 推理内核升级到 audio.cpp v0.9.7（CosyVoice 3 需要）。Linux 版在 Ubuntu 24.04 等 glibc 2.38 及以上的系统上恢复可用，`.deb` 也声明了这一要求，旧系统在 `apt` 安装时就会提示。在“设置 › 推理引擎”点“升级到 v0.9.7”即可，已下载的模型不用重新下载。
+- 模型下载可以排队：一个模型在下载时点别的“下载”会加入队列，排队中的任务可以暂停或取消。
+- 反馈问题：应用或推理引擎意外退出后，下次启动会提示反馈。“设置 › 日志 › 反馈问题”导出带引擎错误输出和系统崩溃报告的诊断包，并打开已填好信息的 GitHub issue。
+- macOS 和 Windows 改为从每个版本附带的小文件检查更新，不再依赖 GitHub 接口，多人共用网络用光 GitHub 每小时查询次数时也能正常更新。
+- 新增 AI 服务 OpenCode Zen（按量计费）和 OpenCode Go（订阅套餐）；网关标明接口时，模型列表只显示当前协议能调用的模型。
+- 有歌词、还没对齐的歌曲在播放栏直接显示“对齐歌词”；没下载对齐模型时点它会带你去设置下载。
+- Windows：标题栏、菜单和原生对话框跟随当前主题（包括深色主题和系统外观切换），启动时不再闪白。
+- 修复：“转为 MIDI”没听出音符时改为提示没有识别出音符，不再误报无法读取 MIDI 文件。
 
 ## [0.9.0] - 2026-11-22
 

@@ -8,6 +8,7 @@ import { encodeError, previewExportLogs, previewLog, previewQueryLogs } from '..
 import { preview, publish } from './store';
 import { blobDelete, blobStore } from './blobs';
 import { previewImportVoice } from './media';
+import { previewCommunityLike, previewCommunityLikes, previewCommunityPlayed, previewCommunitySong, previewCommunitySongs } from './community';
 import { decodeAudio, encodeWav } from '../sound';
 import { previewInspectMelody, previewTransformMelody } from './melody';
 import { assistantCancel, assistantDelete, assistantForget, assistantNew, assistantOpen, assistantProposal, assistantSend } from './assistant';
@@ -481,6 +482,11 @@ async function dispatch<T>(method: string, data: unknown): Promise<T> {
     return true as T;
   }
   if (method === 'community.mine') return [...communityItems] as T;
+  if (method === 'community.songs') return previewCommunitySongs(data as Parameters<typeof previewCommunitySongs>[0]) as T;
+  if (method === 'community.song') return previewCommunitySong((data as { id: string }).id) as T;
+  if (method === 'community.like' || method === 'community.unlike') return previewCommunityLike((data as { id: string }).id, method === 'community.like') as T;
+  if (method === 'community.likes') return previewCommunityLikes() as T;
+  if (method === 'community.played') return previewCommunityPlayed((data as { id: string }).id) as T;
   if (method === 'community.delete') { const index = communityItems.findIndex(item => item.id === (data as { id: string }).id); if (index >= 0) communityItems.splice(index, 1); return true as T; }
   // 预览没有真正运行的任务：取消只把进行中的活动标成已取消，演示停止按钮。
   if (method === 'operation.cancel') {
@@ -513,6 +519,7 @@ async function dispatch<T>(method: string, data: unknown): Promise<T> {
   }
   // 分轨、转为 MIDI 与导入 LoRA 需要本地模型和文件选择框，预览里只给出空列表。
   if (method === 'adapter.list') return [] as T;
+  if (method === 'adapter.downloadPack') return true as T;
   if (method === 'midi.dismiss') { delete state.midiImport; publish(); return true as T; }
   if (method === 'model.cancel') {
     const { id } = data as { id: string };
@@ -532,7 +539,15 @@ async function dispatch<T>(method: string, data: unknown): Promise<T> {
     // 预览只模拟更新或换版本：记下所选版本的主文件摘要，换到旧版本时不再提示更新。
     const { id, version } = data as { id: string; version?: string };
     const installed = state.models.find(model => model.id === id);
-    const definition = catalog.find(model => model.id === id) as Parameters<typeof modelMainFile>[0] | undefined;
+    const definition = catalog.find(model => model.id === id) as (Parameters<typeof modelMainFile>[0] & { size: number }) | undefined;
+    // 别的模型正在下载时，和桌面版一样把新请求加入队列，演示排队状态。
+    const active = state.modelActivity?.kind === 'download' && state.modelActivity.status === 'running' ? state.modelActivity.modelId : null;
+    if (definition && active && active !== id) {
+      const job = state.modelDownloads?.[id];
+      state.modelDownloads = { ...state.modelDownloads, [id]: { version: job?.version ?? modelMainFile(definition).sha256, received: job?.received ?? 0, total: job?.total ?? definition.size, status: 'queued' } };
+      publish();
+      return true as T;
+    }
     if (!installed || !definition) throw new CallError('@yovoice.error.previewDesktopOnly');
     if (!installed.managed) throw new CallError('@yovoice.error.localModelProtected');
     const latest = modelMainFile(definition).sha256;

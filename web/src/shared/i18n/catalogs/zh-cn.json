@@ -5939,9 +5939,6 @@
   "@yovoice.transcribe.resizeVideo": {
     "defaultMessage": "调整视频大小"
   },
-  "@yovoice.community.lyricsUnaligned": {
-    "defaultMessage": "歌词还没对齐，社区页不会显示歌词。可以先在播放页对齐后再分享。"
-  },
   "@yovoice.community.emptyTitle": {
     "defaultMessage": "把你的歌放上社区的唱片架"
   },
@@ -7315,5 +7312,287 @@
   },
   "@yovoice.options.volume": {
     "defaultMessage": "音量"
+  },
+  "@yovoice.settings.download.queued": {
+    "defaultMessage": "排队中"
+  },
+  "@yovoice.melody.issue.empty": {
+    "defaultMessage": "谱里没有可处理的音符。"
+  },
+  "@yovoice.melody.issue.shift": {
+    "defaultMessage": "移动幅度太大。"
+  },
+  "@yovoice.melody.issue.range": {
+    "defaultMessage": "移动后音符会超出音域。"
+  },
+  "@yovoice.melody.issue.sections": {
+    "defaultMessage": "这个小节不是段落开头；段落来自谱里 % chorus 这类注释。"
+  },
+  "@yovoice.melody.octaveUp": {
+    "defaultMessage": "人声升八度"
+  },
+  "@yovoice.melody.octaveDown": {
+    "defaultMessage": "人声降八度"
+  },
+  "@yovoice.melody.octaveUpHint": {
+    "defaultMessage": "把男声音区的旋律移到女声音区。只在风格里写女声不会换嗓音。"
+  },
+  "@yovoice.melody.octaveDownHint": {
+    "defaultMessage": "把女声音区的旋律移到男声音区。只在风格里写男声不会换嗓音。"
+  },
+  "@yovoice.melody.key": {
+    "defaultMessage": "调"
+  },
+  "@yovoice.melody.syncChords": {
+    "defaultMessage": "统一重复段落的和弦"
+  },
+  "@yovoice.melody.syncChordsHint": {
+    "defaultMessage": "后面的副歌等重复段落改用第一次出现时的和弦，旋律不变。"
+  },
+  "@yovoice.melody.register.low": {
+    "defaultMessage": "人声线偏低（中位音 {note}）。YuE2 自己写的谱把人声放在 C4 到 A#5 之间，超出时可能唱不好。"
+  },
+  "@yovoice.melody.register.high": {
+    "defaultMessage": "人声线偏高（中位音 {note}）。YuE2 自己写的谱把人声放在 C4 到 A#5 之间，超出时可能唱不好。"
+  },
+  "@yovoice.settings.modelDesc.cosyvoice": {
+    "defaultMessage": "多语言与方言 · 音色克隆与演绎指令 · 24 kHz"
+  },
+  "@yovoice.cosy.instruction": {
+    "defaultMessage": "演绎指令（可选）"
+  },
+  "@yovoice.cosy.instructionHelp": {
+    "defaultMessage": "用一句话说明怎么读，比如方言、情绪或语速。填写后按指令读，不再使用参考原文。"
+  },
+  "@yovoice.cosy.instructionPlaceholder": {
+    "defaultMessage": "例如：请用广东话表达。"
+  },
+  "@yovoice.cosy.transcriptUnused": {
+    "defaultMessage": "已填写演绎指令，这次不使用原文。"
+  },
+  "@yovoice.error.adapterUnsupported": {
+    "defaultMessage": "这个 LoRA 改的是 YuE2 没有的层（{detail}）。为 ComfyUI 的 YuE 节点做的 LoRA 不能在这里用，请选择为 YuE2 作曲或音色阶段训练的 LoRA。"
+  },
+  "@yovoice.error.adapterMixed": {
+    "defaultMessage": "这个文件同时包含作曲和音色两个阶段的权重。请使用只针对一个阶段的 LoRA。"
+  },
+  "@yovoice.error.adapterWrongPart": {
+    "defaultMessage": "这个 LoRA 属于另一个阶段，请在另一个列表里选择。"
+  },
+  "@yovoice.lora.delete": {
+    "defaultMessage": "删除这个 LoRA"
+  },
+  "@yovoice.lora.importHint": {
+    "defaultMessage": "导入时会识别 LoRA 作用的阶段，放进作曲或音色列表。两个阶段装在一个文件里的（比如 ComfyUI 的 LoRA）会拆开放进两个列表。"
+  },
+  "@yovoice.lora.packs": {
+    "defaultMessage": "风格包"
+  },
+  "@yovoice.lora.trigger": {
+    "defaultMessage": "触发词：{word}，应用时补到风格开头。"
+  },
+  "@yovoice.lora.pack.instrumental": {
+    "defaultMessage": "没有人声的纯音乐。歌词只写段落标记，或打开“纯音乐”。"
+  },
+  "@yovoice.lora.pack.instrumentalKto": {
+    "defaultMessage": "让纯音乐不出人声：作者盲听测试里有人声的比例从 56% 降到 0%。已有旋律谱时最接近作者的测试条件。强度 2 对应作者的设置。"
+  },
+  "@yovoice.lora.pack.realAudio": {
+    "defaultMessage": "让音色阶段的声音更像真实录音，适用于任何风格。"
+  },
+  "@yovoice.lora.pack.ethio": {
+    "defaultMessage": "作曲阶段的埃塞俄比亚音乐风格。"
+  },
+  "@yovoice.lora.pack.maleVoice": {
+    "defaultMessage": "让作曲阶段偏向一位成年男声。嗓音仍跟着谱走：女声音区的旋律还要把人声降一个八度。"
+  },
+  "@yovoice.lora.pack.femaleVoice": {
+    "defaultMessage": "让作曲阶段偏向一位成年女声。嗓音仍跟着谱走：男声音区的旋律还要把人声升一个八度。"
+  },
+  "@yovoice.lora.pack.grvl": {
+    "defaultMessage": "沙哑有力的女声摇滚与灵魂乐，作曲和音色一起改。歌词用英文，按旋律谱生成。"
+  },
+  "@yovoice.lora.download": {
+    "defaultMessage": "下载"
+  },
+  "@yovoice.lora.downloading": {
+    "defaultMessage": "正在下载风格包"
+  },
+  "@yovoice.lora.apply": {
+    "defaultMessage": "使用"
+  },
+  "@yovoice.lora.applied": {
+    "defaultMessage": "使用中"
+  },
+  "@yovoice.lora.license": {
+    "defaultMessage": "风格包由社区制作，各自标有许可。CC BY-NC 表示只能用于非商业用途。"
+  },
+  "@yovoice.replay.action": {
+    "defaultMessage": "换个音色重新渲染"
+  },
+  "@yovoice.replay.label": {
+    "defaultMessage": "重新渲染"
+  },
+  "@yovoice.activity.replay": {
+    "defaultMessage": "正在按原作曲重新渲染"
+  },
+  "@yovoice.error.replaySource": {
+    "defaultMessage": "只有用当前版本应用生成的 YuE2 版本才能重新渲染，请先重新生成一次。"
+  },
+  "@yovoice.music.alignAction": {
+    "defaultMessage": "对齐歌词"
+  },
+  "@yovoice.music.alignGetModel": {
+    "defaultMessage": "需要先下载歌词对齐模型，点击前往设置下载。"
+  },
+  "@yovoice.music.alignHint": {
+    "defaultMessage": "按演唱时间标出每句歌词和每个字：播放页逐字点亮，导出 LRC、分享到社区时一起带上。"
+  },
+  "@yovoice.settings.tabLora": {
+    "defaultMessage": "LoRA"
+  },
+  "@yovoice.lora.manage": {
+    "defaultMessage": "管理"
+  },
+  "@yovoice.lora.packsEmpty": {
+    "defaultMessage": "还没有下载风格包。"
+  },
+  "@yovoice.lora.getPacks": {
+    "defaultMessage": "去下载"
+  },
+  "@yovoice.lora.imported": {
+    "defaultMessage": "导入的 LoRA"
+  },
+  "@yovoice.lora.importedEmpty": {
+    "defaultMessage": "还没有导入 LoRA。"
+  },
+  "@yovoice.lora.deletePack": {
+    "defaultMessage": "删除"
+  },
+  "@yovoice.nav.communityMusic": {
+    "defaultMessage": "社区音乐"
+  },
+  "@yovoice.communityMusic.pick": {
+    "defaultMessage": "挑一张，放上唱机"
+  },
+  "@yovoice.communityMusic.lead": {
+    "defaultMessage": "这些歌都是大家用 yovoice 在自己的电脑上做出来的。"
+  },
+  "@yovoice.communityMusic.deck": {
+    "defaultMessage": "唱机"
+  },
+  "@yovoice.communityMusic.crate": {
+    "defaultMessage": "唱片架"
+  },
+  "@yovoice.communityMusic.sort": {
+    "defaultMessage": "排序"
+  },
+  "@yovoice.communityMusic.sortNew": {
+    "defaultMessage": "新到"
+  },
+  "@yovoice.communityMusic.sortHot": {
+    "defaultMessage": "热门"
+  },
+  "@yovoice.communityMusic.allTags": {
+    "defaultMessage": "全部"
+  },
+  "@yovoice.communityMusic.filter": {
+    "defaultMessage": "按标签筛选"
+  },
+  "@yovoice.communityMusic.search": {
+    "defaultMessage": "搜索歌名"
+  },
+  "@yovoice.communityMusic.noMatch": {
+    "defaultMessage": "没有找到这样的唱片"
+  },
+  "@yovoice.communityMusic.noLyrics": {
+    "defaultMessage": "暂无歌词"
+  },
+  "@yovoice.communityMusic.noLyricsLead": {
+    "defaultMessage": "这首歌没有可显示的歌词。"
+  },
+  "@yovoice.communityMusic.resetView": {
+    "defaultMessage": "还原视角"
+  },
+  "@yovoice.communityMusic.like": {
+    "defaultMessage": "喜欢"
+  },
+  "@yovoice.communityMusic.plays": {
+    "defaultMessage": "播放次数"
+  },
+  "@yovoice.communityMusic.loading": {
+    "defaultMessage": "正在加载唱片…"
+  },
+  "@yovoice.communityMusic.modeOrder": {
+    "defaultMessage": "顺序播放"
+  },
+  "@yovoice.communityMusic.modeShuffle": {
+    "defaultMessage": "随机播放"
+  },
+  "@yovoice.communityMusic.modeRepeat": {
+    "defaultMessage": "单曲循环"
+  },
+  "@yovoice.communityMusic.play": {
+    "defaultMessage": "播放"
+  },
+  "@yovoice.communityMusic.pause": {
+    "defaultMessage": "暂停"
+  },
+  "@yovoice.communityMusic.seek": {
+    "defaultMessage": "播放进度（拖动唱臂）"
+  },
+  "@yovoice.communityMusic.empty": {
+    "defaultMessage": "唱片架还是空的"
+  },
+  "@yovoice.communityMusic.error": {
+    "defaultMessage": "社区暂时连不上，请稍后再来。"
+  },
+  "@yovoice.communityMusic.audioError": {
+    "defaultMessage": "这张唱片暂时放不出来。"
+  },
+  "@yovoice.communityMusic.emptyLead": {
+    "defaultMessage": "做好一首歌后，在播放栏点「分享到社区」，它就会出现在这里。"
+  },
+  "@yovoice.communityMusic.mine": {
+    "defaultMessage": "我的分享"
+  },
+  "@yovoice.communityMusic.mineLogin": {
+    "defaultMessage": "登录社区后可以只看自己的分享（设置 › 社区）"
+  },
+  "@yovoice.communityMusic.emptyMine": {
+    "defaultMessage": "你还没有公开的歌。分享的歌通过审核后会出现在这里。"
+  },
+  "@yovoice.communityMusic.retry": {
+    "defaultMessage": "重试"
+  },
+  "@yovoice.communityMusic.loadMore": {
+    "defaultMessage": "再翻一些"
+  },
+  "@yovoice.communityMusic.deckHint": {
+    "defaultMessage": "点唱片或唱臂播放、暂停；拖动唱臂定位，按住唱片转动可以搓碟，拖动空白处转动视角。"
+  },
+  "@yovoice.communityMusic.readout": {
+    "defaultMessage": "唱针读数"
+  },
+  "@yovoice.communityMusic.readoutScope": {
+    "defaultMessage": "唱针下正经过的纹路"
+  },
+  "@yovoice.communityMusic.readoutSpeed": {
+    "defaultMessage": "转速"
+  },
+  "@yovoice.communityMusic.readoutGroove": {
+    "defaultMessage": "线速度"
+  },
+  "@yovoice.communityMusic.readoutRadius": {
+    "defaultMessage": "半径"
+  },
+  "@yovoice.communityMusic.readoutLevel": {
+    "defaultMessage": "电平"
+  },
+  "@yovoice.communityMusic.readoutTime": {
+    "defaultMessage": "时间"
+  },
+  "@yovoice.communityMusic.readoutCat": {
+    "defaultMessage": "编号"
   }
 }

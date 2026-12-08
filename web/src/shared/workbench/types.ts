@@ -64,7 +64,7 @@ export interface LogFilter { level?: string; module?: string; text?: string; sin
 export interface LogPage { entries: LogEntry[]; total: number; modules: string[] }
 /** 反馈问题用的诊断摘要：最近一次异常退出（应用服务没有正常退出，或推理引擎意外退出）、最近的错误码与预填好的 issue 地址。 */
 export interface DiagnosticReport { crash?: { time: string; kind: 'service' | 'engine'; family?: string }; problems: { time: string; event: string; code?: string }[]; issueUrl: string }
-export interface Generation { segment?: GenerationSegment; id: string; title: string; fileName: string; createdAt: string; duration: number; settings: Draft; lyricTimes?: number[]; gene?: string; lyricWords?: AlignedWord[]; textWords?: AlignedWord[]; check?: AudioCheck; seed?: number; stemOf?: string; stem?: StemName; patchOf?: string; patchBars?: number[] }
+export interface Generation { segment?: GenerationSegment; id: string; title: string; fileName: string; createdAt: string; duration: number; settings: Draft; lyricTimes?: number[]; gene?: string; lyricWords?: AlignedWord[]; textWords?: AlignedWord[]; check?: AudioCheck; seed?: number; stemOf?: string; stem?: StemName; patchOf?: string; patchBars?: number[]; semantic?: boolean; replayOf?: string }
 /** HTDemucs 6-stem 的分轨名；分轨结果是同一作品里 stemOf 指向原版本的版本。 */
 export type StemName = 'drums' | 'bass' | 'other' | 'vocals' | 'guitar' | 'piano';
 /** 生成后的测量体检：整体响度（LUFS）、真峰值（dBTP）与发现的问题。 */
@@ -147,8 +147,8 @@ export interface State {
 // 引擎写出的旋律谱，与 Go 的 schema.MelodyResult 一致：plan 为按歌词出谱，cover 为从歌曲扒谱；只在本次会话有效。
 /** 从版本扒出 MIDI 后新建的编曲作品，界面打开后清除。 */
 export interface MidiImport { id: string; projectId: string; sourceId: string }
-/** 导入的 YuE2 LoRA 适配器，由 adapter.list 返回，不属于作品状态。 */
-export interface Adapter { id: string; name: string; size: number; createdAt: string }
+/** 导入或从风格包下载的 YuE2 LoRA 适配器，由 adapter.list 返回，不属于作品状态；part 是它作用的阶段（ar 作曲 / nar 音色），pack 是来源风格包的 ID。 */
+export interface Adapter { id: string; name: string; size: number; part: 'ar' | 'nar'; pack?: string; createdAt: string }
 export interface MelodyResult { id: string; projectId: string; source: 'plan' | 'cover'; abc: string; truncated?: boolean; createdAt: string }
 // 识别声音样本得到的文字，与 Go 的 schema.TranscriptResult 一致，只在本次会话有效，由发起识别的输入框填入后清除。
 export interface TranscriptResult { id: string; voiceId: string; text: string; language?: string; createdAt: string }
@@ -161,7 +161,8 @@ export interface TranscriptCaption { start: number; end: number; text: string }
 export interface TranscriptContent { text: string; words: AlignedWord[]; captions: TranscriptCaption[] | null }
 /** 后端解析旋律谱的结果；issue 指出第一处问题所在的小节与声部。 */
 export interface MelodyIssue { code: string; line?: number; bar?: number; voice?: string; detail?: string }
-export interface MelodyInspection { issue?: MelodyIssue; tempo?: number; meter?: [number, number]; key?: string; bars?: number; seconds?: number; chords?: boolean; score?: Score }
+// vocalMiddle 是人声线的中位音高（MIDI，谱面写法）；register 表示它低于 C4 或高于 A#5。
+export interface MelodyInspection { issue?: MelodyIssue; tempo?: number; meter?: [number, number]; key?: string; bars?: number; seconds?: number; chords?: boolean; vocalMiddle?: number; register?: 'low' | 'high'; keys?: { name: string; shift: number }[]; repeats?: boolean; score?: Score }
 
 // 社区状态，与 Go 的 schema.Community* 一致。登录在浏览器里确认：code 是要核对的确认码，url 是确认页。
 export interface CommunityAccount { nickname: string; email: string }
@@ -173,6 +174,16 @@ export interface CommunityShare {
 export interface CommunityState { account?: CommunityAccount; login?: CommunityLogin; share?: CommunityShare }
 /** 自己分享到社区的一个作品，由 community.mine 返回。 */
 export interface CommunityItem { id: string; kind: string; status: 'draft' | 'pending' | 'published' | 'rejected' | 'removed'; title: string; reviewNote?: string; likeCount: number; useCount: number; createdAt: string }
+/** 社区里公开的一首歌，由 community.songs / community.song 返回；字段沿用社区接口的写法（与 Go 的 community.Work 一致）。
+ * audio 是本机服务代理的试听地址；lyrics 只在 community.song 里有，列表只给行数 lyric_lines。 */
+export interface CommunitySong {
+  id: string; kind: string; status: string; title: string; description: string; tags: string[] | null; language: string; model: string; license: string;
+  duration: number; gene: string; cover_seed: string; lyric_lines: number; like_count: number; play_count: number; use_count: number;
+  published_at?: string | null; created_at: string; author: { id: string; nickname: string; avatar: string };
+  lyrics?: { start: number; end: number; text: string; words?: { text: string; start: number; end: number }[] }[] | null; audio: string;
+}
+/** 社区音乐页的一页歌曲。 */
+export interface CommunitySongPage { items: CommunitySong[]; total: number }
 // 可选的大模型服务，与 Go 的 schema.AIProvider 一致；密钥不在状态中，只有掩码。
 export interface AITest { ok: boolean; code?: string; params?: Record<string, unknown>; at: string }
 // 后台 AI 写作任务，与 Go 的 schema.AITask 一致；只在本次会话有效。

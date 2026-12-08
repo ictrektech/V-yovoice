@@ -204,7 +204,8 @@ type ModelDownload struct {
 	Token     string `json:"token"`
 	Received  int64  `json:"received"`
 	Total     int64  `json:"total"`
-	Status    string `json:"status"`
+	// Status 为 running、queued、paused 或 failed；queued 表示等前一个下载结束后自动开始。
+	Status string `json:"status"`
 }
 
 type InstalledModel struct {
@@ -244,6 +245,10 @@ type Generation struct {
 	// PatchOf 是局部重唱所改的原版本 ID，PatchBars 是重唱的小节范围（1 起，含两端）；普通版本为空。
 	PatchOf   string `json:"patchOf,omitempty"`
 	PatchBars []int  `json:"patchBars,omitempty"`
+	// Semantic 表示这一版旁边存了 YuE2 的语义 token（outputs 里同名加 .semantic.json），可以精确复现。
+	Semantic bool `json:"semantic,omitempty"`
+	// ReplayOf 是精确复现所依据的版本 ID：作曲与唱法相同，只换了渲染的种子或步数；普通版本为空。
+	ReplayOf string `json:"replayOf,omitempty"`
 }
 
 // AudioCheck 是不用模型的音频体检：整体响度、真峰值与发现的问题。

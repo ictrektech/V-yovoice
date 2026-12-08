@@ -2,7 +2,7 @@
 
 ## VOS 镜像补充
 
-VOS 版从固定的 audio.cpp v0.9.1 源码构建 CPU/CUDA 独立进程，原始 LICENSE
+VOS 版从固定的 audio.cpp v0.9.3 源码构建 CPU/CUDA 独立进程，原始 LICENSE
 位于 `/opt/vvoice/audiocpp/LICENSE`。FFmpeg、eSpeak-ng、MeCab 及其动态依赖来自
 各 profile 的系统发行版软件包，不是下文桌面安装包中的预编译版本；具体版本、
 版权与许可保留在镜像的软件包数据库和 `/usr/share/doc/` 中。
@@ -17,7 +17,7 @@ OmniVoice、YuE2 权重采用 CC-BY-NC-4.0，Breeze TTS 2 采用其研究与非�
 与作者署名，不统一改标为应用许可。
 
 - Astryx 0.6.1：https://astryx.atmeta.com/ ，保留 npm 包中的许可。
-- audio.cpp v0.9.3：https://github.com/0xShug0/audio.cpp ，Apache-2.0，Copyright 2026 ShugoAI LLC。macOS 包内置 Metal 服务，Windows 包内置 CPU 服务及 DLL；原始 LICENSE 随 engine 目录分发；其他运行包从官方发行页下载并保留许可。
+- audio.cpp v0.9.7：https://github.com/0xShug0/audio.cpp ，Apache-2.0，Copyright 2026 ShugoAI LLC。macOS 包内置 Metal 服务，Windows 包内置 CPU 服务及 DLL；原始 LICENSE 随 engine 目录分发；其他运行包从官方发行页下载并保留许可。
 - speech.cpp 0.11.0：https://github.com/nyosegawa/speech.cpp ，MIT；NVIDIA CUDA profile 从固定源码构建独立 worker，原始 LICENSE 位于 `/opt/vvoice/speechcpp/LICENSE`。
 - Haru-4B：https://huggingface.co/higurashi-ai/Haru-4B ，Apache-2.0；GGUF 权重由 V-Scheduler 单独下载，不随应用分发。内置 VibeVoice codec 参数另按 MIT 许可。
 - IndexTTS：https://github.com/index-tts/index-tts ，模型不随应用分发。中文模型协议原文保存在 web/public/model-license.txt，下载和使用模型须遵守该协议。
@@ -63,3 +63,7 @@ OmniVoice、YuE2 权重采用 CC-BY-NC-4.0，Breeze TTS 2 采用其研究与非�
 
 - [MCP Go SDK v1.8.0](https://github.com/modelcontextprotocol/go-sdk/tree/v1.8.0)：官方 Model Context Protocol 实现，Apache-2.0 / MIT，见[原始许可](https://github.com/modelcontextprotocol/go-sdk/blob/v1.8.0/LICENSE)。
 - SDK 的 Go 依赖版本锁定在 `go.mod` / `go.sum`，包括 google/jsonschema-go、yosida95/uritemplate、segmentio/encoding 与 asm，以及 golang.org/x 下的 oauth2、sync、sys、time；各组件保留上游许可。
+
+## 社区音乐
+
+- [vinyl](https://github.com/rauchg/vinyl)：MIT，Copyright (c) Guillermo Rauch。社区音乐页的 3D 唱机渲染（WebGL2 着色器、几何与绘制），改为透明背景以跟随应用主题；唱机下面的唱针读数参照它的 HUD 重写；许可原文在 `web/src/features/community-music/vinyl/LICENSE`。

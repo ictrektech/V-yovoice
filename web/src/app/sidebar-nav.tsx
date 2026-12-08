@@ -3,7 +3,7 @@ import { ResizeHandle, type ResizableProps } from '@astryxdesign/core/Resizable'
 import { Button } from '@astryxdesign/core/Button';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
 import { useTranslator } from '@astryxdesign/core/i18n';
-import { AudioLines, BookOpen, Captions, ChevronRight, Fingerprint, Library, ListFilter, Mic, Music, Pencil, Radio, ScanText, Settings2, Speech, Trash2 } from 'lucide-react';
+import { AudioLines, BookOpen, Captions, ChevronRight, Disc3, Fingerprint, Library, ListFilter, Mic, Music, Pencil, Radio, ScanText, Settings2, Speech, Trash2 } from 'lucide-react';
 import { featureHidden, projectKind, type Draft, type ModelPackage, type State } from '../shared/workbench';
 import { overflowTitle } from '../shared/ui/overflow-title';
 import { UpdateSidebarCard } from '../features/update/update-notice';
@@ -11,7 +11,7 @@ import { ModelUpdateSidebarCard } from '../features/settings/model-update-card';
 import { isVos, vosFetch } from '../shared/lib/vos';
 import { readLocal, writeLocal } from '../shared/lib/local-store';
 
-// 侧栏：新建入口、语音生成、语音转写、故事配音、音乐生成、我的声音、最近作品、创作助手与设置。
+// 侧栏：新建入口、语音生成、语音转写、故事配音、音乐生成、我的声音、社区音乐、最近作品、创作助手与设置。
 export function SidebarNav(props: {
   page: string;
   setPage: (id: string) => void;
@@ -53,7 +53,7 @@ export function SidebarNav(props: {
       </VStack> : null}
       {isVos ? ([['asr', ScanText], ['tts', Speech], ['speaker', Fingerprint], ['hotwords', ListFilter]] as const).map(([destination, Icon]) => <Button key={destination} data-testid={`nav-${destination}`} label={t(`@vvoice.nav.${destination}`)} variant="ghost" icon={<Icon />} className={`nav-item ${page === destination ? 'selected' : ''}`} aria-current={page === destination ? 'page' : undefined} onClick={() => setPage(destination)} />) : null}
       {isVos && dialogueAvailable ? <Button data-testid="nav-dialogue" label={t('@vvoice.nav.dialogue')} variant="ghost" icon={<Radio />} className={`nav-item ${page === 'dialogue' ? 'selected' : ''}`} aria-current={page === 'dialogue' ? 'page' : undefined} onClick={() => setPage('dialogue')} /> : null}
-      {/* 顺序：语音生成、语音转写（同属语音）、故事配音、音乐生成，最后是我的声音。 */}
+      {/* 顺序：语音生成、语音转写（同属语音）、故事配音、音乐生成、我的声音，最后是社区音乐（随音乐生成一起隐藏）。 */}
       {(['text', 'transcribe', 'story', 'music'] as const).filter(kind => kind === 'text' || !featureHidden(state.preferences, kind)).map(kind => {
         if (kind === 'transcribe') return isVos ? null : <Button key={kind} data-testid="nav-transcribe" label={t('@yovoice.nav.transcribe')} variant="ghost" icon={<Captions />} className={`nav-item ${page === 'transcribe' ? 'selected' : ''}`} aria-current={page === 'transcribe' ? 'page' : undefined} onClick={() => setPage('transcribe')} />;
         // 编曲与音效并入音乐生成：三类作品都高亮「音乐生成」。
@@ -62,6 +62,7 @@ export function SidebarNav(props: {
         return <Button key={kind} data-testid={`nav-${kind}`} label={t(`@yovoice.project.${kind}`)} variant="ghost" icon={kind === 'text' ? <Mic /> : kind === 'story' ? <Pencil /> : <Music />} className={`nav-item ${selected ? 'selected' : ''}`} aria-current={selected ? 'page' : undefined} onClick={() => setPage(kind)} />;
       })}
       <Button data-testid="nav-characters" label={t('@yovoice.nav.characters')} variant="ghost" icon={<AudioLines />} className={`nav-item ${page === 'characters' || page === 'voices' ? 'selected' : ''}`} aria-current={page === 'characters' || page === 'voices' ? 'page' : undefined} onClick={() => setPage('characters')} />
+      {isVos || featureHidden(state.preferences, 'music') ? null : <Button data-testid="nav-community-music" label={t('@yovoice.nav.communityMusic')} variant="ghost" icon={<Disc3 />} className={`nav-item ${page === 'community-music' ? 'selected' : ''}`} aria-current={page === 'community-music' ? 'page' : undefined} onClick={() => setPage('community-music')} />}
       {isVos ? <Button data-testid="nav-api-docs" label={t('@vvoice.nav.api')} variant="ghost" icon={<BookOpen />} className={`nav-item ${page === 'api-docs' ? 'selected' : ''}`} aria-current={page === 'api-docs' ? 'page' : undefined} onClick={() => setPage('api-docs')} /> : null}
     </VStack>
     <details className="recent-projects" open={recentOpen}>

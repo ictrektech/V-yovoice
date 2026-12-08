@@ -5888,9 +5888,6 @@
   "@yovoice.transcribe.resizeVideo": {
     "defaultMessage": "Ridimensiona video"
   },
-  "@yovoice.community.lyricsUnaligned": {
-    "defaultMessage": "Il testo non è ancora sincronizzato, quindi non comparirà nella pagina della community. Puoi prima sincronizzarlo nella pagina di riproduzione."
-  },
   "@yovoice.community.emptyTitle": {
     "defaultMessage": "Metti le tue canzoni sullo scaffale della community"
   },
@@ -7315,5 +7312,287 @@
   },
   "@yovoice.options.volume": {
     "defaultMessage": "Volume"
+  },
+  "@yovoice.settings.download.queued": {
+    "defaultMessage": "In coda"
+  },
+  "@yovoice.melody.issue.empty": {
+    "defaultMessage": "lo spartito non ha note da elaborare."
+  },
+  "@yovoice.melody.issue.shift": {
+    "defaultMessage": "lo spostamento è troppo grande."
+  },
+  "@yovoice.melody.issue.range": {
+    "defaultMessage": "spostando le note uscirebbero dall'estensione."
+  },
+  "@yovoice.melody.issue.sections": {
+    "defaultMessage": "nessuna sezione inizia in quella battuta; le sezioni vengono da commenti come % chorus."
+  },
+  "@yovoice.melody.octaveUp": {
+    "defaultMessage": "Voce un'ottava sopra"
+  },
+  "@yovoice.melody.octaveDown": {
+    "defaultMessage": "Voce un'ottava sotto"
+  },
+  "@yovoice.melody.octaveUpHint": {
+    "defaultMessage": "Porta una melodia dal registro maschile a quello femminile. Scrivere solo \"female vocal\" nello stile non cambia la voce."
+  },
+  "@yovoice.melody.octaveDownHint": {
+    "defaultMessage": "Porta una melodia dal registro femminile a quello maschile. Scrivere solo \"male vocal\" nello stile non cambia la voce."
+  },
+  "@yovoice.melody.key": {
+    "defaultMessage": "Tonalità"
+  },
+  "@yovoice.melody.syncChords": {
+    "defaultMessage": "Uniforma gli accordi delle sezioni ripetute"
+  },
+  "@yovoice.melody.syncChordsHint": {
+    "defaultMessage": "I ritornelli successivi e le altre sezioni ripetute prendono gli accordi della loro prima comparsa. La melodia resta uguale."
+  },
+  "@yovoice.melody.register.low": {
+    "defaultMessage": "La linea vocale è bassa (nota centrale {note}). YuE2 tiene le proprie linee vocali tra C4 e A#5; fuori da lì il canto può peggiorare."
+  },
+  "@yovoice.melody.register.high": {
+    "defaultMessage": "La linea vocale è alta (nota centrale {note}). YuE2 tiene le proprie linee vocali tra C4 e A#5; fuori da lì il canto può peggiorare."
+  },
+  "@yovoice.settings.modelDesc.cosyvoice": {
+    "defaultMessage": "Multilingue e dialetti · Clonazione vocale e istruzioni · 24 kHz"
+  },
+  "@yovoice.cosy.instruction": {
+    "defaultMessage": "Istruzione di interpretazione (facoltativa)"
+  },
+  "@yovoice.cosy.instructionHelp": {
+    "defaultMessage": "Indica in una frase come leggere, ad esempio dialetto, emozione o ritmo. Se compilata, l’istruzione viene seguita e la trascrizione non viene usata."
+  },
+  "@yovoice.cosy.instructionPlaceholder": {
+    "defaultMessage": "Ad esempio: Parla con calore e scandisci bene."
+  },
+  "@yovoice.cosy.transcriptUnused": {
+    "defaultMessage": "È impostata un’istruzione di interpretazione, quindi questa volta la trascrizione non viene usata."
+  },
+  "@yovoice.error.adapterUnsupported": {
+    "defaultMessage": "Questa LoRA modifica livelli che YuE2 non ha ({detail}). Le LoRA fatte per i nodi YuE di ComfyUI non funzionano qui; scegline una addestrata per la fase di composizione o di timbro di YuE2."
+  },
+  "@yovoice.error.adapterMixed": {
+    "defaultMessage": "Questo file contiene pesi per le fasi di composizione e di timbro. Usa una LoRA fatta per una sola fase."
+  },
+  "@yovoice.error.adapterWrongPart": {
+    "defaultMessage": "Questa LoRA è per l'altra fase. Sceglila nell'altro elenco."
+  },
+  "@yovoice.lora.delete": {
+    "defaultMessage": "Elimina questa LoRA"
+  },
+  "@yovoice.lora.importHint": {
+    "defaultMessage": "All'importazione yovoice riconosce la fase della LoRA e la mette in Composizione o Timbro. Un file con entrambe le fasi, come una LoRA di ComfyUI, viene diviso nelle due liste."
+  },
+  "@yovoice.lora.packs": {
+    "defaultMessage": "Pacchetti di stile"
+  },
+  "@yovoice.lora.trigger": {
+    "defaultMessage": "Parola chiave: {word}. Applicando il pacchetto viene aggiunta all’inizio dello stile."
+  },
+  "@yovoice.lora.pack.instrumental": {
+    "defaultMessage": "Musica strumentale senza voce. Nel testo lascia solo i tag di sezione, oppure attiva Strumentale."
+  },
+  "@yovoice.lora.pack.instrumentalKto": {
+    "defaultMessage": "Mantiene gli strumentali senza canto: nel test alla cieca dell’autore i brani con voce sono scesi dal 56% allo 0%. È più vicino al suo test quando il brano ha già uno spartito. L’intensità 2 corrisponde alla sua impostazione."
+  },
+  "@yovoice.lora.pack.realAudio": {
+    "defaultMessage": "Fa suonare la fase di timbro più simile a una registrazione reale. Va bene con ogni stile."
+  },
+  "@yovoice.lora.pack.ethio": {
+    "defaultMessage": "Stili di musica etiope per la fase di composizione."
+  },
+  "@yovoice.lora.pack.maleVoice": {
+    "defaultMessage": "Orienta la fase di composizione verso una voce solista maschile adulta. La voce segue comunque lo spartito: con una melodia in registro femminile, abbassa anche la voce di un'ottava."
+  },
+  "@yovoice.lora.pack.femaleVoice": {
+    "defaultMessage": "Orienta la fase di composizione verso una voce solista femminile adulta. La voce segue comunque lo spartito: con una melodia in registro maschile, alza anche la voce di un'ottava."
+  },
+  "@yovoice.lora.pack.grvl": {
+    "defaultMessage": "Voce femminile rock e soul, roca e potente. Cambia composizione e timbro. Scrivi il testo in inglese e genera dallo spartito."
+  },
+  "@yovoice.lora.download": {
+    "defaultMessage": "Scarica"
+  },
+  "@yovoice.lora.downloading": {
+    "defaultMessage": "Download del pacchetto di stile"
+  },
+  "@yovoice.lora.apply": {
+    "defaultMessage": "Usa"
+  },
+  "@yovoice.lora.applied": {
+    "defaultMessage": "In uso"
+  },
+  "@yovoice.lora.license": {
+    "defaultMessage": "I pacchetti di stile sono fatti dalla community e ognuno indica la sua licenza. CC BY-NC significa solo uso non commerciale."
+  },
+  "@yovoice.replay.action": {
+    "defaultMessage": "Rifai il rendering del timbro"
+  },
+  "@yovoice.replay.label": {
+    "defaultMessage": "Rendering rifatto"
+  },
+  "@yovoice.activity.replay": {
+    "defaultMessage": "Nuovo rendering della stessa composizione"
+  },
+  "@yovoice.error.replaySource": {
+    "defaultMessage": "Si possono rifare solo le versioni YuE2 create con questa versione dell'app. Genera prima di nuovo il brano."
+  },
+  "@yovoice.music.alignAction": {
+    "defaultMessage": "Sincronizza testo"
+  },
+  "@yovoice.music.alignGetModel": {
+    "defaultMessage": "Serve il modello di sincronizzazione del testo. Fai clic per scaricarlo nelle impostazioni."
+  },
+  "@yovoice.music.alignHint": {
+    "defaultMessage": "Allinea ogni riga e ogni parola alla voce: il testo si illumina parola per parola nella pagina di riproduzione ed è incluso nell’export LRC e nella condivisione."
+  },
+  "@yovoice.settings.tabLora": {
+    "defaultMessage": "LoRA"
+  },
+  "@yovoice.lora.manage": {
+    "defaultMessage": "Gestisci"
+  },
+  "@yovoice.lora.packsEmpty": {
+    "defaultMessage": "Nessun pacchetto di stile scaricato."
+  },
+  "@yovoice.lora.getPacks": {
+    "defaultMessage": "Scarica pacchetti"
+  },
+  "@yovoice.lora.imported": {
+    "defaultMessage": "LoRA importati"
+  },
+  "@yovoice.lora.importedEmpty": {
+    "defaultMessage": "Nessun LoRA importato."
+  },
+  "@yovoice.lora.deletePack": {
+    "defaultMessage": "Elimina"
+  },
+  "@yovoice.nav.communityMusic": {
+    "defaultMessage": "Musica della community"
+  },
+  "@yovoice.communityMusic.pick": {
+    "defaultMessage": "Scegli un disco. Abbassa la puntina."
+  },
+  "@yovoice.communityMusic.lead": {
+    "defaultMessage": "Ogni brano qui è stato creato con yovoice, sul computer di qualcuno."
+  },
+  "@yovoice.communityMusic.deck": {
+    "defaultMessage": "Giradischi"
+  },
+  "@yovoice.communityMusic.crate": {
+    "defaultMessage": "Cassa dei dischi"
+  },
+  "@yovoice.communityMusic.sort": {
+    "defaultMessage": "Ordina"
+  },
+  "@yovoice.communityMusic.sortNew": {
+    "defaultMessage": "Nuovi arrivi"
+  },
+  "@yovoice.communityMusic.sortHot": {
+    "defaultMessage": "Più ascoltati"
+  },
+  "@yovoice.communityMusic.allTags": {
+    "defaultMessage": "Tutti"
+  },
+  "@yovoice.communityMusic.filter": {
+    "defaultMessage": "Filtra per tag"
+  },
+  "@yovoice.communityMusic.search": {
+    "defaultMessage": "Cerca titoli"
+  },
+  "@yovoice.communityMusic.noMatch": {
+    "defaultMessage": "Nessun disco corrisponde"
+  },
+  "@yovoice.communityMusic.noLyrics": {
+    "defaultMessage": "Testo non disponibile"
+  },
+  "@yovoice.communityMusic.noLyricsLead": {
+    "defaultMessage": "Per questo brano non è disponibile alcun testo."
+  },
+  "@yovoice.communityMusic.resetView": {
+    "defaultMessage": "Ripristina vista"
+  },
+  "@yovoice.communityMusic.like": {
+    "defaultMessage": "Mi piace"
+  },
+  "@yovoice.communityMusic.plays": {
+    "defaultMessage": "Ascolti"
+  },
+  "@yovoice.communityMusic.loading": {
+    "defaultMessage": "Caricamento del disco…"
+  },
+  "@yovoice.communityMusic.modeOrder": {
+    "defaultMessage": "Riproduci in ordine"
+  },
+  "@yovoice.communityMusic.modeShuffle": {
+    "defaultMessage": "Casuale"
+  },
+  "@yovoice.communityMusic.modeRepeat": {
+    "defaultMessage": "Ripeti questo brano"
+  },
+  "@yovoice.communityMusic.play": {
+    "defaultMessage": "Riproduci"
+  },
+  "@yovoice.communityMusic.pause": {
+    "defaultMessage": "Pausa"
+  },
+  "@yovoice.communityMusic.seek": {
+    "defaultMessage": "Posizione di riproduzione (trascina il braccio)"
+  },
+  "@yovoice.communityMusic.empty": {
+    "defaultMessage": "La cassa è ancora vuota"
+  },
+  "@yovoice.communityMusic.error": {
+    "defaultMessage": "Al momento la community non è raggiungibile. Riprova più tardi."
+  },
+  "@yovoice.communityMusic.audioError": {
+    "defaultMessage": "Questo disco non si può riprodurre al momento."
+  },
+  "@yovoice.communityMusic.emptyLead": {
+    "defaultMessage": "Quando un brano è pronto, scegli «Condividi con la community» nella barra di riproduzione e comparirà qui."
+  },
+  "@yovoice.communityMusic.mine": {
+    "defaultMessage": "Le mie condivisioni"
+  },
+  "@yovoice.communityMusic.mineLogin": {
+    "defaultMessage": "Accedi alla community per vedere solo le tue condivisioni (Impostazioni › Community)"
+  },
+  "@yovoice.communityMusic.emptyMine": {
+    "defaultMessage": "Non hai ancora brani pubblici. Quelli che condividi compaiono qui dopo la revisione."
+  },
+  "@yovoice.communityMusic.retry": {
+    "defaultMessage": "Riprova"
+  },
+  "@yovoice.communityMusic.loadMore": {
+    "defaultMessage": "Carica altri"
+  },
+  "@yovoice.communityMusic.deckHint": {
+    "defaultMessage": "Fai clic sul disco o sul braccio per riprodurre o mettere in pausa. Trascina il braccio per spostarti, gira il disco per lo scratch, trascina lo sfondo per ruotare la vista."
+  },
+  "@yovoice.communityMusic.readout": {
+    "defaultMessage": "Letture della puntina"
+  },
+  "@yovoice.communityMusic.readoutScope": {
+    "defaultMessage": "Le pareti del solco sotto la puntina"
+  },
+  "@yovoice.communityMusic.readoutSpeed": {
+    "defaultMessage": "velocità"
+  },
+  "@yovoice.communityMusic.readoutGroove": {
+    "defaultMessage": "solco"
+  },
+  "@yovoice.communityMusic.readoutRadius": {
+    "defaultMessage": "raggio"
+  },
+  "@yovoice.communityMusic.readoutLevel": {
+    "defaultMessage": "livello"
+  },
+  "@yovoice.communityMusic.readoutTime": {
+    "defaultMessage": "tempo"
+  },
+  "@yovoice.communityMusic.readoutCat": {
+    "defaultMessage": "cat."
   }
 }

@@ -20,6 +20,7 @@
 | Gradium Phonon | 轻量英文语音 | 仅默认音色，不支持参考音频或克隆；需要 v0.9.3 内核 |
 | Drama 3 / Drama3-small | 说话人与事件标签、默认音色与克隆 | 克隆需参考音频及完整原文；Fish Audio Community License；需要 v0.9.3 内核 |
 | Audio8 TTS Realistic | 11 种语言的默认音色与音色克隆 | 克隆需参考音频及完整原文；Apache-2.0；需要 v0.9.3 内核 |
+| CosyVoice 3 | 多语言音色克隆，可用指令控制演绎与中文方言 | 始终需要参考音频，原文与指令可选；Apache-2.0；需要 v0.9.7 内核 |
 | Kokoro | 轻量内置音色 | 音色 ID，无需参考音频 |
 
 通过 `yovoice models list --json` 查询模型 ID、精度、文件大小、音色和高级参数定义。App 的设置中也可查看模型。引擎和模型下载见 [CLI 指南](cli_zh.md)。
@@ -63,6 +64,7 @@ YoVoice 在独立目录下载并校验新包，再切换登记，随后删除没
 | Breeze TTS 2 | 约 3B | Q4 · 3.79 GB<br>Q8 · 5.08 GB<br>BF16 · 7.34 GB | 中英自然语言设计音色、音色克隆与演绎指导；建议使用显卡，需要 v0.9.1 内核 |
 | Ming 3.0 TTS | 0.5B | Q8 · 1.74 GB<br>BF16 · 3.00 GB | 中英日韩德法西声音设计与音色克隆、44.1 kHz 输出；需要 v0.9.3 内核 |
 | Audio8 TTS Realistic | 0.6B | Q8 · 1.43 GB<br>BF16 · 1.89 GB | 粤语、普通话、英、日、韩、德、法、西、意、荷、波兰语自动识别，默认音色与音色克隆、44.1 kHz 输出；需要 v0.9.3 内核 |
+| CosyVoice 3 | 0.5B | Q8 · 2.26 GB | 中、英、日、韩、德、西、法、意、俄语及粤语自动识别的音色克隆，可用指令控制方言、情绪与语速、24 kHz 输出；需要 v0.9.7 内核 |
 | Kokoro-82M 1.0 Official | 82M | Q8 · 189.55 MB<br>BF16 · 211.95 MB | 49 种内置音色、多语言生成，不含日语 |
 | Kokoro-82M 1.1-zh | 82M | Q8 · 255.32 MB | 100 种中文音色及 3 种英文音色；实验性 |
 | ACE-Step 1.5 Turbo | — | Q8 · 6.19 GB<br>BF16 · 10.09 GB | 根据风格描述和歌词生成歌曲或纯音乐，支持 50 多种演唱语言；需要 v0.9.1 内核 |
@@ -113,6 +115,7 @@ VoxCPM2 省略 `--reference-text` 时使用普通克隆。Qwen3-TTS Base 添加�
 | Breeze TTS 2 | YoVoice 建议 5–15 秒清晰人声，配逐字匹配的原文。官方开源权重说明未规定固定时长上限。[模型卡](https://huggingface.co/BreezeBlue/Breeze-TTS-2) |
 | XTTS v2 | audio.cpp 建议 6–30 秒。Coqui 的 Python 配置默认最多用 10 秒作为解码器条件。[audio.cpp 指南](https://github.com/0xShug0/audio.cpp/blob/main/docs/community_models/xtts_v2.md) · [Coqui 配置](https://github.com/idiap/coqui-ai-TTS/blob/dev/TTS/tts/configs/xtts_config.py) |
 | Ming 3.0、Plapre 3、Drama 3、Audio8 | 这些官方克隆示例未规定统一的固定时长上限。[Ming 3.0](https://github.com/inclusionAI/Ming-3.0-tts) · [Plapre](https://syv.ai/produkter/plapre) · [Drama 3](https://huggingface.co/fishaudio/drama-3) · [Audio8](https://huggingface.co/Edge0/Audio8-TTS-Realistic-0.6b) |
+| CosyVoice 3 | 官方前端不为超过 30 秒的参考音频提取语音 token。[官方前端](https://github.com/FunAudioLLM/CosyVoice/blob/main/cosyvoice/cli/frontend.py) |
 
 ## 声音设计与内置音色
 
@@ -220,6 +223,15 @@ yovoice generate --model audio8-tts-0.6b-q8 --text "欢迎回来。" --output au
 yovoice generate --model audio8-tts-0.6b-q8 --reference voice.wav --reference-text "参考音频的逐字原文。" --text "克隆的一段台词。" --output audio8-clone.wav
 ```
 
+### CosyVoice 3
+
+Fun-CosyVoice3 0.5B 的 Q8（2.26 GB）。每次都克隆参考音色，所以始终需要参考音频。填写逐字原文（`--reference-text`）更贴近参考音频；不填只取音色，也适合正文和参考音频语言不同的情况。`--voice-description` 是演绎指令，如“请用广东话表达。”“请用尽可能慢的语速说。”，填写后不使用原文。语言按正文自动识别。高级参数为 `speed`（0.5–2）、`top_k`、`num_inference_steps`、`text_chunk_size`。权重采用 Apache-2.0。
+
+```sh
+yovoice generate --model cosyvoice3-0.5b-q8 --reference voice.wav --reference-text "参考音频的逐字原文。" --text "克隆的一段台词。" --output cosyvoice.wav
+yovoice generate --model cosyvoice3-0.5b-q8 --reference voice.wav --voice-description "请用广东话表达。" --text "今日天气几好。" --option speed=1.1 --output cosyvoice-yue.wav
+```
+
 ## Kokoro
 
 Kokoro 使用内置音色生成语音，不需要参考录音。
@@ -276,8 +288,12 @@ YuE2 生成带人声的歌曲时必须填写歌词，歌曲长度由歌词决定
 - **生成方式**：“按旋律谱”按谱生成（没有谱时先写谱）；“自由发挥”不经过谱直接生成，结果没有可编辑的谱。高级设置里可以调推理步数以及写谱和演唱的采样参数。
 - 每个版本都保存当时用的谱，复用版本时一并恢复。
 - **局部重唱**：改了旋律谱或某一段歌词后，在版本菜单里选“按当前谱局部重唱”。YuE2 先用改好的谱和这一版的种子整首唱一遍，再只把改动的小节（改歌词时是整段）截下来换进原版本，这些小节以外的采样一点都不变。YuE2 的实际节奏和谱面有出入，所以两版先逐帧对齐，接缝挪到附近最安静的地方，并在改动范围内做短淡入淡出。改了速度、调、小节数或段落数时仍需整首重新生成。结果存成新版本，标出重唱的小节。
+- **换个音色重新渲染**：YuE2 先把整首歌写成语义 token（旋律、编曲和唱法），再渲染成声音。每个版本都在音频旁存着这串 token，版本菜单里选“换个音色重新渲染”时把它交回去，不重新作曲，只用新的种子和作品当前的推理步数再渲染一遍。可以先用 8 步定稿，再把步数调到 32 重新渲染出最终版。歌一个音都不变，只换音色和杂音。结果存成新版本，标为“重新渲染”。这个功能之前生成的版本没有 token，不能重新渲染。
 - **候选数**：高级设置里可以一次生成最多 4 版，每版换下一个种子。每一版都记下实际用的种子，种子栏留空时也一样。
-- **LoRA**：在高级设置里导入 YuE2 的 `.safetensors` LoRA（或 LoKr），分别选给作曲阶段（旋律与编排风格）和音色阶段（音质与人声质感），各自调强度。文件会复制进数据目录，移走原文件不影响作品；换 LoRA 时推理内核会重新启动。
+- **LoRA**：在「设置 › 模型 › LoRA」导入 YuE2 的 `.safetensors` LoRA（或 LoKr），或下载风格包；在音乐的高级设置里为两个阶段选用。每个 LoRA 只作用于一个阶段：作曲（旋律与编排风格）或音色（音质与人声质感）；导入时会识别阶段并放进对应列表。两个阶段装在一个文件里的（如为 ComfyUI 的 YuE 节点做的 LoRA）会拆成作曲、音色两份，同名出现在两个列表；ntc-ai 的滑杆文件也会转换。无法对应的结构会被拒绝并说明原因。两个阶段各自调强度。文件会复制进数据目录，移走原文件不影响作品；换 LoRA 时推理内核会重新启动。
+- **风格包**：*YuE2 Instrumental*（作曲；无人声，歌词只写段落标记）、*YuE2 Real Audio*（音色；更像真实录音）、*Ethio-Music-YuE2*（作曲；埃塞俄比亚风格）、*YuE2 Male Voice* / *YuE2 Female Voice*（作曲；让主唱偏向一位成年男声或女声）、*YuE2 Instrumental KTO*（作曲；让纯音乐不出人声，强度 2 对应作者的设置）、*GRVL Thunder*（一个文件含两个阶段；沙哑有力的女声摇滚与灵魂乐，歌词用英文，触发词 `grvl`）。由社区制作，固定到某个仓库版本，下载后按 SHA-256 校验；都是 CC BY-NC 4.0，做出的音乐只能非商业使用。点「使用」会设好阶段和推荐强度，歌词为空时填上包里的段落标记，包有触发词时补到风格开头。
+- **嗓音与调**：YuE2 按人声线所在的音区唱，风格里写男声也不会让高音区的旋律变成男声。旋律谱菜单可以把人声升降一个八度（伴奏和和弦不动），也可以从列表里给整首换调（音、和弦和调一起移，最多 ±24 半音；每个调取让人声留在常用音区的移动方向；只改 `K:` 会改变旋律）。“统一重复段落的和弦”让后面的副歌等重复段落改用第一次出现时的和弦。人声中位音超出 YuE2 写谱常用的 C4–A#5 时，旋律谱区会提示。
+- **推理步数**：音色阶段默认 8 步；官方发布用 32 步，更细，但 CPU 上这一段约多花 4 倍时间。
 
 播放页的歌词时间默认按混音里的人声自动定位，可逐行校准。下载可选的歌词对齐模型后，“智能对齐”会先分离人声，去掉间奏和长停顿，再把歌词逐字对齐到演唱上（最长 20 分钟；对齐模型一次处理约 100 秒人声，更长的歌按句分组、在人声停顿处切段；同一版本重新对齐时复用已分离的人声）；结果随版本保存，和手动校准以最近一次为准。对齐后仍有偏差的字，可在“歌词工具 › 调整歌词时间”里修正：播放时点一句即锚定到当前播放位置，也可整句提前或推后（可选后面跟着移或只改这一句），单字可拖动字块或边听边跟唱打点。以上入口都在播放页顶栏的“歌词工具”菜单里。
 

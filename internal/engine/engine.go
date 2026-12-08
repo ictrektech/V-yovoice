@@ -354,7 +354,8 @@ func (e *Engine) Generate(ctx context.Context, executable string, m schema.Insta
 	if definition, err = withAdapters(e.root, d, definition); err != nil {
 		return "", err
 	}
-	if os.Getenv("VVOICE_SHARED_MODELS") == "true" {
+	sharedModels := os.Getenv("VVOICE_SHARED_MODELS") == "true"
+	if sharedModels {
 		m.Path, err = filepath.EvalSymlinks(m.Path)
 		if err != nil {
 			return "", err
@@ -413,6 +414,11 @@ func (e *Engine) Generate(ctx context.Context, executable string, m schema.Insta
 			return "", err
 		}
 	}
+	// 桌面版 YuE2 导出语义 token 用于音色重渲染，VOS 使用原有的推理请求。
+	exportSemantic := definition.Family == "yue2" && !sharedModels
+	if exportSemantic {
+		payload["request"].(map[string]any)["options"].(map[string]any)["export_semantic"] = true
+	}
 	progress(msg.ActivitySynthesizing, nil)
 	var result taskResult
 	if d.Runtime != nil && d.Runtime.Streaming {
@@ -447,7 +453,13 @@ func (e *Engine) Generate(ctx context.Context, executable string, m schema.Insta
 	if score, _, _ = result.score(); played != "" {
 		score = played
 	}
-	return score, os.Rename(output+".part", output)
+	if err = os.Rename(output+".part", output); err != nil {
+		return "", err
+	}
+	if exportSemantic {
+		writeSemantic(output, payload, result.semanticCodes(), score)
+	}
+	return score, nil
 }
 
 // PlanMelody 只运行 YuE2 的规划阶段（stop_after=abc），返回带和弦的旋律谱和是否因长度上限被截断。
