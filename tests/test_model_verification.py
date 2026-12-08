@@ -1,12 +1,13 @@
 """大模型的后台校验不得阻塞目录，也不能提前向网关公开。"""
 import asyncio
 import hashlib
+import json
 import os
 from threading import Event
 import time
 from types import SimpleNamespace
 
-from vvoice import catalog as catalog_module, main, modelhub
+from vvoice import catalog as catalog_module, main, model_checksums, modelhub
 import httpx
 import pytest
 
@@ -70,7 +71,7 @@ def test_download_state_is_scoped_to_selected_model_files(monkeypatch, tmp_path)
 
 
 def test_atomic_export_change_does_not_reuse_another_revision_hash(monkeypatch, tmp_path):
-    monkeypatch.setattr(catalog_module, "settings", SimpleNamespace(modelhub_root=tmp_path))
+    monkeypatch.setattr(catalog_module, "settings", SimpleNamespace(modelhub_root=tmp_path, data_dir=tmp_path / "data"))
     repo = tmp_path / "export/ms/vivibit/test"
     repo.mkdir(parents=True)
     for revision, data in [("one", b"good"), ("two", b"evil")]:
@@ -136,7 +137,7 @@ def test_large_model_verification_is_nonblocking_coalesced_and_fail_closed(monke
 
 
 def test_previous_shared_weights_are_verified_against_frozen_digest(monkeypatch, tmp_path):
-    monkeypatch.setattr(catalog_module, "settings", SimpleNamespace(modelhub_root=tmp_path))
+    monkeypatch.setattr(catalog_module, "settings", SimpleNamespace(modelhub_root=tmp_path, data_dir=tmp_path / "data"))
     root = tmp_path / "export/ms/vivibit/test/current"
     root.mkdir(parents=True)
     path = root / "model.gguf"
@@ -150,3 +151,59 @@ def test_previous_shared_weights_are_verified_against_frozen_digest(monkeypatch,
     assert not catalog_module.model_files_ready(item)[0]
     path.write_bytes(b"new!")
     assert catalog_module.model_files_ready(item)[0]
+
+
+def test_dialogue_inventory_reuses_persisted_checksum_after_restart(monkeypatch, tmp_path):
+    data = tmp_path / "data"
+    settings = SimpleNamespace(modelhub_root=tmp_path, data_dir=data)
+    monkeypatch.setattr(catalog_module, "settings", settings)
+    monkeypatch.setattr(modelhub, "settings", settings)
+    item = {"key": "dialogue", "kind": "dialogue", "modelscope_repo": "vivibit/test",
+            "runtime": {"files": {"model": "model.gguf"}},
+            "shared_files": [{"path": "model.gguf", "size": 4, "sha256": hashlib.sha256(b"good").hexdigest()}]}
+    root = catalog_module.model_root(item)
+    root.mkdir(parents=True)
+    path = root / "model.gguf"
+    path.write_bytes(b"good")
+
+    async def states():
+        return {}
+
+    monkeypatch.setattr(modelhub, "states", states)
+    assert asyncio.run(modelhub.list_models([item]))[0]["status"] == "ready"
+    assert len(list((data / "model-checksums").glob("*.json"))) == 1
+    original = model_checksums._file_checksum
+    original.cache_clear()
+
+    def unexpected_read(*_):
+        pytest.fail("verified dialogue weights were read again")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(model_checksums, "_file_checksum", unexpected_read)
+        assert asyncio.run(modelhub.list_models([item]))[0]["status"] == "ready"
+
+    old = path.stat()
+    replacement = path.with_suffix(".tmp")
+    replacement.write_bytes(b"evil")
+    os.utime(replacement, ns=(old.st_atime_ns, old.st_mtime_ns))
+    replacement.replace(path)
+    assert asyncio.run(modelhub.list_models([item]))[0]["status"] == "failed"
+
+
+@pytest.mark.parametrize("expected_data, ready", [(b"good", True), (b"evil", False)])
+def test_download_receipt_is_compared_with_catalog_without_reading_weights(monkeypatch, tmp_path, expected_data, ready):
+    snapshot = tmp_path / "snapshots" / "download-revision"
+    snapshot.mkdir(parents=True)
+    path = snapshot / "model.gguf"
+    path.write_bytes(b"good")
+    record = {path.name: {"fingerprint": model_checksums.fingerprint(path.stat()),
+                          "sha256": hashlib.sha256(b"good").hexdigest()}}
+    (snapshot / ".vos-weight-checksums.lock").write_text(json.dumps(record))
+    monkeypatch.setattr(model_checksums.os, "statvfs", lambda _: SimpleNamespace(f_flag=os.ST_RDONLY))
+
+    def unexpected_read(*_):
+        pytest.fail("weights with a valid download receipt were opened")
+
+    monkeypatch.setattr(model_checksums, "_file_checksum", unexpected_read)
+    expected = hashlib.sha256(expected_data).hexdigest()
+    assert model_checksums.verify_checksum(snapshot, path, path, expected, tmp_path / "data") is ready

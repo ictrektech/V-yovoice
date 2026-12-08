@@ -23,6 +23,11 @@ In V-Voice, open **Model Management → Speech and speaker models → Remote nod
 Open V-Voice from the VOS app drawer to use platform models and inference.
 The experimental `make dev-browser` local service workflow has been removed.
 
+Model discovery reuses Model Hub's per-file verification records. For models with
+an expected SHA-256 and no usable record, V-Voice verifies the weights once and
+saves the result in persistent app storage. Changed files are verified again.
+Model discovery and management APIs retain their existing status fields.
+
 VOS uses sherpa-onnx / ONNX Runtime for speech and audio.cpp for GGUF speech,
 voice cloning and music, plus native soundfont score rendering. Runtime images do
 not install PyTorch, Transformers or Diffusers. CUDA libraries are copied into a

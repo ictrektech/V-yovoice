@@ -13,6 +13,7 @@ import httpx
 
 from .catalog import catalog, model_files_ready, model_root, shared_files_for
 from .config import settings
+from .model_checksums import fingerprint as file_fingerprint
 
 
 _verification_jobs = PriorityQueue()
@@ -47,7 +48,7 @@ def _shared_status(item):
             stat = path.stat()
             if not path.is_file() or stat.st_size != file["size"]:
                 return False, "shared model file size mismatch"
-            fingerprint.append((str(path), stat.st_size, stat.st_mtime_ns, file["sha256"]))
+            fingerprint.append((str(path), file_fingerprint(stat), file["sha256"]))
     except (FileNotFoundError, OSError):
         return False, "shared model files are incomplete"
     fingerprint = tuple(fingerprint)

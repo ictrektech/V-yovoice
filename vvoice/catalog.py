@@ -1,24 +1,16 @@
 from __future__ import annotations
 
 import json
-import hashlib
 from contextvars import ContextVar
 from functools import lru_cache
 from pathlib import Path
+from stat import S_ISREG
 from typing import Any
 
 from .config import settings
+from .model_checksums import verify_checksum
 
 worker_files: ContextVar[dict[str, dict[str, str]] | None] = ContextVar("worker_model_files", default=None)
-
-
-@lru_cache(maxsize=1024)
-def _shared_hash(path: str, size: int, modified: int) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 ASR_FACTORIES = {
@@ -101,8 +93,8 @@ def model_root(item: dict[str, Any], modelhub_root: Path | None = None) -> Path:
     return (modelhub_root or settings.modelhub_root) / "export" / source / repo / "current"
 
 
-def descriptor_for(item: dict[str, Any]) -> dict[str, Any]:
-    root = model_root(item)
+def descriptor_for(item: dict[str, Any], root: Path | None = None) -> dict[str, Any]:
+    root = root if root is not None else model_root(item)
     local = root / "vvoice-model.json"
     if local.is_file():
         descriptor = validate_descriptor(_read_json(local), str(local))
@@ -152,14 +144,20 @@ def shared_files_for(item: dict[str, Any], root: Path | None = None) -> list[dic
 
 def model_files_ready(item: dict[str, Any]) -> tuple[bool, str]:
     """Check the merged catalog/installed descriptor without loading a model."""
+    root = model_root(item)
     try:
-        resolve_files(descriptor_for(item))
-        for file in shared_files_for(item):
-            path = (model_root(item) / file["path"]).resolve()
+        snapshot = root.resolve()
+        resolve_files(descriptor_for(item, snapshot), snapshot)
+        for file in shared_files_for(item, snapshot):
+            path = (snapshot / file["path"]).resolve()
             stat = path.stat()
-            if stat.st_size != file["size"] or _shared_hash(str(path), stat.st_size, stat.st_mtime_ns) != file["sha256"]:
+            if not path.is_relative_to(snapshot) or not S_ISREG(stat.st_mode) or stat.st_size != file["size"]:
                 raise ValueError("shared model file size mismatch")
-    except (FileNotFoundError, ValueError) as exc:
+            if not verify_checksum(snapshot, path, root / file["path"], file["sha256"], settings.data_dir):
+                raise ValueError("shared model file size mismatch")
+        if root.resolve() != snapshot:
+            raise ValueError("shared model snapshot changed during verification")
+    except (OSError, ValueError) as exc:
         return False, str(exc)
     return True, ""
 
