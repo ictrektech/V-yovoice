@@ -89,6 +89,7 @@ from .runtime import (
     transcribe,
 )
 from .speakers import DEFAULT_IDENTIFY_THRESHOLD, SpeakerStore, open_speaker_store
+from .streaming_worker import streaming_worker
 from .transcript import normalize_transcript, subtitle
 
 app = FastAPI(docs_url=None, title="V-Voice", version=__version__, description="Shared ASR and TTS APIs with ONNX and native audio.cpp inference")
@@ -1101,6 +1102,23 @@ async def _streaming_hotwords(model: str, hotwords: str, hotwords_set: list[str]
     return item, phrases, effective_score, applied_sets
 
 
+@contextlib.asynccontextmanager
+async def _online_request(model: str, phrases: list[str], score: float | None):
+    if settings.profile == "l4t" and os.getenv("VVOICE_SCHEDULER_REQUIRED") == "true":
+        async with registry.subprocess_inference(model), streaming_worker(model, phrases, score) as worker:
+            yield worker.feed, worker.finish
+        return
+
+    with online_session(model, phrases, score) as (recognizer, stream):
+        async def feed(samples: np.ndarray, rate: int, partials: bool = False):
+            return await run_blocking(feed_online_chunk, recognizer, stream, samples, rate, partials)
+
+        async def finish():
+            return await run_blocking(finish_online_stream, recognizer, stream)
+
+        yield feed, finish
+
+
 @app.post("/v1/audio/streaming/transcriptions", responses={
     **ASR_RESPONSES,
     413: {"description": "Streaming audio exceeds the configured total byte or decoded duration limit"},
@@ -1143,24 +1161,20 @@ async def streaming_transcriptions(
     )
     speaker_chunks: list[np.ndarray] | None = [] if speaker_model else None
     try:
-        with online_session(model, phrases, effective_score) as (recognizer, stream):
+        async with _online_request(model, phrases, effective_score) as (feed, finish):
             async for chunk in request.stream():
                 for samples in decoder.feed(chunk):
                     if speaker_chunks is not None:
                         speaker_chunks.append(samples)
-                    await run_blocking(
-                        feed_online_chunk, recognizer, stream, samples, decoder.rate or sample_rate
-                    )
+                    await feed(samples, decoder.rate or sample_rate)
             tail = await run_blocking(decoder.flush)
             if tail is not None:
                 samples, tail_rate = tail
                 if len(samples):
                     if speaker_chunks is not None:
                         speaker_chunks.append(samples)
-                    await run_blocking(
-                        feed_online_chunk, recognizer, stream, samples, tail_rate or sample_rate
-                    )
-            raw = await run_blocking(finish_online_stream, recognizer, stream)
+                    await feed(samples, tail_rate or sample_rate)
+            raw = await finish()
     except FileNotFoundError as exc:
         raise HTTPException(status_code=409, detail=f"model is not ready: {exc}") from exc
     except StreamingAudioLimitExceeded as exc:
@@ -1182,9 +1196,10 @@ async def streaming_transcriptions(
         "score_applied": effective_score if phrases else None,
         "ignored": not phrases and bool(hotwords or applied_sets),
     }
-    attribution = _streaming_speaker(speaker_chunks, decoder.rate or sample_rate, speaker_model, speaker_threshold)
-    if attribution is not None:
-        result["speaker"] = attribution
+    if speaker_chunks:
+        result["speaker"] = await run_blocking(
+            _streaming_speaker, speaker_chunks, decoder.rate or sample_rate, speaker_model, speaker_threshold,
+        )
     if response_format == "text":
         return PlainTextResponse(result["text"])
     if response_format == "json":
@@ -1235,10 +1250,10 @@ async def streaming_ws(
             format, sample_rate, max_bytes=settings.max_upload_mb * 1024 * 1024,
             max_seconds=settings.streaming_max_seconds,
         )
-        finished = False
         speaker_chunks: list[np.ndarray] | None = [] if speaker_model else None
-        with online_session(model, phrases, effective_score) as (recognizer, stream):
-            while not finished:
+        final = None
+        async with _online_request(model, phrases, effective_score) as (feed, finish):
+            while True:
                 message = await websocket.receive()
                 if message["type"] == "websocket.disconnect":
                     break
@@ -1247,9 +1262,7 @@ async def streaming_ws(
                     for samples in decoder.feed(message["bytes"]):
                         if speaker_chunks is not None:
                             speaker_chunks.append(samples)
-                        partial = await run_blocking(
-                            feed_online_chunk, recognizer, stream, samples, decoder.rate or sample_rate, True
-                        )
+                        partial = await feed(samples, decoder.rate or sample_rate, True)
                     if partial and partial["text"]:
                         await websocket.send_json({
                             "type": "partial",
@@ -1267,16 +1280,15 @@ async def streaming_ws(
                 if control.get("type") == "finish":
                     tail = decoder.flush()
                     if tail is not None and len(tail[0]):
-                        await run_blocking(
-                            feed_online_chunk, recognizer, stream, tail[0], tail[1] or sample_rate
-                        )
-                    raw = await run_blocking(finish_online_stream, recognizer, stream)
-                    final = {"type": "final", **raw}
-                    attribution = _streaming_speaker(speaker_chunks, decoder.rate or sample_rate, speaker_model, speaker_threshold)
-                    if attribution is not None:
-                        final["speaker"] = attribution
-                    await websocket.send_json(final)
-                    finished = True
+                        await feed(tail[0], tail[1] or sample_rate)
+                    final = {"type": "final", **(await finish())}
+                    break
+        if final is not None:
+            if speaker_chunks:
+                final["speaker"] = await run_blocking(
+                    _streaming_speaker, speaker_chunks, decoder.rate or sample_rate, speaker_model, speaker_threshold,
+                )
+            await websocket.send_json(final)
     except WebSocketDisconnect:
         return
     except Exception as exc:
@@ -1299,9 +1311,7 @@ async def _decode_upload(file: UploadFile, filename: str = "audio") -> tuple:
     return await run_blocking(decode_audio, data, file.filename or filename)
 
 
-def _streaming_speaker(chunks: list[np.ndarray] | None, sample_rate: int, speaker_model: str, threshold: float | None):
-    if not chunks:
-        return None
+def _streaming_speaker(chunks: list[np.ndarray], sample_rate: int, speaker_model: str, threshold: float | None):
     samples = chunks[0] if len(chunks) == 1 else np.concatenate(chunks)
     return _speaker_block(samples, sample_rate, speaker_model, threshold)
 

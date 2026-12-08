@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import ctypes
 import gc
 import os
 import threading
 from collections import OrderedDict
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -68,6 +69,16 @@ def _kwargs(item: dict[str, Any], include_common: bool = True) -> dict[str, Any]
     return values
 
 
+@asynccontextmanager
+async def _async_gate(gate: threading.BoundedSemaphore):
+    while not gate.acquire(blocking=False):
+        await asyncio.sleep(0.025)
+    try:
+        yield
+    finally:
+        gate.release()
+
+
 class RuntimeRegistry:
     def __init__(self, max_concurrent: int | None = None, max_concurrent_per_model: int | None = None) -> None:
         self._items: OrderedDict[str, Any] = OrderedDict()
@@ -76,10 +87,13 @@ class RuntimeRegistry:
         self._per_model_limit = max_concurrent_per_model or settings.max_concurrent_per_model
         self._model_gates: dict[str, threading.BoundedSemaphore] = {}
 
+    def _model_gate(self, key: str) -> threading.BoundedSemaphore:
+        with self._lock:
+            return self._model_gates.setdefault(key, threading.BoundedSemaphore(self._per_model_limit))
+
     @contextmanager
     def inference(self, key: str):
-        with self._lock:
-            gate = self._model_gates.setdefault(key, threading.BoundedSemaphore(self._per_model_limit))
+        gate = self._model_gate(key)
         if os.getenv("VVOICE_SCHEDULER_REQUIRED") == "true":
             from .admission import current
             execution = current.get()
@@ -88,6 +102,14 @@ class RuntimeRegistry:
                 raise HTTPException(503, "Inference requires a scheduled request context")
             execution.enter(key)
         with self._global_gate, gate:
+            yield
+
+    @asynccontextmanager
+    async def subprocess_inference(self, key: str):
+        from .admission import admit_model
+
+        await admit_model(key)
+        async with _async_gate(self._global_gate), _async_gate(self._model_gate(key)):
             yield
 
     def unload(self, key: str | None = None) -> None:

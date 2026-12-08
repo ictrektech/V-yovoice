@@ -15,6 +15,8 @@ yovoice v0.10.0 新增播放栏「对齐歌词」入口。先在所选工作台�
 
 HTTP 和 WebSocket 流式转写单次默认上限为 200 MiB 音频输入和 1800 秒解码音频。VOS 应用设置对应 `VVOICE_MAX_UPLOAD_MB` 和 `VVOICE_STREAMING_MAX_SECONDS`，超限返回 HTTP 413 或 WebSocket 关闭码 4413。完整调用说明见应用内 API 文档的「HTTP 流与 WebSocket」。
 
+Jetson Orin 上由 VOS 调度的流式识别在会话结束时退出识别进程，释放原生运行时内存。每次会话重新加载模型，HTTP 和 WebSocket 调用方式保持一致。
+
 VOS 使用 ONNX / audio.cpp / 音色库渲染，不安装 PyTorch、Transformers 或 Diffusers。
 原 PyTorch 配乐页面及 `/v1/audio/music/generations`、`/api/v1/music-models` 已移除，
 原权重和用户作品仍保留，回滚旧版本可继续复用。

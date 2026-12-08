@@ -33,6 +33,10 @@ Streaming transcription over HTTP and WebSocket defaults to 200 MiB of input and
 and `VVOICE_STREAMING_MAX_SECONDS` in VOS app settings. Exceeding a limit returns
 HTTP 413 or WebSocket close code 4413. See the streaming section in the app's API guide.
 
+On Jetson Orin, scheduled streaming recognition exits its recognizer process
+at the end of each session to release native runtime memory. Each session loads
+the model again. Existing HTTP and WebSocket clients can use the same API.
+
 VOS uses sherpa-onnx / ONNX Runtime for speech and audio.cpp for GGUF speech,
 voice cloning and music, plus native soundfont score rendering. Runtime images do
 not install PyTorch, Transformers or Diffusers. CUDA libraries are copied into a
