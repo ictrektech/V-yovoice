@@ -193,8 +193,8 @@ function SpeakerConsole({ models }: { models: Model[] }) {
   return <Localized><section className="hotword-manager">
     <section className="section-heading"><div><p className="eyebrow">SPEAKER ID</p><h1>声纹识别</h1><p>先用说话人音频注册声纹，再对任意音频做归属识别或 1:1 验证。声纹库保存在应用存储 <code>data/speakers.json</code>，全部已注册声纹通过 <code>/v1/audio/speakers</code> 对 V-Router 以 public 能力开放。</p></div><button className="secondary-button" onClick={refresh}>刷新声纹库</button></section>
     {!ready.length && !target.placements.length ? <div className="loading-card">暂无已就绪的声纹模型。请先到“模型”页安装 3D-Speaker CAM++ zh-en。</div> : <>
+    <ExecutionNode className="speaker-execution-node" target={target} busy={busy} onChange={clearOutput} />
     <div className="hotword-forms">
-      <ExecutionNode target={target} busy={busy} onChange={clearOutput} />
       <form onSubmit={event => { event.preventDefault(); if (!enrollName.trim() || !enrollFile || !selectedModel || unavailable) return; void run(() => dispatch('enroll', enrollFile, { name: enrollName.trim() }, () => api.enrollSpeaker(enrollName.trim(), selectedModel.key, enrollFile)), () => { setEnrollName(''); setEnrollFile(null) }) }}>
         <h2>注册声纹</h2>
         {target.remote ? <label>声纹模型<input value={target.placement?.model_id ?? ''} readOnly /></label> : <label>声纹模型<select aria-label="声纹模型" value={selectedModel?.key || ''} onChange={event => setModel(event.target.value)}>{ready.map(item => <option value={item.key} key={item.key}>{item.name} · {item.key}</option>)}</select><small>{`${ready.length} 个已就绪声纹模型`}</small></label>}

@@ -19,12 +19,12 @@ html[data-workbench-theme] :is(.progress,pre,table,th,td) { background: var(--ap
 html[data-workbench-theme] .model-card { padding: var(--spacing-5); min-height: 0; }
 html[data-workbench-theme] .model-details dd { border: 0; padding-inline: 0; }
 html[data-workbench-theme] .model-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,calc(var(--spacing-10) * 10)),1fr)); gap: var(--spacing-4); }
-html[data-workbench-theme] :is(.hotword-forms form,.hotword-formats div,.speaker-result,.modal,.hotword-chip) { background: var(--app-white); color: var(--app-ink); border-color: var(--app-line); border-radius: var(--radius-container); box-shadow: none; }
-html[data-workbench-theme] :is(.hotword-forms label,.hotword-forms small,.hotword-edit label,.hotword-top code,.hotword-formats dt,.speaker-result p,.modal-head span,.about-note,.about-grid dt) { color: var(--app-muted); }
+html[data-workbench-theme] :is(.hotword-forms form,.verify-form,.hotword-formats div,.speaker-result,.modal,.hotword-chip) { background: var(--app-white); color: var(--app-ink); border-color: var(--app-line); border-radius: var(--radius-container); box-shadow: none; }
+html[data-workbench-theme] :is(.hotword-forms label,.hotword-forms small,.speaker-execution-node,.verify-form label,.verify-form small,.hotword-edit label,.hotword-top code,.hotword-formats dt,.speaker-result p,.modal-head span,.about-note,.about-grid dt) { color: var(--app-muted); }
 html[data-workbench-theme] :is(.hotword-actions button,.modal-close) { background: var(--app-surface); color: var(--app-ink); border-color: var(--app-line); }
 html[data-workbench-theme] .hotword-actions .primary { background: var(--app-ink); color: var(--app-white); }
 html[data-workbench-theme] :is(.hotword-formats a,.about-note code) { color: var(--color-accent); }
 html[data-workbench-theme][data-vvoice-docs]:not([data-vvoice-page="api"]) header { display: none; }
 html[data-workbench-theme] .api-guide > :is(h1,.eyebrow) { display: none; }
-html[data-workbench-theme] :is(.description,.model-details dd,.endpoint p,.runtime-note p,.hotword-forms label,.hotword-edit label,.speaker-result p) { font-size: var(--app-ui-font); line-height: 1.6; }
+html[data-workbench-theme] :is(.description,.model-details dd,.endpoint p,.runtime-note p,.hotword-forms label,.speaker-execution-node,.verify-form label,.hotword-edit label,.speaker-result p) { font-size: var(--app-ui-font); line-height: 1.6; }
 html[data-workbench-theme] :is(.model-details dt,.model-title code,.endpoint-title strong) { font-size: var(--app-small-font); }

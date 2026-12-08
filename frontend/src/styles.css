@@ -135,11 +135,12 @@ td code, .endpoint p code, .error-list code { color: #72dfef; }
 .about-note { margin: 1rem 0 0; color: #7f8ba1; font-size: .72rem; line-height: 1.6; }
 .about-note code { color: #72dfef; }
 .hotword-manager { display: grid; gap: 1rem; }
+.speaker-execution-node { min-width: 0; width: 100%; max-width: 32rem; }
 .hotword-forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
 .hotword-forms form { display: grid; align-content: start; gap: .8rem; padding: 1.05rem; border: 1px solid #303a51; border-radius: 14px; background: linear-gradient(145deg, rgb(19 27 46 / 96%), rgb(10 15 27 / 98%)); }
 .hotword-forms h2 { font-size: .95rem; }
-.hotword-forms label { display: grid; gap: .4rem; color: #bdc6d5; font-size: .78rem; }
-.hotword-forms small { color: #727f97; font-size: .72rem; line-height: 1.5; }
+.hotword-forms label, .speaker-execution-node, .verify-form label { display: grid; gap: .4rem; color: #bdc6d5; font-size: .78rem; }
+.hotword-forms small, .speaker-execution-node small, .verify-form small { color: #727f97; font-size: .72rem; line-height: 1.5; }
 .hotword-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: .8rem; }
 .hotword-card { display: flex; flex-direction: column; gap: .75rem; padding: 1.05rem; border: 1px solid #303a51; border-radius: 14px; background: linear-gradient(145deg, rgb(19 27 46 / 96%), rgb(10 15 27 / 98%)); }
 .hotword-top h2 { margin: 0 0 .25rem; font-size: 1.02rem; }
@@ -161,7 +162,6 @@ td code, .endpoint p code, .error-list code { color: #72dfef; }
 .download-button { display: inline-flex; align-items: center; border: 1px solid #2f6b4c; border-radius: 9px; padding: .63rem .95rem; color: #a7f3d0; background: linear-gradient(135deg, #14663f, #177a4c); cursor: pointer; font-size: .8rem; text-decoration: none; white-space: nowrap; }
 .verify-form { display: grid; grid-template-columns: 1.2fr 1.2fr .8fr; gap: .9rem; align-items: end; padding: 1.05rem; border: 1px solid #303a51; border-radius: 14px; background: linear-gradient(145deg, rgb(19 27 46 / 96%), rgb(10 15 27 / 98%)); }
 .verify-form h2 { grid-column: 1 / -1; font-size: .95rem; }
-.verify-form label { display: grid; gap: .4rem; color: #bdc6d5; font-size: .78rem; }
 .speaker-result { padding: 1.05rem; border: 1px solid #31435f; border-radius: 14px; background: #0b1220; }
 .speaker-result h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin: 0 0 .8rem; font-size: .95rem; }
 .speaker-result p { margin: .4rem 0 0; color: #9da8ba; font-size: .8rem; }

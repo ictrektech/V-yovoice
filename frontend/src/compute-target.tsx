@@ -43,11 +43,11 @@ export function useComputeTarget() {
   return { enabled, placements, canForce, node, setNode, placement, remote: node !== 'local', unavailable }
 }
 
-export function ExecutionNode({ target, busy, onChange }: {
-  target: ReturnType<typeof useComputeTarget>; busy: boolean; onChange: () => void
+export function ExecutionNode({ className, target, busy, onChange }: {
+  className?: string; target: ReturnType<typeof useComputeTarget>; busy: boolean; onChange: () => void
 }) {
   if (!target.enabled) return null
-  return <Localized><label>执行节点<select aria-label="执行节点" value={target.node} disabled={busy}
+  return <Localized><label className={className}>执行节点<select aria-label="执行节点" value={target.node} disabled={busy}
     onChange={event => { target.setNode(event.target.value); onChange() }}>
     <option value="local">主节点（本机）</option>
     {target.placements.map(item => <option key={placementKey(item)} value={placementKey(item)}>

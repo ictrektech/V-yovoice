@@ -8,6 +8,7 @@
 
 - Simplify VOS node deployment. Select a target, deploy the backend and register models on that node. Find images and resource settings in expandable sections. Section titles remain fully visible when collapsed, and unavailable nodes show the reason.
 - Apply the workbench theme before showing embedded speech and API pages in VOS.
+- Keep the execution node above the speaker forms and apply the workbench theme to the 1:1 verification card.
 - Fix SenseVoice CUDA transcription on Jetson Thor by supplying a Thor-compatible ONNX Runtime while keeping the separate DGX Spark runtime.
 - Fix the generic ARM64 CUDA image by using a CUDA 13 Sherpa/ONNX Runtime build, restoring SenseVoice CUDA transcription on CUDA 13 ARM64 devices.
 
@@ -15,6 +16,7 @@
 
 - 简化 VOS 节点部署。选择目标节点并部署后端，再在对应节点下登记模型。镜像和资源设置默认折叠，折叠标题完整显示，并保留节点不可选的原因说明。
 - VOS 内嵌的语音和 API 页面套用工作台主题后再显示，避免加载时闪出旧样式。
+- 执行节点移到声纹表单上方，修复注册和识别表单错位，并让 1:1 验证卡跟随工作台主题。
 - 修复 Jetson Thor 上的 SenseVoice CUDA 转写，提供兼容 Thor 的 ONNX Runtime，并保留独立的 DGX Spark 运行库。
 - 修复通用 ARM64 CUDA 镜像，改用 CUDA 13 的 Sherpa/ONNX Runtime 运行库，恢复 CUDA 13 ARM64 设备上的 SenseVoice CUDA 转写。
 
