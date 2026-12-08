@@ -32,7 +32,9 @@ Speech uses JSON, with model from discovery and voice from `/v1/audio/voices?mod
 
 HTTP `/v1/audio/streaming/transcriptions` takes raw chunked audio and query parameters, not multipart. It returns one final response after upload ends, not SSE. pcm is s16le mono at sample_rate (default16000); wav uses its header; auto buffers until the end.
 
-WebSocket `/v1/audio/streaming/ws?model=...` receives binary PCM/WAV frames and sends `{type:"partial",text,is_endpoint}`. Send text `{"type":"finish"}` and await `{type:"final",...native result}`. Disconnect is primarily cancellation and does not guarantee delivery of final output. Errors send `{type:"error",detail}` and close, commonly4404/4409/4422/4500; admission can map other44xx codes. WebSocket is documented here rather than in the HTTP OpenAPI route table.
+WebSocket `/v1/audio/streaming/ws?model=...` receives binary PCM/WAV frames and sends `{type:"partial",text,is_endpoint}`. Send text `{"type":"finish"}` and await `{type:"final",...native result}`. Disconnect is primarily cancellation and does not guarantee delivery of final output. Errors send `{type:"error",detail}` and close, commonly 4404/4409/4413/4422/4500. Admission can map other 44xx codes. WebSocket is documented here separately from the HTTP OpenAPI route table.
+
+For either transport, each request or session accepts up to 200 MiB of audio payload, including container headers, and 1,800 seconds of decoded audio by default. VOS administrators can set `VVOICE_MAX_UPLOAD_MB` and `VVOICE_STREAMING_MAX_SECONDS`. Exceeding either limit returns HTTP 413 with a JSON `detail` string, or a WebSocket `error` with the same detail followed by close code 4413. The detail is `streaming audio exceeds the byte limit` or `streaming audio exceeds the duration limit`. Start a new request or session with shorter audio. To request final speaker attribution, set `speaker_model` before sending audio.
 
 ## Realtime dialogue (AMD CUDA / L4T / Thor)
 
@@ -816,7 +818,7 @@ Response 404 — ASR model key does not exist or is not an ASR model
 
 Response 409 — Model exists but its files are not ready
 
-Response 413 — Audio upload is larger than the configured limit
+Response 413 — Streaming audio exceeds the configured total byte or decoded duration limit
 
 Response 422 — Invalid field, hotword file, hotword limit, score, or model capability
 

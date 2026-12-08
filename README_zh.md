@@ -13,6 +13,8 @@ yovoice v0.10.0 新增播放栏「对齐歌词」入口。先在所选工作台�
 
 模型发现会复用 Model Hub 的逐文件校验记录。对于有预期 SHA256、缺少可用记录的权重，V-Voice 完整校验一次，并将结果保存到应用持久存储。文件变更后会重新校验。模型发现和管理 API 沿用现有状态字段。
 
+HTTP 和 WebSocket 流式转写单次默认上限为 200 MiB 音频输入和 1800 秒解码音频。VOS 应用设置对应 `VVOICE_MAX_UPLOAD_MB` 和 `VVOICE_STREAMING_MAX_SECONDS`，超限返回 HTTP 413 或 WebSocket 关闭码 4413。完整调用说明见应用内 API 文档的「HTTP 流与 WebSocket」。
+
 VOS 使用 ONNX / audio.cpp / 音色库渲染，不安装 PyTorch、Transformers 或 Diffusers。
 原 PyTorch 配乐页面及 `/v1/audio/music/generations`、`/api/v1/music-models` 已移除，
 原权重和用户作品仍保留，回滚旧版本可继续复用。

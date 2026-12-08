@@ -32,7 +32,9 @@ TTS speech 使用 JSON。model 从目录选择，voice 从 `/v1/audio/voices?mod
 
 HTTP `/v1/audio/streaming/transcriptions` 的 body 是原始音频分块，参数都放 query，不是 multipart，也不是 SSE：上传结束才返回一次最终 JSON/text。format=pcm 为 s16le 单声道，sample_rate 默认16000；wav 使用头部采样率；auto 收完再解码，不保证增量识别。
 
-WebSocket `/v1/audio/streaming/ws?model=...` 接收二进制 PCM/WAV 帧，返回 `{type:"partial",text,is_endpoint}`；发送文本 `{"type":"finish"}` 请求最终 `{type:"final",...原生结果}`。关闭连接主要用于取消，不能保证断开后仍能读到 final；请明确发送 finish 并等 final。错误为 `{type:"error",detail}` 后关闭，常见4404/4409/4422/4500，调度错误可能映射其他44xx。WebSocket 未包含在 OpenAPI HTTP 路由表中，本节是其协议说明。
+WebSocket `/v1/audio/streaming/ws?model=...` 接收二进制 PCM/WAV 帧，返回 `{type:"partial",text,is_endpoint}`。发送文本 `{"type":"finish"}` 后等待最终 `{type:"final",...原生结果}`。关闭连接主要用于取消。错误为 `{type:"error",detail}` 后关闭，常见 4404/4409/4413/4422/4500，调度错误可能映射其他 44xx。WebSocket 协议在本节说明。
+
+两种传输的单次请求或会话默认最多接受 200 MiB 音频输入（含容器头）和 1800 秒解码音频。VOS 管理员可设置 `VVOICE_MAX_UPLOAD_MB` 和 `VVOICE_STREAMING_MAX_SECONDS`。超过任一上限时，HTTP 返回 413 与 JSON `detail`，WebSocket 发送带同一 `detail` 的 `error` 后以 4413 关闭。`detail` 为 `streaming audio exceeds the byte limit` 或 `streaming audio exceeds the duration limit`。将音频分短后开启新请求或会话。需要最终声纹归属时，在发送音频前指定 `speaker_model`。
 
 ## 实时对话（AMD CUDA / L4T / Thor）
 
@@ -816,7 +818,7 @@ body ends. Use ``format=pcm`` or ``wav`` for true incremental decoding;
 
 响应 409 — Model exists but its files are not ready
 
-响应 413 — Audio upload is larger than the configured limit
+响应 413 — 流式音频超过配置的输入字节或解码时长上限
 
 响应 422 — Invalid field, hotword file, hotword limit, score, or model capability
 

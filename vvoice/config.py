@@ -45,6 +45,7 @@ class Settings:
     max_concurrent_inference: int = max(1, int(os.getenv("VVOICE_MAX_CONCURRENT_INFERENCE", "2")))
     max_concurrent_per_model: int = max(1, int(os.getenv("VVOICE_MAX_CONCURRENT_PER_MODEL", "2")))
     max_upload_mb: int = max(1, int(os.getenv("VVOICE_MAX_UPLOAD_MB", "200")))
+    streaming_max_seconds: int = max(1, int(os.getenv("VVOICE_STREAMING_MAX_SECONDS", "1800")))
     full_transcription_max_seconds: int = max(
         1, int(os.getenv("VVOICE_FULL_TRANSCRIPTION_MAX_SECONDS", "1800"))
     )

@@ -64,7 +64,12 @@ def build_openapi(app):
                 op['responses'][code]={"description":"202 means download accepted, not installed. Existing task returns status=active/detail; otherwise the native V-Scheduler weight-service task response is forwarded. See its /openapi.json and poll /api/v1/models for ready/error.","content":{"application/json":{"schema":obj({"status":S,"detail":S,"task_id":S,"model_id":S,"phase":S},[])}}}
             elif name=='workbench_call':
                 op['responses'][code]={"description":"Check error even on HTTP200. result is method-specific: state.get returns state/catalog metadata, generation returns job ID; poll until confirmed success before reading media. See the complete workbench workflow and native schema in the guide.","content":{"application/json":{"schema":{"oneOf":[obj({"result":{"description":"Native method result; data contract is linked from the guide."}}),obj({"error":{"description":"Native localized msg.Encode error."}})]}}}}
-            if name=='streaming_transcriptions':op['requestBody']={"required":True,"content":{"application/octet-stream":{"schema":{"type":"string","format":"binary"}}}}
+            if name == 'streaming_transcriptions':
+                op['requestBody'] = {"required": True, "content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}}
+                op['responses']['413']['content'] = {"application/json": {"schema": obj({"detail": {
+                    "type": "string",
+                    "enum": ["streaming audio exceeds the byte limit", "streaming audio exceeds the duration limit"],
+                }})}}
             op['responses'].setdefault('default',{"description":"Check status and Content-Type: public speech uses FastAPI detail, user workbench/automatic binding can return plain text. 400 malformed request, 401 identity, 403 permission, 404 missing, 409 not ready/conflict, 413 input limit, 422 unsupported/calibration, 429 capacity and 503 binding/service unavailable. Do not bypass scheduling to hide the failure.","content":{"application/json":{"schema":obj({"detail":{},"error":{}},[])},"text/plain":{"schema":S}}})
     app.openapi_schema=spec
     return spec

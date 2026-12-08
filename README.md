@@ -28,6 +28,11 @@ an expected SHA-256 and no usable record, V-Voice verifies the weights once and
 saves the result in persistent app storage. Changed files are verified again.
 Model discovery and management APIs retain their existing status fields.
 
+Streaming transcription over HTTP and WebSocket defaults to 200 MiB of input and
+1,800 seconds of decoded audio per request or session. Set `VVOICE_MAX_UPLOAD_MB`
+and `VVOICE_STREAMING_MAX_SECONDS` in VOS app settings. Exceeding a limit returns
+HTTP 413 or WebSocket close code 4413. See the streaming section in the app's API guide.
+
 VOS uses sherpa-onnx / ONNX Runtime for speech and audio.cpp for GGUF speech,
 voice cloning and music, plus native soundfont score rendering. Runtime images do
 not install PyTorch, Transformers or Diffusers. CUDA libraries are copied into a

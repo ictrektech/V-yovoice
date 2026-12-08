@@ -11,11 +11,20 @@ configs:
     type: integer
     title: {zh-CN: 最大上传文件大小(MiB), en: Maximum Upload Size (MiB)}
     description:
-      zh-CN: 单个音频请求的编码文件上限；全文件转写也受此限制。
-      en: Encoded size limit for one audio request; complete-file transcription also uses this limit.
+      zh-CN: 单个音频请求或一次流式会话的输入字节上限，包含音频容器头。
+      en: Input byte limit per audio request or streaming session, including audio container headers.
     default: 200
     minimum: 1
     maximum: 4096
+  - name: VVOICE_STREAMING_MAX_SECONDS
+    type: integer
+    title: {zh-CN: 流式转写最长音频(秒), en: Streaming Audio Limit (s)}
+    description:
+      zh-CN: HTTP 或 WebSocket 单次流式转写接受的最长解码音频时长。
+      en: Maximum decoded audio duration per HTTP or WebSocket streaming transcription.
+    default: 1800
+    minimum: 1
+    maximum: 7200
   - name: VVOICE_FULL_TRANSCRIPTION_MAX_SECONDS
     type: integer
     title: {zh-CN: 全文件转写最长音频(秒), en: Complete-file Audio Limit (s)}

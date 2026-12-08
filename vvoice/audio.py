@@ -11,6 +11,10 @@ import numpy as np
 import soundfile as sf
 
 
+class StreamingAudioLimitExceeded(ValueError):
+    pass
+
+
 def decode_calibrated_audio(data: bytes, filename: str, limits: dict) -> tuple[np.ndarray, int]:
     if len(data) > limits["input_bytes"]:
         raise ValueError("audio exceeds calibrated input bytes")
@@ -30,18 +34,22 @@ def decode_calibrated_audio(data: bytes, filename: str, limits: dict) -> tuple[n
     return np.asarray(samples, dtype=np.float32), int(sample_rate)
 
 
-def decode_audio(data: bytes, filename: str) -> tuple[np.ndarray, int]:
+def decode_audio(data: bytes | bytearray, filename: str, *, max_seconds: int | None = None) -> tuple[np.ndarray, int]:
     suffix = Path(filename).suffix or ".audio"
     with tempfile.TemporaryDirectory(prefix="vvoice-") as directory:
         source = Path(directory) / f"input{suffix}"
         target = Path(directory) / "decoded.wav"
         source.write_bytes(data)
-        subprocess.run(
-            ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(source), "-ac", "1", "-ar", "16000", str(target)],
-            check=True,
-            timeout=300,
-        )
-        samples, rate = sf.read(target, dtype="float32", always_2d=False)
+        command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(source), "-ac", "1", "-ar", "16000"]
+        frames = -1
+        if max_seconds is not None:
+            # 允许解码超过限制的一小段，以便拒绝长音频而不是返回截断结果。
+            command.extend(["-t", str(max_seconds + 1)])
+            frames = max_seconds * 16000 + 1
+        subprocess.run([*command, str(target)], check=True, timeout=300)
+        samples, rate = sf.read(target, frames=frames, dtype="float32", always_2d=False)
+        if max_seconds is not None and len(samples) > max_seconds * rate:
+            raise StreamingAudioLimitExceeded("streaming audio exceeds the duration limit")
     if samples.ndim > 1:
         samples = samples[:, 0]
     return np.asarray(samples, dtype=np.float32), int(rate)
@@ -82,17 +90,35 @@ class StreamingPcmDecoder:
     body and decodes once with ffmpeg when ``flush`` is called.
     """
 
-    def __init__(self, fmt: str = "pcm", sample_rate: int = 16000) -> None:
+    def __init__(
+        self, fmt: str = "pcm", sample_rate: int = 16000, *,
+        max_bytes: int | None = None, max_seconds: int | None = None,
+    ) -> None:
         self.fmt = fmt.lower()
         self.rate = int(sample_rate) if self.fmt == "pcm" else None
+        self.max_bytes = max_bytes
+        self.max_seconds = max_seconds
+        self._received_bytes = 0
+        self._sample_count = 0
         self._buffer = bytearray()
+        self._pcm_tail = b""
         self._wav_ready = False
         self._wav_offset = 0
 
+    @property
+    def duration(self) -> float:
+        return self._sample_count / self.rate if self.rate else 0.0
+
     def _pcm_bytes(self, data: bytes) -> np.ndarray:
+        if self._pcm_tail:
+            data = self._pcm_tail + data
         usable = len(data) - (len(data) % 2)
+        self._pcm_tail = data[usable:]
         if usable <= 0:
             return np.zeros(0, dtype=np.float32)
+        self._sample_count += usable // 2
+        if self.max_seconds is not None and self.duration > self.max_seconds:
+            raise StreamingAudioLimitExceeded("streaming audio exceeds the duration limit")
         return np.frombuffer(data[:usable], dtype="<i2").astype(np.float32) / 32768.0
 
     def _parse_wav_header(self) -> bool:
@@ -116,6 +142,8 @@ class StreamingPcmDecoder:
                 self.rate = int.from_bytes(buffer[offset + 4:offset + 8], "little")
                 if audio_format != 1 or channels != 1:
                     raise ValueError("streaming wav must be uncompressed mono PCM; use format=auto otherwise")
+                if self.rate <= 0:
+                    raise ValueError("invalid streaming WAV sample rate")
                 offset += chunk_size
             elif chunk_id == b"data":
                 self._wav_offset = offset
@@ -129,6 +157,9 @@ class StreamingPcmDecoder:
     def feed(self, chunk: bytes) -> Iterator[np.ndarray]:
         if not chunk:
             return
+        self._received_bytes += len(chunk)
+        if self.max_bytes is not None and self._received_bytes > self.max_bytes:
+            raise StreamingAudioLimitExceeded("streaming audio exceeds the byte limit")
         if self.fmt == "pcm":
             samples = self._pcm_bytes(chunk)
             if len(samples):
@@ -153,7 +184,10 @@ class StreamingPcmDecoder:
             return None
         if not self._buffer:
             return np.zeros(0, dtype=np.float32), self.rate or 16000
-        data = bytes(self._buffer)
-        del self._buffer[:]
-        samples, rate = decode_audio(data, "streaming-input.wav")
+        try:
+            samples, rate = decode_audio(self._buffer, "streaming-input.wav", max_seconds=self.max_seconds)
+        finally:
+            self._buffer.clear()
+        self.rate = rate
+        self._sample_count = len(samples)
         return samples, rate

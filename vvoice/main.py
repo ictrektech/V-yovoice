@@ -48,7 +48,13 @@ from .admission import (
 from .admission import (
     current as admission_current,
 )
-from .audio import StreamingPcmDecoder, decode_audio, decode_calibrated_audio, encode_audio
+from .audio import (
+    StreamingAudioLimitExceeded,
+    StreamingPcmDecoder,
+    decode_audio,
+    decode_calibrated_audio,
+    encode_audio,
+)
 from .catalog import catalog, find_model
 from .config import settings
 from .dialogue import manager as dialogue_manager
@@ -1095,7 +1101,10 @@ async def _streaming_hotwords(model: str, hotwords: str, hotwords_set: list[str]
     return item, phrases, effective_score, applied_sets
 
 
-@app.post("/v1/audio/streaming/transcriptions", responses=ASR_RESPONSES)
+@app.post("/v1/audio/streaming/transcriptions", responses={
+    **ASR_RESPONSES,
+    413: {"description": "Streaming audio exceeds the configured total byte or decoded duration limit"},
+})
 async def streaming_transcriptions(
     request: Request,
     model: str = Query(..., description="Ready streaming ASR model key from /api/v1/discovery"),
@@ -1114,7 +1123,8 @@ async def streaming_transcriptions(
     The body is audio transmitted incrementally; V-Voice feeds every chunk into
     the OnlineRecognizer as it arrives and returns the final transcript when the
     body ends. Use ``format=pcm`` or ``wav`` for true incremental decoding;
-    ``auto`` buffers the whole body and decodes once.
+    ``auto`` buffers the whole body and decodes once. Total bytes and decoded
+    duration are limited per request. Limits default to 200 MiB and 1,800 seconds.
     """
     try:
         item, phrases, effective_score, applied_sets = await _streaming_hotwords(
@@ -1127,30 +1137,34 @@ async def streaming_transcriptions(
 
     if format not in {"pcm", "wav", "auto"}:
         raise HTTPException(status_code=422, detail="format must be pcm, wav, or auto")
-    decoder = StreamingPcmDecoder(format, sample_rate)
-    total = 0
-    chunks: list = []
+    decoder = StreamingPcmDecoder(
+        format, sample_rate, max_bytes=settings.max_upload_mb * 1024 * 1024,
+        max_seconds=settings.streaming_max_seconds,
+    )
+    speaker_chunks: list[np.ndarray] | None = [] if speaker_model else None
     try:
         with online_session(model, phrases, effective_score) as (recognizer, stream):
             async for chunk in request.stream():
                 for samples in decoder.feed(chunk):
-                    total += len(samples)
-                    chunks.append(samples)
+                    if speaker_chunks is not None:
+                        speaker_chunks.append(samples)
                     await run_blocking(
                         feed_online_chunk, recognizer, stream, samples, decoder.rate or sample_rate
                     )
-            tail = decoder.flush()
+            tail = await run_blocking(decoder.flush)
             if tail is not None:
                 samples, tail_rate = tail
                 if len(samples):
-                    total += len(samples)
-                    chunks.append(samples)
+                    if speaker_chunks is not None:
+                        speaker_chunks.append(samples)
                     await run_blocking(
                         feed_online_chunk, recognizer, stream, samples, tail_rate or sample_rate
                     )
             raw = await run_blocking(finish_online_stream, recognizer, stream)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=409, detail=f"model is not ready: {exc}") from exc
+    except StreamingAudioLimitExceeded as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
@@ -1158,8 +1172,7 @@ async def streaming_transcriptions(
             raise
         raise HTTPException(status_code=500, detail=f"streaming transcription failed: {exc}") from exc
 
-    duration = total / (decoder.rate or sample_rate) if sample_rate > 0 else 0.0
-    result = normalize_transcript(raw, duration)
+    result = normalize_transcript(raw, decoder.duration)
     result["streaming"] = True
     result["hotwords"] = {
         "requested": bool(phrases or applied_sets or hotwords_score is not None),
@@ -1169,7 +1182,7 @@ async def streaming_transcriptions(
         "score_applied": effective_score if phrases else None,
         "ignored": not phrases and bool(hotwords or applied_sets),
     }
-    attribution = _speaker_block(np.concatenate(chunks), decoder.rate or sample_rate, speaker_model, speaker_threshold) if chunks else None
+    attribution = _streaming_speaker(speaker_chunks, decoder.rate or sample_rate, speaker_model, speaker_threshold)
     if attribution is not None:
         result["speaker"] = attribution
     if response_format == "text":
@@ -1197,7 +1210,8 @@ async def streaming_ws(
     receive JSON ``{"type": "partial", "text": ..., "is_endpoint": ...}`` while
     streaming; send the text frame ``{"type": "finish"}`` (or close) to receive
     ``{"type": "final", "text": ..., "duration": ...}``. Errors close the socket
-    with code 4404/4409/4422/4500 and a JSON ``{"type": "error", "detail": ...}``.
+    with code 4404/4409/4413/4422/4500 and a JSON ``{"type": "error", "detail": ...}``.
+    Close code 4413 means the session exceeded its byte or decoded duration limit.
     """
     await websocket.accept()
     try:
@@ -1217,9 +1231,12 @@ async def streaming_ws(
             await websocket.send_json({"type": "error", "detail": "format must be pcm or wav"})
             await websocket.close(code=4422)
             return
-        decoder = StreamingPcmDecoder(format, sample_rate)
+        decoder = StreamingPcmDecoder(
+            format, sample_rate, max_bytes=settings.max_upload_mb * 1024 * 1024,
+            max_seconds=settings.streaming_max_seconds,
+        )
         finished = False
-        chunks: list = []
+        speaker_chunks: list[np.ndarray] | None = [] if speaker_model else None
         with online_session(model, phrases, effective_score) as (recognizer, stream):
             while not finished:
                 message = await websocket.receive()
@@ -1228,7 +1245,8 @@ async def streaming_ws(
                 if message.get("bytes") is not None:
                     partial = None
                     for samples in decoder.feed(message["bytes"]):
-                        chunks.append(samples)
+                        if speaker_chunks is not None:
+                            speaker_chunks.append(samples)
                         partial = await run_blocking(
                             feed_online_chunk, recognizer, stream, samples, decoder.rate or sample_rate, True
                         )
@@ -1254,7 +1272,7 @@ async def streaming_ws(
                         )
                     raw = await run_blocking(finish_online_stream, recognizer, stream)
                     final = {"type": "final", **raw}
-                    attribution = _speaker_block(np.concatenate(chunks), decoder.rate or sample_rate, speaker_model, speaker_threshold) if chunks else None
+                    attribution = _streaming_speaker(speaker_chunks, decoder.rate or sample_rate, speaker_model, speaker_threshold)
                     if attribution is not None:
                         final["speaker"] = attribution
                     await websocket.send_json(final)
@@ -1264,7 +1282,7 @@ async def streaming_ws(
     except Exception as exc:
         try:
             await websocket.send_json({"type": "error", "detail": str(exc)})
-            await websocket.close(code=4500)
+            await websocket.close(code=4413 if isinstance(exc, StreamingAudioLimitExceeded) else 4500)
         except Exception:
             pass
         return
@@ -1279,6 +1297,13 @@ async def _decode_upload(file: UploadFile, filename: str = "audio") -> tuple:
     if len(data) > settings.max_upload_mb * 1024 * 1024:
         raise HTTPException(status_code=413, detail="audio file is too large")
     return await run_blocking(decode_audio, data, file.filename or filename)
+
+
+def _streaming_speaker(chunks: list[np.ndarray] | None, sample_rate: int, speaker_model: str, threshold: float | None):
+    if not chunks:
+        return None
+    samples = chunks[0] if len(chunks) == 1 else np.concatenate(chunks)
+    return _speaker_block(samples, sample_rate, speaker_model, threshold)
 
 
 def _speaker_block(samples, sample_rate: int, speaker_model: str, threshold: float | None):

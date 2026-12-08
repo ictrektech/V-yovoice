@@ -6,6 +6,7 @@
 
 ### English
 
+- Reduce memory use for long streaming transcriptions and add configurable session limits.
 - Reuse verified model checksums across VOS restarts to avoid rereading unchanged weights during model discovery.
 - Simplify VOS node deployment. Select a target, deploy the backend and register models on that node. Find images and resource settings in expandable sections. Section titles remain fully visible when collapsed, and unavailable nodes show the reason.
 - Apply the workbench theme before showing embedded speech and API pages in VOS.
@@ -26,6 +27,7 @@
 
 ### 简体中文
 
+- 降低长音频流式转写的内存占用，并增加可配置的单次会话上限。
 - VOS 重启后复用模型校验结果，避免模型发现反复读取未变更的权重。
 - 简化 VOS 节点部署。选择目标节点并部署后端，再在对应节点下登记模型。镜像和资源设置默认折叠，折叠标题完整显示，并保留节点不可选的原因说明。
 - VOS 内嵌的语音和 API 页面套用工作台主题后再显示，避免加载时闪出旧样式。
