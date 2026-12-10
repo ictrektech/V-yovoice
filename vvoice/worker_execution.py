@@ -74,6 +74,9 @@ class ComputeWorker:
         self.threads = threads
         self.lock = RLock()
         self.active: dict[str, tuple[subprocess.Popen, float]] = {}
+        self._operations: dict[str, Path] = {}
+        self._leases: dict[str, int] = {}
+        self._retries: set[str] = set()
         self.next_output_sweep = 0.0
 
     def path(self, attempt: str) -> Path:
@@ -136,6 +139,9 @@ class ComputeWorker:
         shutil.rmtree(directory / "workbench", ignore_errors=True)
         write_json(directory / "receipt.json", result)
         self.active.pop(attempt, None)
+        self._operations.pop(attempt, None)
+        self._leases.pop(attempt, None)
+        self._retries.discard(attempt)
         return result
 
     def receipt(self, attempt: str) -> dict:
@@ -149,11 +155,38 @@ class ComputeWorker:
         code = run[0].poll()
         if code is None:
             return {"status": "running", "stopped": False, "stage": "running"}
+        if code != 0 and self._retry_transcription(attempt, directory):
+            return {"status": "running", "stopped": False, "stage": "retrying_transcription"}
         output = directory / "transcription.json"
         result = failure("WORKER_TRANSCRIPTION_FAILED")
         if code == 0 and output.is_file() and output.stat().st_size <= 40 * 1024:
             result = {"status": "succeeded", "stopped": True, "result": json.loads(output.read_bytes())}
         return self.stop(attempt, result)
+
+    def _retry_transcription(self, attempt: str, directory: Path) -> bool:
+        """Retry one failed transcription process; input stays available for recovery."""
+        if attempt in self._retries:
+            return False
+        operation = self._operations.get(attempt)
+        if operation is None or not operation.is_file() or not (directory / "reference").is_file():
+            return False
+        try:
+            task = model_spec(json.loads(operation.read_bytes())["model_id"])[0]
+        except (KeyError, OSError, TypeError, ValueError):
+            return False
+        if task != TRANSCRIBE:
+            return False
+        self._retries.add(attempt)
+        (directory / "transcription.json").unlink(missing_ok=True)
+        log = directory / "worker.log"
+        try:
+            with log.open("ab") as stream:
+                stream.write(b"\n--- first transcription attempt failed; retrying ---\n")
+        except OSError:
+            pass
+        lease = self._leases.get(attempt, 30)
+        self.active.pop(attempt, None)
+        return self._spawn(attempt, directory, operation, lease)
 
     def read_output(self, attempt: str, file_id: str, offset: int) -> dict:
         with self.lock:
@@ -287,17 +320,29 @@ class ComputeWorker:
         write_json(operation, {"model_id": model_id, "files": {name: str(path) for name, path in paths.items()},
                                "parameters": parameters.model_dump(), "limits": limits, "packages": packages,
                                "copied_packages": sorted(copied_packages)})
+        self._operations[attempt] = operation
+        self._leases[attempt] = lease
+        self._spawn(attempt, directory, operation, lease)
+        return self.receipt(attempt)
+
+    def _spawn(self, attempt: str, directory: Path, operation: Path, lease: int) -> bool:
         env = {**os.environ, "VVOICE_SCHEDULER_REQUIRED": "false",
                "VVOICE_PROVIDER": self.provider, "VVOICE_NUM_THREADS": str(self.threads)}
         env.pop("V_SCHEDULER_BACKEND_CHANNEL_TOKEN", None)
+        log_path = directory / "worker.log"
+        log = log_path.open("ab")
         try:
             process = subprocess.Popen([sys.executable, "-m", "vvoice.worker_execution", str(operation)],
                                        env=env, start_new_session=True, stdout=subprocess.DEVNULL,
-                                       stderr=subprocess.DEVNULL)
+                                       stderr=log)
         except OSError:
-            return self.stop(attempt, failure("WORKER_PROCESS_START_FAILED"))
+            log.close()
+            self.stop(attempt, failure("WORKER_PROCESS_START_FAILED"))
+            return False
+        finally:
+            log.close()
         self.active[attempt] = (process, monotonic() + lease)
-        return self.receipt(attempt)
+        return True
 
 
 def execute_operation(operation: Path):
@@ -340,6 +385,7 @@ def execute_operation(operation: Path):
         })
         return
     worker_files.set({model_id: descriptor["files"]})
+    reference = operation.parent / "reference"
     if task == SYNTHESIZE:
         parameters = SpeechParameters.model_validate(descriptor["parameters"])
         samples, rate = synthesize(model_id, parameters.input, parameters.voice, 1.0)
@@ -347,13 +393,12 @@ def execute_operation(operation: Path):
         name = "speech.mp3"
     else:
         parameters = AudioParameters.model_validate(descriptor["parameters"])
-        reference = operation.parent / "reference"
         data = reference.read_bytes()
-        reference.unlink(missing_ok=True)
         decoded, rate = decode_calibrated_audio(data, "input." + parameters.format, descriptor["limits"])
         if task == TRANSCRIBE:
             result = transcribe(model_id, decoded, rate, language=parameters.language)
             write_json(operation.parent / "transcription.json", result)
+            reference.unlink(missing_ok=True)
             return
         if task != EMBED:
             raise ValueError("unsupported compute task")
@@ -362,6 +407,7 @@ def execute_operation(operation: Path):
     if not 0 < len(content) <= MAX_OUTPUT_BYTES:
         raise ValueError("invalid compute result size")
     (operation.parent / name).write_bytes(content)
+    reference.unlink(missing_ok=True)
     result = {"output": {"file_id": name, "size_bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()}}
     write_json(operation.parent / "transcription.json", result)
 

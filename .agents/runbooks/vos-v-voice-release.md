@@ -81,7 +81,7 @@ bash docker/build_image.sh --sheet l4t --dry-run
 `~/dev/build/v-voice/arm-cuda-runtime`，可用 `VVOICE_ARM_CUDA_RUNTIME_DIR`
 覆盖；目录内轮子必须与 `docker/arm-cuda-runtime.sha256` 一致。
 
-正式发布必须验证表中全部七个 Profile。受影响的镜像用 `--sheet` 重建，通过冒烟后推送并登记飞书。构建输入未受影响的 Profile 可以复用已有镜像，先确认该镜像可拉取且通过本次冒烟，再在 `ictrek.app/image-reuse/<版本>.json` 记录。文件以镜像变量为键，每项包含 `image`（飞书表中该 Profile 的完整镜像引用）和 `reason`（构建输入未受影响的依据）。例如 `{"VVOICE_ARM_IMAGE":{"image":"swr.cn-southwest-2.myhuaweicloud.com/ictrek/v-voice:arm_0.0.42","reason":"ARM CPU 构建输入未变，冒烟验证通过"}}`。版本脚本先从飞书核对六组引用，打包时再校验最终安装包。
+正式发布必须验证表中全部七个 Profile。受影响的镜像用 `--sheet` 重建，通过镜像冒烟后推送并登记飞书。构建输入未受影响的 Profile 可以复用已有镜像，先确认该镜像可拉取且通过本次镜像冒烟，再在 `ictrek.app/image-reuse/<版本>.json` 记录。文件以镜像变量为键，每项包含 `image`（飞书表中该 Profile 的完整镜像引用）和 `reason`（构建输入未受影响的依据）。例如 `{"VVOICE_ARM_IMAGE":{"image":"swr.cn-southwest-2.myhuaweicloud.com/ictrek/v-voice:arm_0.0.42","reason":"ARM CPU 构建输入未变，冒烟验证通过"}}`。版本脚本先从飞书核对六组引用，打包时再校验最终安装包。
 
 Thor 构建使用独立的 Thor 运行库目录，默认 `~/dev/build/v-voice/thor-runtime`，可用 `VVOICE_THOR_RUNTIME_DIR` 覆盖；目录内轮子和 `docker/thor-runtime.sha256` 必须一致。DGX Spark 继续使用 `VVOICE_SPARK_RUNTIME_DIR` 指向的独立运行库，镜像内按部署 Profile 选择，不能用 Spark 轮子替代 Thor 验证。
 
@@ -100,23 +100,33 @@ python3 .agents/skills/vos-preflight-package/scripts/vos_image_smoke.py \
   --profile amd-cuda \
   --image "swr.cn-southwest-2.myhuaweicloud.com/ictrek/v-voice:amd_cu128_${RELEASE_VERSION}" \
   --expected-catalog-sha256 "$EXPECTED_CATALOG_SHA256"
+```
 
-python3 scripts/haru_dialogue_smoke.py \
-  --profile amd-cuda \
-  --image "swr.cn-southwest-2.myhuaweicloud.com/ictrek/v-voice:amd_cu128_${RELEASE_VERSION}"
+完成镜像冒烟后推送候选镜像。
 
+```bash
 docker push "swr.cn-southwest-2.myhuaweicloud.com/ictrek/v-voice:amd_cu128_${RELEASE_VERSION}"
 ```
 
-L4T 和 Thor 使用相同顺序，在各自构建机执行 `--build-only`、镜像冒烟、Haru 冒烟（映射见 `$vos-preflight-package/references/v-voice.md`）和 `docker push`。全部七个 Profile 的镜像引用核验通过后才能开始打包。
-
-`haru_dialogue_smoke.py` 自动从当前已安装的 V-Voice 容器找到只读模型目录；没有已安装实例时显式传 `--model-root`。它使用 `docker run --rm`、无网络、临时 `/data`，不修改现有容器，验证 worker `ready`、首个 6400 字节 PCM 帧、正常 `end`、worker 退出码 0、无孤儿进程和驻留状态清理。AMD CUDA、L4T、Thor 都必须通过，不能只看镜像里的 CUDA 链接结果。
+L4T 和 Thor 使用相同顺序，参数映射见 `$vos-preflight-package/references/v-voice.md`。全部七个 Profile 的镜像引用核验通过后开始打包。
 
 构建和推送都显式传入第 2 节确定的候选版本。预检发现问题时，修复后使用原候选版本重新构建、冒烟和推送。尚未写入飞书的候选标签不视为正式发布。
 
 本阶段按上表核对七个 Profile。共用代码有改动时，重建受影响的各 Profile。可复用的镜像须按上文登记和验证；打包器只解析并校验镜像引用。
 
 本阶段只推送候选镜像，不更新飞书。候选包通过 `package.sh --image` 显式引用这些标签；用户确认正式发布后，才在各自构建机运行 `--publish-only`，将同一标签推送到仓库并登记到飞书。
+
+### Haru 实机对话手动验证
+
+Haru 实机对话冒烟仅作为手动专项验证和排障工具。需要验证 Haru、CUDA 运行时或 worker 生命周期的改动，或复现对话故障时，选择受影响的 AMD CUDA、L4T 或 Thor 设备运行。例如 AMD CUDA 使用以下命令。
+
+```bash
+python3 scripts/haru_dialogue_smoke.py \
+  --profile amd-cuda \
+  --image "swr.cn-southwest-2.myhuaweicloud.com/ictrek/v-voice:amd_cu128_${RELEASE_VERSION}"
+```
+
+`haru_dialogue_smoke.py` 从已安装的 V-Voice 容器查找只读模型目录。没有已安装实例时传 `--model-root`。脚本使用 `docker run --rm`、无网络和临时 `/data`，验证 worker `ready`、首个 6400 字节 PCM 帧、正常 `end`、worker 退出码 0 和驻留状态清理，并检查孤儿进程。
 
 ## 4. 本地打包预检与测试
 
@@ -227,7 +237,7 @@ bash ictrek.app/scripts/update_version.sh "$RELEASE_VERSION"
 
 不要再次传入 `patch`、`minor` 或 `major` 让脚本重新计算版本；当前 VERSION 应仍为第 2 节记录的基线，脚本会把已验收的 `RELEASE_VERSION` 原样写入并发布。
 
-脚本更新并提交 `ictrek.app/VERSION`，创建 `vos-v-voice-vX.Y.Z`，原子推送当前分支和触发标签。GitHub Actions 随后执行检查、读取飞书镜像和已发布的 V-Scheduler 依赖、重新生成正式安装包，创建公开 `vX.Y.Z` Release，并发布到 VOS App Store。正式打包前保持测试通过的镜像引用和 `dependency-lock.json` 不变；CI 发现依赖或锁不一致时直接失败，镜像或依赖变化后重新测试。
+脚本更新并提交 `ictrek.app/VERSION`，创建 `vos-v-voice-vX.Y.Z`，原子推送当前分支和触发标签。GitHub Actions 随后执行检查、读取飞书镜像和已发布的 V-Scheduler 依赖、重新生成正式安装包，创建公开 `vX.Y.Z` Release，并发布到 VOS App Store。正式打包前保持测试通过的镜像引用和 `dependency-lock.json` 不变。CI 发现依赖或锁不一致时直接失败。镜像或依赖变化后，重新验证受影响的路径。
 
 不要提前修改 VERSION 或手工创建公开标签。CHANGELOG 必须提前提交，本项目没有 `--with-changelog` 参数。
 

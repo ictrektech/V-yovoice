@@ -209,6 +209,49 @@ def test_worker_copy_verification_and_cancellation(tmp_path, monkeypatch):
         }
 
 
+def test_transcription_retries_once_and_keeps_input(tmp_path, monkeypatch):
+    from vvoice import worker_execution
+
+    attempt = "attempt-retry"
+    directory = tmp_path / attempt
+    directory.mkdir()
+    operation = directory / "operation.json"
+    operation.write_text(json.dumps({"model_id": "sensevoice-int8"}))
+    (directory / "reference").write_bytes(b"audio")
+    calls = []
+
+    class Process:
+        pid = 12345
+
+        def __init__(self, code):
+            self.code = code
+
+        def poll(self):
+            return self.code
+
+        def wait(self, timeout=None):
+            return self.code
+
+    def popen(_args, **kwargs):
+        calls.append(kwargs)
+        (directory / "transcription.json").write_text(json.dumps({"text": "retried"}))
+        return Process(0)
+
+    monkeypatch.setattr(worker_execution.subprocess, "Popen", popen)
+    worker = worker_execution.ComputeWorker(tmp_path, None, "cuda", 4)
+    worker._operations[attempt] = operation
+    worker._leases[attempt] = 30
+    worker.active[attempt] = (Process(1), float("inf"))
+
+    assert worker.receipt(attempt)["stage"] == "retrying_transcription"
+    assert (directory / "reference").is_file()
+    assert len(calls) == 1
+
+    assert worker.receipt(attempt)["status"] == "succeeded"
+    assert not (directory / "reference").exists()
+    assert len(calls) == 1
+
+
 def test_remote_transcription_returns_only_the_selected_execution(monkeypatch):
     import httpx
     from fastapi import FastAPI
