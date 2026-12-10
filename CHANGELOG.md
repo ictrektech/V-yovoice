@@ -6,14 +6,6 @@
 
 ### English
 
-- Release native streaming recognition memory between VOS sessions on Jetson Orin.
-- Reduce memory use for long streaming transcriptions and add configurable session limits.
-- Reuse verified model checksums across VOS restarts to avoid rereading unchanged weights during model discovery.
-- Simplify VOS node deployment. Select a target, deploy the backend and register models on that node. Find images and resource settings in expandable sections. Section titles remain fully visible when collapsed, and unavailable nodes show the reason.
-- Apply the workbench theme before showing embedded speech and API pages in VOS.
-- Keep the execution node above the speaker forms and apply the workbench theme to the 1:1 verification card.
-- Fix SenseVoice CUDA transcription on Jetson Thor by supplying a Thor-compatible ONNX Runtime while keeping the separate DGX Spark runtime.
-- Fix the generic ARM64 CUDA image by using a CUDA 13 Sherpa/ONNX Runtime build, restoring SenseVoice CUDA transcription on CUDA 13 ARM64 devices.
 - Desktop YuE2 style packs: download *YuE2 Instrumental* (songs with no vocals), *YuE2 Real Audio* (a sound closer to a real recording) or *Ethio-Music-YuE2* (Ethiopian styles) under Settings › Models › LoRA, then click Use in Music › Advanced › LoRA to load them with the recommended strength. The packs are community-made and licensed CC BY-NC 4.0, so music made with them is for non-commercial use only.
 - Importing a YuE2 LoRA detects whether it is for the composition or timbre stage and lists it there. Files it cannot map are rejected with the reason instead of failing at generation. Imported LoRAs can be deleted.
 - Downloading style packs, importing and deleting LoRAs moved to a new LoRA tab under Settings › Models. The music inspector keeps only picking the LoRA, its strength and the downloaded packs; *Manage* opens the tab.
@@ -28,14 +20,6 @@
 
 ### 简体中文
 
-- Jetson Orin 上的 VOS 流式转写结束后释放原生推理内存。
-- 降低长音频流式转写的内存占用，并增加可配置的单次会话上限。
-- VOS 重启后复用模型校验结果，避免模型发现反复读取未变更的权重。
-- 简化 VOS 节点部署。选择目标节点并部署后端，再在对应节点下登记模型。镜像和资源设置默认折叠，折叠标题完整显示，并保留节点不可选的原因说明。
-- VOS 内嵌的语音和 API 页面套用工作台主题后再显示，避免加载时闪出旧样式。
-- 执行节点移到声纹表单上方，修复注册和识别表单错位，并让 1:1 验证卡跟随工作台主题。
-- 修复 Jetson Thor 上的 SenseVoice CUDA 转写，提供兼容 Thor 的 ONNX Runtime，并保留独立的 DGX Spark 运行库。
-- 修复通用 ARM64 CUDA 镜像，改用 CUDA 13 的 Sherpa/ONNX Runtime 运行库，恢复 CUDA 13 ARM64 设备上的 SenseVoice CUDA 转写。
 - 桌面端 YuE2 风格包：在“设置 › 模型 › LoRA”下载 *YuE2 Instrumental*（无人声的纯音乐）、*YuE2 Real Audio*（更像真实录音）或 *Ethio-Music-YuE2*（埃塞俄比亚风格），再在“音乐 › 高级设置 › LoRA”点“使用”按推荐强度挂上。风格包由社区制作，许可为 CC BY-NC 4.0，做出的音乐只能非商业使用。
 - 导入 YuE2 LoRA 时会识别它属于作曲还是音色阶段，放进对应列表；无法对应的文件会直接说明原因拒绝，不再到生成时才失败。导入的 LoRA 可以删除。
 - 下载风格包、导入和删除 LoRA 移到“设置 › 模型”新增的 LoRA 标签页。音乐检查器里只留选用：选 LoRA、调强度、使用已下载的风格包，点“管理”打开这个标签页。
@@ -47,6 +31,22 @@
 - 桌面端 YuE2 版本菜单里新增“换个音色重新渲染”：用新的种子把同一首歌再渲染一遍，旋律、编曲和唱法完全不变，只换声音。适合作曲满意、但声音发糊或有杂音的版本。从这个版本起生成的歌曲可以使用。
 - yovoice skill 补充了来自官方文档和社区对照测试的 YuE2 经验：哪些风格词真正起作用、为什么风格里写 `instrumental` 挡不住人声、字数与音符对齐、什么时候该用 LoRA。
 - 桌面端侧栏“我的声音”下面新增“社区音乐”，列出分享到 yovoice 社区的歌。点封套在 3D 唱机上播放：拖唱臂跳到别处，按住唱片可以搓碟，拖空白处转视角。唱机下面的读数显示唱针下正经过的纹路，以及转速、半径、电平和时间。对齐过的歌词逐字跟着走，点一句从那里放。可以按新到或热门排序，按标签和歌名筛选，喜欢一首歌；在“设置 › 社区”登录后可以只看自己的分享。
+
+## [0.0.52] - 2026-12-09
+
+### English
+
+- Reuse model verification results after VOS restarts to avoid rereading unchanged weights.
+- Reduce memory use in HTTP and WebSocket transcription, with configurable per-session input limits. On Jetson Orin, streaming recognition releases native runtime memory when the session ends.
+- Simplify model deployment to remote nodes. Apply the workbench theme before showing embedded speech and API pages, and place the execution-node selector above the speaker forms.
+- Restore SenseVoice CUDA transcription on Jetson Thor and generic ARM64 CUDA 13 devices. Keep the separate DGX Spark runtime.
+
+### 简体中文
+
+- VOS 重启后复用模型校验结果，避免重复读取未变更的权重。
+- 降低 HTTP 和 WebSocket 流式转写的内存占用，并支持配置单次会话的输入上限。Jetson Orin 在流式识别结束后释放原生推理内存。
+- 简化远端节点模型部署。内嵌语音页面和 API 页面在显示前应用工作台主题，声纹表单上方统一显示执行节点。
+- 恢复 Jetson Thor 和通用 ARM64 CUDA 13 设备上的 SenseVoice CUDA 转写，保留独立的 DGX Spark 运行库。
 
 ## [0.0.51] - 2026-12-04
 
