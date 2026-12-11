@@ -98,7 +98,7 @@
   .app-dialog-header > div > div > div { margin-block: 0; }
   .dialog-error { padding: var(--spacing-3); border-radius: var(--radius-element); background: var(--color-error-muted); color: var(--color-text-primary); font-size: var(--app-ui-font); }
   .astryx-selector { border-radius: var(--radius-element); }
-  [popover]:has(> .astryx-selector-popup) { width: anchor-size(width); min-width: calc(var(--spacing-10) * 5.75); }
+  [popover]:has(> .astryx-selector-popup) { width: max-content; min-width: max(anchor-size(width), calc(var(--spacing-10) * 5.75)); max-width: min(calc(100vw - var(--spacing-8)), calc(var(--spacing-10) * 14)); }
   .astryx-selector-popup { box-sizing: border-box; width: 100%; min-width: 0; }
   .astryx-selector[data-variant="input"] { border-color: var(--app-line); }
   .dialog-actions > .astryx-button { min-width: calc(var(--spacing-8) * 3); }

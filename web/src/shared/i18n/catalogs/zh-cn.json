@@ -4458,7 +4458,19 @@
     "defaultMessage": "正在等待 V-Scheduler 自动接入。模型管理可用，推理尚未就绪。"
   },
   "@vvoice.nav.models": {
-    "defaultMessage": "模型管理"
+    "defaultMessage": "模型与节点"
+  },
+  "@vvoice.nav.serviceTools": {
+    "defaultMessage": "服务工具"
+  },
+  "@vvoice.transcribe.model": {
+    "defaultMessage": "识别模型"
+  },
+  "@vvoice.transcribe.forceAdmission": {
+    "defaultMessage": "本次直接放行"
+  },
+  "@vvoice.transcribe.remoteRunning": {
+    "defaultMessage": "正在转写…"
   },
   "@vvoice.nav.asr": {
     "defaultMessage": "语音识别 ASR"
@@ -7594,5 +7606,20 @@
   },
   "@yovoice.communityMusic.readoutCat": {
     "defaultMessage": "编号"
+  },
+  "@yovoice.create.readyModels": {
+    "defaultMessage": "已就绪"
+  },
+  "@yovoice.create.notInstalledModels": {
+    "defaultMessage": "未下载"
+  },
+  "@vvoice.models.nodeReady": {
+    "defaultMessage": "当前节点可用"
+  },
+  "@vvoice.models.nodeNotRegistered": {
+    "defaultMessage": "当前节点未登记"
+  },
+  "@vvoice.models.nodeNotRegisteredHint": {
+    "defaultMessage": "当前所选远端节点尚未登记此模型，请前往「模型与节点」登记或切回主节点。"
   }
 }

@@ -13,7 +13,7 @@ export function PrepareModels({ page, state, catalog, draft, run, close }: {
   run: (task: () => Promise<unknown>) => void; close: () => void;
 }) {
   const t = useTranslator();
-  const speech = page === 'hotwords' || page === 'asr' ? 'asr' : page === 'tts' ? 'tts' : page === 'speaker' ? 'speaker' : undefined;
+  const speech = page === 'hotwords' || page === 'asr' || page === 'transcribe' ? 'asr' : page === 'tts' ? 'tts' : page === 'speaker' ? 'speaker' : undefined;
   const kind = page === 'create' || page === 'history' ? projectKind(draft) : page;
   const all = page === 'settings' || page === 'api-docs';
   const models = catalog.filter(model => all || (kind === 'music' ? isMusicModel(model.id) || isAligner(model.id) || isTranscriber(model.id) || isSoundFont(model.id) : kind === 'sfx' ? model.family === 'stable_audio' && (model.variant === 'sfx' || model.variant === 'medium') : kind === 'score' ? model.family === 'soundfont' : isVoiceModel(model.id)));

@@ -172,6 +172,10 @@ if [[ "$mode" == full || "$mode" == build ]]; then
   REGISTRY="$registry" VVOICE_LEGACY_STAGE=1 VVOICE_IMAGE_VERSION="$version" bash docker/build_legacy_image.sh --sheet "$sheet" --build-only
   docker tag "$image" "$base"
   compiler="${VVOICE_AUDIOCPP_BUILD_BASE_IMAGE:-$platform_base}"
+  # Buildx 在 containerd 镜像库覆盖已有同名 tag 时不一定移动 tag；先写入临时 tag，再显式回绑并校验。
+  build_image="${registry}/v-voice:${tag}-build"
+  cleanup_full_build_image() { docker image rm "$build_image" >/dev/null 2>&1 || true; }
+  trap cleanup_full_build_image EXIT
   docker buildx build --builder default --load --provenance=false --sbom=false \
     --build-context "studio_artifacts=${artifacts}" --build-context "audiocpp_source=${build_root}/sources" \
     --build-context "speechcpp_source=${build_root}/sources" \
@@ -180,7 +184,17 @@ if [[ "$mode" == full || "$mode" == build ]]; then
     --build-arg "AUDIOCPP_CUDA_ARCHITECTURES=${audio_architectures}" \
     --build-arg "SPEECCPP_CUDA=${speech_cuda}" \
     --build-arg "SPEECCPP_CUDA_ARCHITECTURES=${speech_architectures}" \
-    -f docker/Dockerfile.studio -t "$image" .
+    -f docker/Dockerfile.studio -t "$build_image" .
+  docker image inspect "$build_image" >/dev/null
+  docker tag "$build_image" "$image"
+  built_id="$(docker image inspect --format '{{.Id}}' "$build_image")"
+  target_id="$(docker image inspect --format '{{.Id}}' "$image")"
+  if [[ -z "$built_id" || "$built_id" != "$target_id" ]]; then
+    echo "Full build did not update image tag: $image" >&2
+    exit 1
+  fi
+  docker image rm "$build_image" >/dev/null 2>&1 || true
+  trap - EXIT
 fi
 if [[ "$mode" == full || "$mode" == publish ]]; then
   docker image inspect "$image" >/dev/null

@@ -29,7 +29,8 @@ for (const locale of ['zh-CN', 'en-US']) {
     });
     await page.route('**/service/?**', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><main><h1>API contract fixture</h1><img src="theme-delay.svg" alt=""></main>' }));
     await page.goto('/');
-    await page.getByTestId('nav-api-docs').click();
+    await page.getByTestId('nav-service-tools').click();
+    await page.getByRole('tab', { name: locale === 'zh-CN' ? 'API 文档' : 'API documentation' }).click();
     const frame = page.getByTestId('api-documentation').locator('iframe');
     const content = page.frameLocator('[data-testid="api-documentation"] iframe');
     try {

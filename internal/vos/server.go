@@ -109,6 +109,7 @@ var allowed = map[string]bool{
 	"character.save": true, "character.preview": true, "character.delete": true, "character.discardPreview": true,
 	"voice.fromGeneration": true, "voice.suggest": true, "voice.update": true, "voice.record": true, "timeline.import": true,
 	"captions.format": true, "media.rename": true, "media.delete": true, "generation.lyricTimes": true, "generation.lyricWords": true, "melody.inspect": true, "melody.transform": true, "melody.dismiss": true, "operation.cancel": true, "diag.client": true,
+	"transcript.read": true, "transcript.save": true, "transcript.rename": true, "transcript.delete": true,
 }
 
 func (s *Server) ServeHTTP(out http.ResponseWriter, r *http.Request) {
@@ -278,6 +279,8 @@ func (s *Server) ServeHTTP(out http.ResponseWriter, r *http.Request) {
 					err = w.Store.Update(func(state *schema.State) { state.Preferences.UiLocale = p.UiLocale }, true)
 				}
 			}
+		case "transcript.create":
+			result, err = createTranscript(w, call.Data)
 		case "runtime.unload":
 			w.UnloadRuntime()
 			result = true

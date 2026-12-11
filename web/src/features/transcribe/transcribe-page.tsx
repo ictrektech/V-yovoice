@@ -6,16 +6,18 @@ import { useLocale, useTranslator } from '@astryxdesign/core/i18n';
 import { Captions, Download, Mic, Square, Upload, X } from 'lucide-react';
 import { useHotkey, useHotkeyAria, useHotkeyText, withHotkey } from '../../shared/hotkeys/hotkeys';
 import { call, transcribeSpeechFile, type TranscribeSelection } from '../../shared/lib/client';
+import { runtimeCapabilities, transcribeOnVos } from '../../shared/lib/runtime';
 import { formatActivity, formatCallError, formatDateTime } from '../../shared/i18n/format';
 import { overflowTitle } from '../../shared/ui/overflow-title';
 import { useElapsed } from '../../shared/lib/use-elapsed';
-import { formatTime, isRecognizer, transcribeSettings, type State } from '../../shared/workbench';
+import { formatTime, isRecognizer, transcribeSettings, type State, type Transcript } from '../../shared/workbench';
 import { LibraryEmpty, LibraryPage, Ticket, TicketStamp } from '../library/library-layout';
 import { WaveRing } from '../library/wave-ring';
 import { micError, RecordingMeter, useRecorder } from '../media/recorder';
 import { TranscriptEditor } from './transcript-editor';
 import { TranscriptMenu } from './transcript-menu';
 import { AudioTrackDialog } from './audio-track-dialog';
+import { useVosTranscribeNode } from './vos-transcribe-node';
 
 // 录音码率压低到 32 kbps，三小时的录音也只有约 40 MB；录音时长上限跟随设置里的转写时长上限。
 const recordBitrate = 32000;
@@ -47,16 +49,25 @@ export function TranscribePage({ state, openSettings, active = false }: { state:
   const [since, setSince] = useState<string | null | undefined>();
   const [known, setKnown] = useState<string[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [recentTranscript, setRecentTranscript] = useState<Transcript | null>(null);
+  const [vosWorking, setVosWorking] = useState(false);
+  const [vosStartedAt, setVosStartedAt] = useState<string | undefined>();
   const activity = state.activity;
-  const working = activity?.status === 'running' && activity.task === 'transcribe';
+  const working = vosWorking || (activity?.status === 'running' && activity.task === 'transcribe');
   const failed = since !== undefined && activity?.task === 'transcribe' && activity.startedAt !== since && activity.status === 'failed' ? formatCallError(t, activity) : '';
-  const busy = activity?.status === 'running';
+  const busy = vosWorking || activity?.status === 'running';
+  const vosNode = useVosTranscribeNode(active, busy || uploading);
   const transcripts = state.transcripts ?? [];
-  const fresh = known ? transcripts.find(item => !known.includes(item.id)) : undefined;
-  const opened = transcripts.find(item => item.id === (fresh?.id ?? openId));
-  const needsModel = !state.models.some(m => isRecognizer(m.id));
+  const visibleTranscripts = recentTranscript && !transcripts.some(item => item.id === recentTranscript.id)
+    ? [recentTranscript, ...transcripts]
+    : transcripts;
+  const fresh = known ? visibleTranscripts.find(item => !known.includes(item.id)) : undefined;
+  const opened = visibleTranscripts.find(item => item.id === (fresh?.id ?? openId));
+  const needsModel = runtimeCapabilities.isVos
+    ? (vosNode.loaded && !vosNode.hasTarget)
+    : !state.models.some(m => isRecognizer(m.id));
   const fallbackName = t('@yovoice.transcribe.defaultName');
-  const elapsed = useElapsed(working, activity?.startedAt);
+  const elapsed = useElapsed(working, vosWorking ? vosStartedAt : activity?.startedAt);
 
   function watchTranscription(name: string) {
     setError('');
@@ -74,6 +85,36 @@ export function TranscribePage({ state, openSettings, active = false }: { state:
     upload.current = controller;
     setUploading(true);
     watchTranscription(file.name);
+    if (runtimeCapabilities.isVos) {
+      setVosWorking(true);
+      setVosStartedAt(new Date().toISOString());
+      try {
+        const result = await transcribeOnVos(
+          file,
+          {
+            model: vosNode.selectedModel,
+            placement: vosNode.selectedPlacement,
+            forceAdmission: vosNode.forceAdmission,
+          },
+          controller.signal,
+        );
+        if (!controller.signal.aborted) {
+          vosNode.setActualNode(result.actualNode ?? '');
+          setRecentTranscript(result.transcript);
+          setKnown(null);
+          setOpenId(result.transcript.id);
+        }
+      } catch (e) {
+        resetWatch();
+        if (!controller.signal.aborted) setError(formatCallError(t, e));
+      } finally {
+        upload.current = null;
+        setUploading(false);
+        setVosWorking(false);
+        setVosStartedAt(undefined);
+      }
+      return;
+    }
     try {
       const choice = await transcribeSpeechFile(file, settings.maxFileMB, controller.signal);
       if (choice) {
@@ -163,25 +204,25 @@ export function TranscribePage({ state, openSettings, active = false }: { state:
     </HStack>} />
   : working ? <Ticket key="task" className="transcribe-task is-working" coverClassName="is-working"
     cover={<WaveRing seed={pendingName || 'transcribe'} duration={60}><HStack className="empty-ring-mark" gap={0} hAlign="center" vAlign="center"><Captions /></HStack></WaveRing>}
-    eyebrow={<span role="status">{formatActivity(t, activity)}</span>}
+    eyebrow={<span role="status">{vosWorking ? t('@vvoice.transcribe.remoteRunning') : formatActivity(t, activity)}</span>}
     title={<VStack gap={2}><h3>{pendingName || fallbackName}</h3>
-      <ProgressBar label={formatActivity(t, activity)} isLabelHidden value={activity.received} max={activity.total || 1} isIndeterminate={!activity.total} /></VStack>}
+      <ProgressBar label={vosWorking ? t('@vvoice.transcribe.remoteRunning') : formatActivity(t, activity)} isLabelHidden value={vosWorking ? 0 : (activity?.received ?? 0)} max={vosWorking ? 1 : (activity?.total || 1)} isIndeterminate={vosWorking || !activity?.total} /></VStack>}
     stub={<TicketStamp value={formatTime(elapsed)} unit={t('@yovoice.create.elapsed')} />}
-    stubActions={<Button size="sm" variant="ghost" isIconOnly icon={<X />} label={t('@yovoice.create.cancelGenerate')} onClick={() => void call('operation.cancel').catch(() => undefined)} />} />
+    stubActions={<Button size="sm" variant="ghost" isIconOnly icon={<X />} label={t('@yovoice.create.cancelGenerate')} onClick={() => { if (vosWorking) upload.current?.abort(); else void call('operation.cancel').catch(() => undefined); }} />} />
   : null;
   const message = error || failed;
   // 出错提示放在已有的行里：有记录时在标题栏按钮左侧，空列表时在按钮下方预留的一行，不把列表往下推。
   const notice = <small role="alert" className="transcribe-note" title={message || undefined}>{message}</small>;
 
   const needle = query.trim().toLocaleLowerCase();
-  const shown = needle ? transcripts.filter(item => `${item.name ?? ''}\n${item.excerpt ?? ''}`.toLocaleLowerCase().includes(needle)) : transcripts;
+  const shown = needle ? visibleTranscripts.filter(item => `${item.name ?? ''}\n${item.excerpt ?? ''}`.toLocaleLowerCase().includes(needle)) : visibleTranscripts;
   return <VStack className="transcribe-page" gap={0} data-testid="transcribe-page">
     {fileInput}
     {selection ? <AudioTrackDialog key={selection.id} name={selection.name} tracks={selection.tracks} onCancel={cancelSelection} onSelect={track => void selectTrack(track)} /> : null}
-    <LibraryPage title={t('@yovoice.transcribe.title')} actions={transcripts.length ? <HStack className="transcribe-actions" gap={3} vAlign="center">{message ? notice : null}{sources('sm')}</HStack> : undefined}
+    <LibraryPage title={t('@yovoice.transcribe.title')} controls={vosNode.controls} actions={visibleTranscripts.length ? <HStack className="transcribe-actions" gap={3} vAlign="center">{message ? notice : null}{sources('sm')}</HStack> : undefined}
       query={query} onQueryChange={setQuery} searchLabel={t('@yovoice.transcribe.search')} noResults={t('@yovoice.library.noSearchResults')}
       searchRef={search} searchKeys={searchKeys} searchAria={searchAria}
-      hasItems={transcripts.length > 0 || !!task} hasSearch={transcripts.length > 0} hasResults={shown.length > 0 || !!task} layout="tickets"
+      hasItems={visibleTranscripts.length > 0 || !!task} hasSearch={visibleTranscripts.length > 0} hasResults={shown.length > 0 || !!task} layout="tickets"
       empty={<LibraryEmpty
         art={<WaveRing seed="empty-transcript" duration={30}><HStack className="empty-ring-mark" gap={0} hAlign="center" vAlign="center"><Captions /></HStack></WaveRing>}
         title={t('@yovoice.transcribe.emptyTitle')} description={t(needsModel ? '@yovoice.transcribe.needsModel' : '@yovoice.transcribe.emptyBody')}

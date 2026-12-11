@@ -33,6 +33,12 @@ export function useWorkbenchNavigation({ draft, catalog, preferences, overlay, s
       const listPages = ['text', 'story', 'music', 'score', 'sfx', 'characters', 'community-music', 'transcribe', 'dialogue', 'settings'];
       return saved && listPages.includes(saved) ? saved : 'text';
     }
+    if (isVos) {
+      const saved = readLocal('yovoice-active-page');
+      if (saved === 'asr') return 'transcribe';
+      const vosPages = ['create', 'text', 'transcribe', 'story', 'music', 'score', 'sfx', 'characters', 'models', 'models-creative', 'service-tools', 'tts', 'speaker', 'hotwords', 'dialogue', 'api-docs', 'settings'];
+      return saved && vosPages.includes(saved) ? saved : 'create';
+    }
     return 'create';
   });
   useEffect(() => {
@@ -42,7 +48,8 @@ export function useWorkbenchNavigation({ draft, catalog, preferences, overlay, s
   // 已在目标页时不发起过渡，避免无变化的过渡拦住一次点击。
   const current = useRef(page);
   current.current = page;
-  const setPage = useCallback((next: string) => {
+  const setPage = useCallback((rawNext: string) => {
+    const next = isVos && rawNext === 'asr' ? 'transcribe' : rawNext;
     if (next === current.current) { setPageNow(next); return; }
     withViewTransition(() => setPageNow(next), hasTransitionSource() ? 'open-project' : 'page');
   }, []);

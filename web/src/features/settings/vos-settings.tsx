@@ -13,7 +13,7 @@ import { setVosLocalePreference, vosLocalePreference, type VosLocalePreference }
 import { vosFetch } from '../../shared/lib/vos';
 
 // VOS 的模型及内核由共享服务管理，不显示桌面路径、HF 来源或内核下载安装。
-export function VosSettings({ openModels, state, catalog, draft, run }: { openModels: () => void; state: State; catalog: ModelPackage[]; draft: Draft; run: (task: () => Promise<unknown>) => void }) {
+export function VosSettings({ openModels, openAbout, state, catalog, draft, run }: { openModels: () => void; openAbout?: () => void; state: State; catalog: ModelPackage[]; draft: Draft; run: (task: () => Promise<unknown>) => void }) {
   const t = useTranslator();
   const shared = useSharedModelInventory(true);
   const [localePreference, setLocalePreference] = useState(vosLocalePreference);
@@ -39,7 +39,10 @@ export function VosSettings({ openModels, state, catalog, draft, run }: { openMo
     setDialogueMessage(t('@vvoice.dialogue.saved'));
   }
   return <VStack className="settings-page" gap={6} style={{ overflowY: 'auto', overscrollBehavior: 'contain' }} data-testid="vos-settings">
-    <header><h1>{t('@yovoice.settings.title')}</h1></header>
+    <HStack as="header" hAlign="between" vAlign="center" gap={3}>
+      <h1>{t('@yovoice.settings.title')}</h1>
+      {openAbout ? <Button size="sm" variant="ghost" label={t('@yovoice.app.about')} aria-haspopup="dialog" onClick={openAbout} /> : null}
+    </HStack>
     <SettingsGroup title={t('@yovoice.settings.preferences')}>
       <SettingsRow label={t('@yovoice.settings.uiLocale')}>
         <Selector label={t('@yovoice.settings.uiLocale')} value={localePreference} options={[{ value: 'auto', label: t('@vvoice.locale.auto') }, ...uiLocales.map(locale => ({ value: locale.id, label: locale.name }))]}

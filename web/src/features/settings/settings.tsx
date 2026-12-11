@@ -38,7 +38,7 @@ import { HotkeySettings } from './hotkey-settings';
 const AssetsPage = lazy(() => import('../library/assets-page').then(module => ({ default: module.AssetsPage })));
 
 type SettingsProps = {
-  openModels: () => void; focus?: { tab: string; modelId: string; request: number }; state: State; catalog: ModelPackage[]; engine: EngineInfo; draft: Draft; run: (task: () => Promise<unknown>) => void;
+  openModels: () => void; openAbout?: () => void; focus?: { tab: string; modelId: string; request: number }; state: State; catalog: ModelPackage[]; engine: EngineInfo; draft: Draft; run: (task: () => Promise<unknown>) => void;
   active: boolean; onError: (error: string) => void; openProject: (id: string) => void;
 };
 export function Settings(props: SettingsProps) {

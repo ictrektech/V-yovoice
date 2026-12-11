@@ -7594,5 +7594,32 @@
   },
   "@yovoice.communityMusic.readoutCat": {
     "defaultMessage": "réf."
+  },
+  "@vvoice.nav.serviceTools": {
+    "defaultMessage": "Service tools"
+  },
+  "@vvoice.transcribe.model": {
+    "defaultMessage": "ASR model"
+  },
+  "@vvoice.transcribe.forceAdmission": {
+    "defaultMessage": "Bypass admission check"
+  },
+  "@vvoice.transcribe.remoteRunning": {
+    "defaultMessage": "Transcribing audio…"
+  },
+  "@yovoice.create.readyModels": {
+    "defaultMessage": "Ready to use"
+  },
+  "@yovoice.create.notInstalledModels": {
+    "defaultMessage": "Not downloaded"
+  },
+  "@vvoice.models.nodeReady": {
+    "defaultMessage": "Ready on node"
+  },
+  "@vvoice.models.nodeNotRegistered": {
+    "defaultMessage": "Not registered on node"
+  },
+  "@vvoice.models.nodeNotRegisteredHint": {
+    "defaultMessage": "This model is not registered on the selected remote node. Register it under Models & Nodes or switch to the primary node."
   }
 }

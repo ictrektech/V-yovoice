@@ -187,7 +187,8 @@ test('VOS 合成与声纹表单可选择实际执行节点', async ({ page }) =>
   });
 
   await page.goto('/');
-  await page.getByTestId('nav-tts').click();
+  await page.getByTestId('nav-service-tools').click();
+  await page.getByRole('tab', { name: '语音合成 TTS' }).click();
   const synth = page.frameLocator('iframe[title^="语音合成"]');
   const synthNodes = synth.getByRole('combobox', { name: '执行节点' });
   await expect(synthNodes).toHaveValue('local');
@@ -195,7 +196,7 @@ test('VOS 合成与声纹表单可选择实际执行节点', async ({ page }) =>
   await synth.getByRole('button', { name: '生成语音' }).click();
   await expect(synth.getByText('实际执行节点 Spark B · spark-b')).toBeVisible();
 
-  await page.getByTestId('nav-speaker').click();
+  await page.getByRole('tab', { name: '声纹识别' }).click();
   const voices = page.frameLocator('iframe[title^="声纹识别"]');
   const voiceNodes = voices.getByRole('combobox', { name: '执行节点' });
   await expect(voiceNodes).toHaveValue('local');

@@ -5,7 +5,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { HStack, VStack, Layout } from '@astryxdesign/core/Layout';
 import { useLocale, useTranslator } from '@astryxdesign/core/i18n';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
-import { PanelLeft, PanelRight, AudioLines, Check, Disc3, Download, Info, FolderOpen, History, LoaderCircle, MoreHorizontal, Share2 } from 'lucide-react';
+import { PanelLeft, PanelRight, AudioLines, Check, Disc3, Download, FolderOpen, History, LoaderCircle, MoreHorizontal, Share2 } from 'lucide-react';
 import { NewProject, Projects, useNewProject } from '../features/library/projects';
 import { MediaLibrary } from '../features/library/media-library';
 import { CharacterEditor, CharacterLibrary } from '../features/library/characters';
@@ -19,16 +19,14 @@ import { sfxModelId } from '../features/sfx/sfx-draft';
 import { Timeline } from '../features/media/timeline';
 import { Player } from '../features/media/player';
 import { call, exportOutput, isDesktop } from '../shared/lib/client';
-import { isVos } from '../shared/lib/vos';
+import { fetchDialogueSupported, runtimeCapabilities } from '../shared/lib/runtime';
 import { isUiLocale } from '../shared/i18n/locale';
 import { AboutDialog } from './about-dialog';
-import { SpeechService, type SpeechPage } from '../features/api/speech-service';
 import { SchedulerStatus } from '../features/api/scheduler-status';
 import { ModelManagement } from '../features/api/model-management';
 import { PrepareModels } from '../features/api/prepare-models';
-import { RemoteVoiceButton } from '../features/api/remote-voice';
+import { ServiceToolsPage, serviceToolTabs, type ServiceToolTab } from '../features/api/service-tools';
 import { WorkbenchExecutionNode } from '../features/api/workbench-node';
-const ApiDocumentation = lazy(() => import('../features/api/api-documentation').then(module => ({ default: module.ApiDocumentation })));
 import { noticeMessage } from '../shared/lib/call-error';
 import { formatActivity } from '../shared/i18n/format';
 import { isAligner, isYuE, projectKind, createDraft, requiresVoice, synthesisSettings, type Draft, type EngineInfo, type State, type ModelPackage, type Voice, type Generation, type Track, preferredModel, newId } from '../shared/workbench';
@@ -66,7 +64,6 @@ const ScoreDock = lazy(() => import('../features/score/score-arrangement').then(
 const TimelineEditor = lazy(() => import('../features/media/timeline-editor').then(module => ({ default: module.TimelineEditor })));
 // 语音转写页带字幕编辑，打开时再加载。
 const TranscribePage = lazy(() => import('../features/transcribe/transcribe-page').then(module => ({ default: module.TranscribePage })));
-const DialoguePage = lazy(() => import('../features/dialogue/dialogue-page').then(module => ({ default: module.DialoguePage })));
 // 分轨工作台（分轨与转 MIDI 的结果）按需加载。
 const StemStudio = lazy(() => import('../features/music/stem-studio').then(module => ({ default: module.StemStudio })));
 // 社区音乐带唱机渲染器，打开时再加载。
@@ -80,6 +77,16 @@ export function WorkbenchChrome({ state, catalog, catalogRevision, engine, ready
   const locale = useLocale();
   const uiLocale = isUiLocale(locale) ? locale : 'en';
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [dialogueAvailable, setDialogueAvailable] = useState(false);
+  const [serviceToolTab, setServiceToolTab] = useState<ServiceToolTab>('tts');
+  useEffect(() => {
+    if (!runtimeCapabilities.hasServiceTools) return;
+    const controller = new AbortController();
+    void fetchDialogueSupported(controller.signal).then(supported => {
+      if (!controller.signal.aborted) setDialogueAvailable(supported);
+    });
+    return () => controller.abort();
+  }, []);
   const { draft, setDraft, draftPersisted, setDraftPersisted, saving, saveFailed, change, persistDraft, setActive, setDeleteTarget } = session;
   // 分轨工作台：分离完成或转 MIDI 完成后自动打开，版本菜单的“打开分轨”与编曲页的“分轨试听”也进入这里。
   const [studio, setStudio] = useState<StudioTarget | null>(null);
@@ -265,7 +272,7 @@ export function WorkbenchChrome({ state, catalog, catalogRevision, engine, ready
       text: subtitles.cues.map(cue => cue.text).join('\n'), subtitles, matchCueTiming: true,
     });
   }} /> : null;
-  const editorFooter = (controls?: ReactNode) => <HStack className="editor-status" hAlign="between" vAlign="center" gap={2} wrap="wrap"><HStack gap={1} vAlign="center">{projectKind(draft) === 'story' ? <SubtitleImport onError={onError} onImport={async (title, subtitles) => { await newDraft({ ...createDraft(false, uiLocale), ...synthesisSettings(draft), kind: 'story', title, text: subtitles.cues.map(c => c.text).join('\n'), subtitles }); }} /> : null}{isVos && draft.subtitles?.cues.some(cue => cue.text.trim()) ? <Button size="sm" label={t('@vvoice.dub.title')} isDisabled={busy} onClick={() => setTranslateProject(draft.id)} /> : null}{controls}</HStack><HStack vAlign="center" gap={4}><small className="saved"><Check size={14} />{saveFailed ? <Button size="sm" label={t('@yovoice.app.saveFailed')} onClick={() => run(() => persistDraft(draft))} /> : saving ? t('@yovoice.app.saving') : t('@yovoice.app.saved')}</small>{projectKind(draft) === 'score' ? null : <small>{t('@yovoice.app.charCount', { count: Array.from(draft.text).length })}</small>}</HStack></HStack>;
+  const editorFooter = (controls?: ReactNode) => <HStack className="editor-status" hAlign="between" vAlign="center" gap={2} wrap="wrap"><HStack gap={1} vAlign="center">{projectKind(draft) === 'story' ? <SubtitleImport onError={onError} onImport={async (title, subtitles) => { await newDraft({ ...createDraft(false, uiLocale), ...synthesisSettings(draft), kind: 'story', title, text: subtitles.cues.map(c => c.text).join('\n'), subtitles }); }} /> : null}{runtimeCapabilities.isVos && draft.subtitles?.cues.some(cue => cue.text.trim()) ? <Button size="sm" label={t('@vvoice.dub.title')} isDisabled={busy} onClick={() => setTranslateProject(draft.id)} /> : null}{controls}</HStack><HStack vAlign="center" gap={4}><small className="saved"><Check size={14} />{saveFailed ? <Button size="sm" label={t('@yovoice.app.saveFailed')} onClick={() => run(() => persistDraft(draft))} /> : saving ? t('@yovoice.app.saving') : t('@yovoice.app.saved')}</small>{projectKind(draft) === 'score' ? null : <small>{t('@yovoice.app.charCount', { count: Array.from(draft.text).length })}</small>}</HStack></HStack>;
   const defaultModelId = preferredModel(state, 'text', 'index-2.5-q8');
   // 新建作品默认用已下载的模型，并沿用上一次同类作品的选择。
   const modelFor = (kind: 'text' | 'story' | 'music' | 'score' | 'sfx') => preferredModel(state, kind, kind === 'music' ? musicModelId : kind === 'score' ? soundFontId : kind === 'sfx' ? sfxModelId : defaultModelId);
@@ -321,7 +328,7 @@ export function WorkbenchChrome({ state, catalog, catalogRevision, engine, ready
   const alignable = !!currentVersion && music && !currentVersion.stemOf && !currentVersion.settings.instrumental && !!currentVersion.settings.lyrics?.trim()
     && !currentVersion.lyricWords?.length && !currentVersion.lyricTimes?.length;
   // VOS 由调度器校验所选节点的模型，本机的安装状态不能判断分节点是否可用。
-  const hasAligner = isVos || state.models.some(model => isAligner(model.id));
+  const hasAligner = runtimeCapabilities.isVos || state.models.some(model => isAligner(model.id));
   const alignSong = (item: Generation) => {
     if (!hasAligner) { openSettings(catalog.find(model => model.family === 'lyric_align')?.id, 'models'); return; }
     void call('generation.alignLyrics', { id: item.id }).catch(e => onError(noticeMessage(e)));
@@ -329,22 +336,22 @@ export function WorkbenchChrome({ state, catalog, catalogRevision, engine, ready
   const playerActions = projectKind(draft) === 'story' ? undefined : <HStack gap={2} vAlign="center">
     {currentVersion ? <AudioCheckBadge check={currentVersion.check} /> : null}
     {/* 歌曲版本的主操作：分享到社区放在播放栏最前面，用主色按钮。 */}
-    {currentVersion && music && !isVos && !currentVersion.stemOf ? <Button className="player-share" label={t('@yovoice.community.share')} size="sm" variant="primary" icon={<Share2 />} onClick={() => setShareTarget(currentVersion)} /> : null}
+    {currentVersion && music && runtimeCapabilities.hasCommunityMusic && !currentVersion.stemOf ? <Button className="player-share" label={t('@yovoice.community.share')} size="sm" variant="primary" icon={<Share2 />} onClick={() => setShareTarget(currentVersion)} /> : null}
     {aligningSong ? <Button className="player-tool" label={t('@yovoice.music.stopAlign')} tooltip={`${formatActivity(t, activity)} · ${t('@yovoice.music.stopAlign')}`} size="sm" icon={<LoaderCircle className="generation-spinner" />} onClick={() => { void call('operation.cancel').catch(() => undefined); }} />
       : alignable && currentVersion ? <Button className="player-tool" label={t('@yovoice.music.alignAction')} tooltip={t(hasAligner ? '@yovoice.music.alignHint' : '@yovoice.music.alignGetModel')} size="sm" icon={<AudioLines />} isDisabled={hasAligner && busy} onClick={() => alignSong(currentVersion)} /> : null}
-    {currentVersion ? <Button className="player-tool" label={t(isVos ? '@yovoice.app.exportVersion' : '@yovoice.player.reveal')} tooltip={t(isVos ? '@yovoice.app.exportVersion' : '@yovoice.player.reveal')} size="sm" icon={isVos ? <Download /> : <FolderOpen />} onClick={() => { if (isVos) exportVersion(currentVersion); else void call('media.reveal', { kind: 'outputs', id: currentVersion.id }).catch(e => onError(noticeMessage(e))); }} /> : null}
+    {currentVersion ? <Button className="player-tool" label={t(runtimeCapabilities.isVos ? '@yovoice.app.exportVersion' : '@yovoice.player.reveal')} tooltip={t(runtimeCapabilities.isVos ? '@yovoice.app.exportVersion' : '@yovoice.player.reveal')} size="sm" icon={runtimeCapabilities.isVos ? <Download /> : <FolderOpen />} onClick={() => { if (runtimeCapabilities.isVos) exportVersion(currentVersion); else void call('media.reveal', { kind: 'outputs', id: currentVersion.id }).catch(e => onError(noticeMessage(e))); }} /> : null}
     {currentVersion && music ? <Button className="player-tool" label={t('@yovoice.music.nowPlaying')} tooltip={withHotkey(t('@yovoice.music.nowPlaying'), songEditing ? nowPlayingKeys : '')} aria-keyshortcuts={songEditing ? nowPlayingAria : undefined} size="sm" variant="ghost" icon={<Disc3 />} onClick={() => setNowPlaying(currentVersion)} /> : null}
     {/* 历史入口始终保留：还没生成过时也能进入历史页查看其他作品的生成记录。 */}
     <Button className="player-tool" label={historyLabel} tooltip={withHotkey(historyLabel, versionHotkeys.on ? historyKeys : '')} aria-keyshortcuts={versionHotkeys.on ? historyAria : undefined} size="sm" variant="ghost" icon={<History />} onClick={() => openHistory(draft)} />
     {currentVersion ? <DropdownMenu presentation="popover" placement="above" alignment="end" hasChevron={false} menuWidth="max-content" button={{ size: 'sm', variant: 'ghost', isIconOnly: true, icon: <MoreHorizontal />, label: t('@yovoice.history.audioActions'), tooltip: t('@yovoice.history.audioActions') }} items={[
       { label: t('@yovoice.app.exportVersion'), endContent: versionHotkeys.on && exportKeys ? exportKeys : undefined, isDisabled: busy, onClick: () => exportVersion(currentVersion) },
-      ...(music && !isVos && !currentVersion.stemOf && !state.history.some(item => item.stemOf === currentVersion.id) ? [{ label: t('@yovoice.stems.separate'), endContent: songEditing && stemsKeys ? stemsKeys : undefined, isDisabled: busy, onClick: () => separateStems(currentVersion) }] : []),
-      ...(canResing(currentVersion) && !isVos ? [{ label: t('@yovoice.resing.action'), isDisabled: busy, onClick: () => resing(currentVersion) }] : []),
-      ...(canReplay(currentVersion) && !isVos ? [{ label: t('@yovoice.replay.action'), isDisabled: busy, onClick: () => replay(currentVersion) }] : []),
-      ...(music && !isVos && (currentVersion.stemOf || state.history.some(item => item.stemOf === currentVersion.id)) ? [{ label: t('@yovoice.stems.open'), endContent: songEditing && stemsKeys ? stemsKeys : undefined, onClick: () => openStems(currentVersion) }] : []),
-      ...(music && !isVos && !currentVersion.stemOf && state.history.some(item => item.stemOf === currentVersion.id) ? [{ label: t('@yovoice.stems.resplit'), isDisabled: busy, onClick: () => separateStems(currentVersion, true) }] : []),
-      ...(music && !isVos ? [{ label: t('@yovoice.stems.toMidi'), isDisabled: busy, onClick: () => transcribeMidi(currentVersion) }] : []),
-      ...(projectKind(draft) === 'text' ? [...(!isVos ? [{ label: t('@yovoice.caption.menu'), onClick: () => setCaptionTarget(currentVersion) }] : []), { label: t('@yovoice.voice.save'), onClick: () => setVoiceEditor(currentVersion) }, { label: t('@yovoice.character.saveAs'), onClick: () => characterFromGeneration(currentVersion) }] : []),
+      ...(music && runtimeCapabilities.hasStemActions && !currentVersion.stemOf && !state.history.some(item => item.stemOf === currentVersion.id) ? [{ label: t('@yovoice.stems.separate'), endContent: songEditing && stemsKeys ? stemsKeys : undefined, isDisabled: busy, onClick: () => separateStems(currentVersion) }] : []),
+      ...(canResing(currentVersion) && runtimeCapabilities.hasStemActions ? [{ label: t('@yovoice.resing.action'), isDisabled: busy, onClick: () => resing(currentVersion) }] : []),
+      ...(canReplay(currentVersion) && runtimeCapabilities.hasStemActions ? [{ label: t('@yovoice.replay.action'), isDisabled: busy, onClick: () => replay(currentVersion) }] : []),
+      ...(music && runtimeCapabilities.hasStemActions && (currentVersion.stemOf || state.history.some(item => item.stemOf === currentVersion.id)) ? [{ label: t('@yovoice.stems.open'), endContent: songEditing && stemsKeys ? stemsKeys : undefined, onClick: () => openStems(currentVersion) }] : []),
+      ...(music && runtimeCapabilities.hasStemActions && !currentVersion.stemOf && state.history.some(item => item.stemOf === currentVersion.id) ? [{ label: t('@yovoice.stems.resplit'), isDisabled: busy, onClick: () => separateStems(currentVersion, true) }] : []),
+      ...(music && runtimeCapabilities.hasStemActions ? [{ label: t('@yovoice.stems.toMidi'), isDisabled: busy, onClick: () => transcribeMidi(currentVersion) }] : []),
+      ...(projectKind(draft) === 'text' ? [...(runtimeCapabilities.hasCaptionExport ? [{ label: t('@yovoice.caption.menu'), onClick: () => setCaptionTarget(currentVersion) }] : []), { label: t('@yovoice.voice.save'), onClick: () => setVoiceEditor(currentVersion) }, { label: t('@yovoice.character.saveAs'), onClick: () => characterFromGeneration(currentVersion) }] : []),
     ]} /> : null}
   </HStack>;
   // 复用：音乐与音效版本把描述和参数填回当前作品；其余新建一个同参数的作品。
@@ -364,27 +371,26 @@ export function WorkbenchChrome({ state, catalog, catalogRevision, engine, ready
   // 生成与取消是两个不同的按钮（key 不同）：鼠标点了“生成”后焦点不会留在原地变成“取消生成”，再按空格不会误取消。
   const collapsedAction = busy ? <Button key="cancel" size="sm" icon={<LoaderCircle className="generation-spinner" />} label={t('@yovoice.create.cancelGenerate')} tooltip={withHotkey(t('@yovoice.create.cancelGenerate'), cancelKeys, undefined)} aria-keyshortcuts={cancelAria} onClick={() => run(() => call('operation.cancel'))} />
     : <Button key="generate" size="sm" variant="primary" label={generateLabel} tooltip={withHotkey(generateLabel, generateHint, undefined)} aria-keyshortcuts={draftHidden ? undefined : generateAria} isDisabled={!generateReady} onClick={generate} />;
+  const activeServiceTool: ServiceToolTab = serviceToolTabs.has(page) ? (page as ServiceToolTab) : serviceToolTab;
+  const serviceToolsActive = page === 'service-tools' || serviceToolTabs.has(page);
+  const preparePage = serviceToolsActive ? activeServiceTool : page;
   return <VStack className={`workbench ${isDesktop ? 'desktop' : 'preview'}`} style={{ '--app-nav': `${navigation.size}px`, '--app-inspector': `${inspectorPanel.size}px` } as CSSProperties} gap={0}>
-    {!isDesktop ? <HStack as="header" className="browser-titlebar" gap={2} vAlign="center"><Button label={navigation.isCollapsed ? t('@yovoice.app.expandSidebar') : t('@yovoice.app.collapseSidebar')} isIconOnly variant="ghost" size="sm" icon={<PanelLeft size={17} />} aria-expanded={!navigation.isCollapsed} onClick={toggleSidebar} />
-      {isVos ? <><img src="./v-voice.png" alt="" style={{ width: 'var(--spacing-6)', height: 'var(--spacing-6)' }} /><b>V-Voice</b><small>ASR · TTS · Studio</small><Button label={t('@yovoice.app.about')} variant="ghost" size="sm" icon={<Info size={16} />} aria-haspopup="dialog" onClick={() => setAboutOpen(true)} /></> : <><b>yovoice</b><small>{t('@yovoice.app.browserPreview')}</small></>}
+    {runtimeCapabilities.hasBrowserTitlebar ? <HStack as="header" className="browser-titlebar" gap={2} vAlign="center"><Button label={navigation.isCollapsed ? t('@yovoice.app.expandSidebar') : t('@yovoice.app.collapseSidebar')} isIconOnly variant="ghost" size="sm" icon={<PanelLeft size={17} />} aria-expanded={!navigation.isCollapsed} onClick={toggleSidebar} />
+      <b>yovoice</b><small>{t('@yovoice.app.browserPreview')}</small>
       {ready && !assistantHidden && launcherHidden && !assistantOpen ? <PageBoundary name="assistant-title"><Suspense fallback={null}><AssistantTitleButton open={assistantOpen} toggle={() => setAssistantOpen(open => !open)} /></Suspense></PageBoundary> : null}
       {inspectorAvailable ? <Button label={inspectorCollapsed ? t('@yovoice.app.expandInspector') : t('@yovoice.app.collapseInspector')} isIconOnly variant="ghost" size="sm" icon={<PanelRight size={17} />} aria-expanded={!inspectorCollapsed} onClick={toggleInspectorPanel} /> : null}</HStack> : null}
-    {isVos ? <SchedulerStatus /> : null}
-    {isVos ? <HStack paddingInline={4} paddingBlock={2} gap={2} hAlign="end" wrap="wrap" vAlign="end">
-      <WorkbenchExecutionNode busy={busy} selected={activity?.selectedNode} actual={activity?.actualNode}
-        visible={!['asr', 'tts', 'speaker', 'hotwords', 'dialogue', 'api-docs', 'models'].includes(page)} />
-      {page !== 'models' ? <RemoteVoiceButton /> : null}
-      {page !== 'models' && page !== 'models-creative' ?
-      <Button data-testid="prepare-models" size="sm" label={t('@vvoice.models.prepare')} aria-haspopup="dialog" onClick={() => setPrepareOpen(true)} />
-      : null}
-    </HStack> : null}
+    {runtimeCapabilities.isVos ? <SchedulerStatus /> : null}
     <AppShell variant="elevated" sideNav={navigation.isCollapsed ? undefined : sidebar} mobileNav={{ breakpoint: 'none' }} height="fill"><VStack className="app-sheet" gap={0}>
+      {runtimeCapabilities.isVos && navigation.isCollapsed ? <HStack paddingInline={3} paddingBlock={2} gap={2} vAlign="center">
+        <Button label={t('@yovoice.app.expandSidebar')} isIconOnly variant="ghost" size="sm" icon={<PanelLeft size={17} />} aria-expanded={false} onClick={toggleSidebar} />
+      </HStack> : null}
       {characterEditor ? <VStack style={{ display: page === 'characters' ? 'flex' : 'none', height: '100%', minHeight: 0 }} gap={0}><PageBoundary name="character-editor"><CharacterEditor active={page === 'characters'} initial={characterEditor} state={state} catalog={catalog} settings={openSettings} apply={characterOrigin.current ? async saved => { const origin = characterOrigin.current!; await applyToTarget(saved, origin.draftId, origin.speakerId); setCharacterEditor(null); } : undefined} close={() => { setCharacterEditor(null); setPage(characterReturnPage.current); }} /></PageBoundary></VStack> : null}
       <VStack className="page-panel" style={{ display: characterActive ? 'none' : 'flex' }} gap={0}><Layout height="fill" footer={visited.has('create') ? <VStack gap={0} style={{ display: page === 'create' ? 'flex' : 'none' }}><PageBoundary name="timeline" resetKey={draft.id}><Suspense fallback={null}>{scoring ? <ScoreDock key={draft.id} active={createVisible} draft={draft} change={change} playhead={track ? playback : undefined} seek={time => setSeekRequest({ time, nonce: performance.now() })} /> : null}{draft.timeline || projectKind(draft) === 'story' ? <TimelineEditor exportProject={async () => { await persistDraft(draft); await call('project.export', { id: draft.id, name: draft.title }); }} key={draft.id} selectedCue={selectedCue} cueSelectionRevision={cueSelection?.revision ?? 0} playbackCue={setPlayingCue} selectCue={selectCue} draft={draft} busy={busy} regenerate={async (cueId, clipId) => { await persistDraft(draft); await call('generation.cue', { draft, cueId, clipId }); }} value={draft.timeline ?? { tracks: [] }} history={state.history} drafts={projectList} change={timeline => change({ timeline })} suspended={page !== 'create' || voicePicker !== null || characterActive || !!voiceEditor || !!voiceTarget} onError={onError} /> : <Player onProgress={(time, playing) => { reportPlayhead(time); if (scoring) setPlayback({ time, playing }); }} seekRequest={scoring ? seekRequest : undefined} actions={playerActions} versions={versionSwitch} reveal={false} suspended={page !== 'create' || voicePicker !== null || characterActive || !!voiceEditor || !!voiceTarget || !!nowPlaying} track={track} onError={onError} />}</Suspense></PageBoundary></VStack> : null} content={<VStack className="content-frame" gap={0}>
         {!ready ? <p className="loading" role="status">{t('@yovoice.app.loading')}</p> : <>
 
           {visited.has('create') ? <VStack className="page-panel" gap={0} style={{ display: page === 'create' ? 'flex' : 'none' }}><PageBoundary name="create" resetKey={draft.id}>
-            <Studio showInspector={showInspector} inspector={inspector} inspectorCollapsed={inspectorCollapsed} resizeInspector={inspectorPanel.props} collapsedAction={collapsedAction}
+            <Studio showInspector={showInspector} onShowInspector={runtimeCapabilities.isVos ? toggleInspectorPanel : undefined} inspector={inspector} inspectorCollapsed={inspectorCollapsed} resizeInspector={inspectorPanel.props} collapsedAction={collapsedAction}
+          actions={runtimeCapabilities.hasNodeSelection ? <WorkbenchExecutionNode busy={busy} selected={activity?.selectedNode} actual={activity?.actualNode} /> : undefined}
           title={<input className="document-title" aria-label={t('@yovoice.app.titleLabel')} maxLength={120} value={draft.title} onChange={e => change({ title: e.target.value })} />}
           writingClassName={`${draft.subtitles ? 'writing-subtitles' : ''} ${draft.timeline ? 'writing-timeline' : ''} ${scoring ? 'writing-score' : ''}`.trim()}>
           <Suspense fallback={<p role="status">{t('@yovoice.app.loading')}</p>}>{scoring ? <><ScoreEditor key={draft.id} active={createVisible} draft={draft} change={change} previewTracks={() => setStudio({ kind: 'midi', projectId: draft.id })} locale={state.preferences.uiLocale} onError={onError} />{editorFooter()}</> : soundEffects ? <><SfxEditor key={draft.id} draft={draft} change={change} />{editorFooter()}</> : music ? <><MusicEditor key={draft.id} active={createVisible} draft={draft} state={state} change={change} locale={state.preferences.uiLocale} onError={onError} />{editorFooter()}</> : draft.subtitles ? <SubtitleEditor key={draft.id} active={createVisible} busy={busy} onError={onError} regenerate={async (cueId, clipId) => { await persistDraft(draft); await call('generation.cue', { draft, cueId, clipId }); }} history={state.history} playingCue={playingCue} failedCue={activity?.projectId === draft.id && activity.status === 'failed' ? activity.cueId : undefined} draft={draft} characters={state.characters ?? []} change={change} selectedCue={selectedCue} selectCue={selectCue} renderFooter={editorFooter} /> : <><textarea ref={editor} className="script-editor" aria-label={t('@yovoice.app.scriptLabel')} placeholder={t('@yovoice.app.scriptPlaceholder')} maxLength={12000} value={draft.text} spellCheck={false} dir={draft.language === 'ar' ? 'rtl' : 'auto'} onChange={e => change({ text: e.target.value })} />{editorFooter()}</>}</Suspense>
@@ -397,17 +403,15 @@ export function WorkbenchChrome({ state, catalog, catalogRevision, engine, ready
             <CharacterLibrary controls={libraryTabs} active={page === 'characters' && !voiceTarget && !characterActive} create={createVoice} state={state} catalog={catalog} edit={editCharacter} apply={setVoiceTarget} onError={onError} />
           </PageBoundary></VStack> : null}
           {visited.has('transcribe') ? <VStack id="transcribe-panel" className="page-panel" gap={0} style={{ display: page === 'transcribe' ? 'flex' : 'none' }}><PageBoundary name="transcribe">
-            <Suspense fallback={<p className="loading" role="status">{t('@yovoice.app.loading')}</p>}><TranscribePage state={state} active={page === 'transcribe'} openSettings={() => openSettings('qwen3-asr-0.6b-q8')} /></Suspense>
+            <Suspense fallback={<p className="loading" role="status">{t('@yovoice.app.loading')}</p>}><TranscribePage state={state} active={page === 'transcribe'} openSettings={() => runtimeCapabilities.isVos ? setPage('models') : openSettings('qwen3-asr-0.6b-q8')} /></Suspense>
           </PageBoundary></VStack> : null}
-          {isVos && (page === 'models' || page === 'models-creative') ? <VStack className="page-panel" gap={0}><PageBoundary name="models"><ModelManagement category={page === 'models' ? 'speech' : 'creative'} state={state} catalog={catalog} draft={draft} run={run} /></PageBoundary></VStack> : null}
-          {isVos && (['asr', 'tts', 'speaker', 'hotwords'] as string[]).includes(page) ? <VStack className="page-panel" gap={0}><PageBoundary name={page}><SpeechService page={page as SpeechPage} /></PageBoundary></VStack> : null}
-          {isVos && page === 'api-docs' ? <VStack className="page-panel" gap={0}><PageBoundary name="api-docs"><Suspense fallback={<p role="status">{t('@yovoice.app.loading')}</p>}><ApiDocumentation /></Suspense></PageBoundary></VStack> : null}
-          {isVos && page === 'dialogue' ? <VStack className="page-panel" gap={0}><PageBoundary name="dialogue"><Suspense fallback={<p className="loading" role="status">{t('@yovoice.app.loading')}</p>}><DialoguePage /></Suspense></PageBoundary></VStack> : null}
-          {!isVos && visited.has('community-music') ? <VStack id="community-music-panel" className="page-panel" gap={0} style={{ display: page === 'community-music' ? 'flex' : 'none' }}><PageBoundary name="community-music">
+          {runtimeCapabilities.hasServiceTools && (page === 'models' || page === 'models-creative') ? <VStack className="page-panel" gap={0}><PageBoundary name="models"><ModelManagement category={page === 'models-creative' ? 'creative' : 'speech'} onCategoryChange={next => setPage(next === 'creative' ? 'models-creative' : 'models')} openPrepare={() => setPrepareOpen(true)} state={state} catalog={catalog} draft={draft} run={run} /></PageBoundary></VStack> : null}
+          {runtimeCapabilities.hasServiceTools && serviceToolsActive ? <VStack className="page-panel" gap={0}><PageBoundary name="service-tools"><ServiceToolsPage tab={activeServiceTool} onTabChange={next => { setServiceToolTab(next); setPage(next); }} dialogueAvailable={dialogueAvailable} openPrepare={() => setPrepareOpen(true)} /></PageBoundary></VStack> : null}
+          {runtimeCapabilities.hasCommunityMusic && visited.has('community-music') ? <VStack id="community-music-panel" className="page-panel" gap={0} style={{ display: page === 'community-music' ? 'flex' : 'none' }}><PageBoundary name="community-music">
             <Suspense fallback={<p className="loading" role="status">{t('@yovoice.app.loading')}</p>}><CommunityMusic state={state} active={page === 'community-music'} /></Suspense>
           </PageBoundary></VStack> : null}
           {visited.has('settings') ? <VStack className="page-panel" gap={0} style={{ display: page === 'settings' ? 'flex' : 'none' }}>
-            <PageBoundary name="settings"><Suspense fallback={<p role="status">{t('@yovoice.app.loadingSettings')}</p>}><Settings openModels={() => setPage('models')} focus={settingsFocus} state={state} catalog={catalog} engine={engine} draft={draft} run={run} active={page === 'settings'} onError={onError}
+            <PageBoundary name="settings"><Suspense fallback={<p role="status">{t('@yovoice.app.loadingSettings')}</p>}><Settings openModels={() => setPage('models')} openAbout={() => setAboutOpen(true)} focus={settingsFocus} state={state} catalog={catalog} engine={engine} draft={draft} run={run} active={page === 'settings'} onError={onError}
               openProject={id => { const item = state.drafts.find(d => d.id === id); if (item) selectDraft(item); }} /></Suspense></PageBoundary>
           </VStack> : null}
           {(['voices', 'history'] as const).filter(destination => visited.has(destination)).map(destination => <VStack key={destination} id={destination === 'voices' ? 'reference-library-panel' : undefined} className="page-panel" gap={0} style={{ display: page === destination ? 'flex' : 'none' }}><PageBoundary name={destination}>
@@ -430,8 +434,8 @@ export function WorkbenchChrome({ state, catalog, catalogRevision, engine, ready
     {studio ? <PageBoundary name="stem-studio"><Suspense fallback={null}><StemStudio target={studio} history={state.history} project={studio.kind === 'midi' ? (studio.projectId === draft.id ? draft : state.drafts.find(item => item.id === studio.projectId)) : undefined}
       onClose={() => setStudio(null)} onExport={exportStems} onResplit={source => separateStems(source, true)} onDeleteStems={deleteStems} busy={busy} openSoundFonts={() => { setStudio(null); openSettings('musescore-general-sf2'); }} /></Suspense></PageBoundary> : null}
     {captionTarget ? <PageBoundary name="caption-export"><CaptionDialog state={state} generation={captionTarget} name={versionName(captionTarget)} onClose={() => setCaptionTarget(null)} /></PageBoundary> : null}
-    {prepareOpen ? <PrepareModels page={page} state={state} catalog={catalog} draft={draft} run={run} close={() => setPrepareOpen(false)} /> : null}
-    {isVos && aboutOpen ? <AboutDialog onClose={() => setAboutOpen(false)} /> : null}
+    {prepareOpen ? <PrepareModels page={preparePage} state={state} catalog={catalog} draft={draft} run={run} close={() => setPrepareOpen(false)} /> : null}
+    {runtimeCapabilities.isVos && aboutOpen ? <AboutDialog onClose={() => setAboutOpen(false)} /> : null}
     {creator.input}
     <PageBoundary name="hotkey-cheatsheet"><HotkeyCheatsheet page={page} disabled={!!state.preferences.hotkeys?.disabled} customize={() => openSettings(undefined, 'hotkeys')} /></PageBoundary>
     <WorkbenchOverlays state={state} catalog={catalog} ready={ready} error={error} setError={setError} page={page} run={run} session={session} selectDraft={selectDraft} instrumental={instrumental} voicePicker={voicePicker} setVoicePicker={setVoicePicker} editor={editor} pronunciation={pronunciation} setPronunciation={setPronunciation} voiceTarget={voiceTarget} setVoiceTarget={setVoiceTarget} projectList={projectList} applyToTarget={applyToTarget} nowPlaying={nowPlaying} setNowPlaying={setNowPlaying} openSettings={openSettings} voiceEditor={voiceEditor} setVoiceEditor={setVoiceEditor} cues={cues} showIntro={showIntro} finishIntro={finishIntro} showTour={showTour} finishTour={finishTour} />

@@ -1,0 +1,417 @@
+import type { AlignedWord, Transcript, TranscriptCaption } from '../workbench';
+import { isDesktop } from './bridge';
+import { readLocal, removeLocal, writeLocal } from './local-store';
+import { decodeAudio, encodeWavFrames, toBase64 } from './sound';
+import { isVos, schedulerFetch, selectWorkbenchNode, vosCall, vosFetch, type WorkbenchNode } from './vos';
+
+// 统一运行时能力边界：页面优先依赖此适配层，减少在业务组件中散落 isVos 判断。
+export interface RuntimeCapabilities {
+  mode: 'vos' | 'desktop' | 'preview';
+  isVos: boolean;
+  hasNodeSelection: boolean;
+  hasServiceTools: boolean;
+  hasCommunityMusic: boolean;
+  hasLocalModelImport: boolean;
+  hasStemActions: boolean;
+  hasCaptionExport: boolean;
+  hasDesktopExportFormats: boolean;
+  hasBrowserTitlebar: boolean;
+}
+
+export const runtimeCapabilities: RuntimeCapabilities = {
+  mode: isVos ? 'vos' : isDesktop ? 'desktop' : 'preview',
+  isVos,
+  hasNodeSelection: isVos,
+  hasServiceTools: isVos,
+  hasCommunityMusic: !isVos,
+  hasLocalModelImport: !isVos,
+  hasStemActions: !isVos,
+  hasCaptionExport: !isVos,
+  hasDesktopExportFormats: isDesktop,
+  hasBrowserTitlebar: !isDesktop && !isVos,
+};
+
+export type WorkbenchPlacement = WorkbenchNode & {
+  node_name?: string | null;
+  profile: string;
+  model_id: string;
+};
+
+export type TranscribePlacement = {
+  deployment_id: string;
+  executor_id: string;
+  node_id: string;
+  node_name?: string | null;
+  model_id: string;
+  profile: string;
+};
+
+export type TranscribeModel = {
+  key: string;
+  name: string;
+  kind: string;
+  status: string;
+};
+
+const workbenchNodeKey = 'vvoice-workbench-node';
+const transcribeTargetKey = 'vvoice-transcribe-target';
+const transcribeModelKey = 'vvoice-transcribe-model';
+// 单次 /studio-api/call 请求体上限 28 MiB，保留余量只随转写保存 15 MiB 以内的原音频。
+const maxEmbeddedAudioBytes = 15 * 1024 * 1024;
+
+export const workbenchChoiceKey = (row: WorkbenchNode) => `${row.deployment_id}:${row.node_id}`;
+export const transcribePlacementKey = (row: Pick<TranscribePlacement, 'deployment_id' | 'executor_id'>) =>
+  `${row.deployment_id}:${row.executor_id}`;
+
+export function readSavedWorkbenchNode(): WorkbenchPlacement | undefined {
+  const raw = readLocal(workbenchNodeKey);
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as Partial<WorkbenchPlacement>;
+    if (typeof parsed.node_id === 'string' && typeof parsed.deployment_id === 'string') {
+      return {
+        node_id: parsed.node_id,
+        deployment_id: parsed.deployment_id,
+        node_name: parsed.node_name ?? null,
+        profile: typeof parsed.profile === 'string' ? parsed.profile : '',
+        model_id: typeof parsed.model_id === 'string' ? parsed.model_id : '',
+      };
+    }
+  } catch { /* 损坏的本地缓存忽略 */ }
+  removeLocal(workbenchNodeKey);
+  return undefined;
+}
+
+export interface WorkbenchNodeSnapshot {
+  selectedNode?: WorkbenchPlacement;
+  placements: WorkbenchPlacement[];
+  remoteModelIds: ReadonlySet<string> | null;
+}
+
+const workbenchNodeListeners = new Set<() => void>();
+let workbenchNodeSnapshot: WorkbenchNodeSnapshot = {
+  selectedNode: undefined,
+  placements: [],
+  remoteModelIds: null,
+};
+
+function computeRemoteModelIds(selectedNode: WorkbenchPlacement | undefined, placements: WorkbenchPlacement[]): ReadonlySet<string> | null {
+  if (!isVos || !selectedNode) return null;
+  const ids = new Set<string>();
+  for (const row of placements) {
+    if (row.deployment_id === selectedNode.deployment_id && row.node_id === selectedNode.node_id && row.model_id) {
+      ids.add(row.model_id.replace(/^audiocpp-/, ''));
+    }
+  }
+  return ids;
+}
+
+function updateWorkbenchNodeSnapshot(nextSelected: WorkbenchPlacement | undefined, nextPlacements: WorkbenchPlacement[]) {
+  workbenchNodeSnapshot = {
+    selectedNode: nextSelected,
+    placements: nextPlacements,
+    remoteModelIds: computeRemoteModelIds(nextSelected, nextPlacements),
+  };
+  workbenchNodeListeners.forEach(listener => listener());
+}
+
+export function subscribeWorkbenchNodeState(listener: () => void) {
+  workbenchNodeListeners.add(listener);
+  return () => { workbenchNodeListeners.delete(listener); };
+}
+
+export function getWorkbenchNodeState(): WorkbenchNodeSnapshot {
+  return workbenchNodeSnapshot;
+}
+
+export function setWorkbenchPlacements(items: WorkbenchPlacement[]) {
+  updateWorkbenchNodeSnapshot(workbenchNodeSnapshot.selectedNode, items);
+}
+
+export function saveWorkbenchNode(node: WorkbenchPlacement | undefined) {
+  if (node) {
+    writeLocal(workbenchNodeKey, JSON.stringify(node));
+    selectWorkbenchNode({ node_id: node.node_id, deployment_id: node.deployment_id });
+  } else {
+    removeLocal(workbenchNodeKey);
+    selectWorkbenchNode(undefined);
+  }
+  updateWorkbenchNodeSnapshot(node, workbenchNodeSnapshot.placements);
+}
+
+export async function fetchWorkbenchPlacements(signal?: AbortSignal): Promise<WorkbenchPlacement[]> {
+  const response = await vosFetch('/api/v1/compute/placements?task_type=voice.workbench', { signal });
+  if (!response.ok) throw new Error(String(response.status));
+  const result = await response.json() as { items?: WorkbenchPlacement[] };
+  return Array.isArray(result.items) ? result.items : [];
+}
+
+export function readSavedTranscribeTarget(): string {
+  return readLocal(transcribeTargetKey) || 'local';
+}
+
+export function saveTranscribeTarget(value: string) {
+  if (!value || value === 'local') removeLocal(transcribeTargetKey);
+  else writeLocal(transcribeTargetKey, value);
+}
+
+export function readSavedTranscribeModel(): string {
+  return readLocal(transcribeModelKey) || '';
+}
+
+export function saveTranscribeModel(value: string) {
+  if (!value) removeLocal(transcribeModelKey);
+  else writeLocal(transcribeModelKey, value);
+}
+
+export async function fetchTranscribePlacements(signal?: AbortSignal): Promise<{
+  items: TranscribePlacement[];
+  canForceAdmission: boolean;
+}> {
+  const response = await schedulerFetch('/api/v1/voice/compute/placements', { signal });
+  if (!response.ok) throw new Error(String(response.status));
+  const result = await response.json() as { items?: TranscribePlacement[]; can_force_admission?: boolean };
+  return {
+    items: Array.isArray(result.items) ? result.items : [],
+    canForceAdmission: Boolean(result.can_force_admission),
+  };
+}
+
+export async function fetchTranscribeModels(signal?: AbortSignal): Promise<TranscribeModel[]> {
+  const response = await vosFetch('/api/v1/models', { signal });
+  if (!response.ok) throw new Error(String(response.status));
+  const rows = await response.json() as TranscribeModel[];
+  return Array.isArray(rows) ? rows.filter(item => item.kind === 'asr' && item.status === 'ready') : [];
+}
+
+export async function fetchDialogueSupported(signal?: AbortSignal): Promise<boolean> {
+  if (!isVos) return false;
+  try {
+    const response = await vosFetch('/api/v1/dialogue/status', { signal });
+    if (!response.ok) return false;
+    const value = await response.json() as { supported?: boolean };
+    return Boolean(value?.supported);
+  } catch {
+    return false;
+  }
+}
+
+type RawTranscriptionPayload = {
+  text?: string;
+  language?: string;
+  duration?: number;
+  segments?: Array<{ start?: number; end?: number; text?: string }>;
+  words?: Array<{ word?: string; text?: string; start?: number; end?: number }>;
+};
+
+async function readResponseError(response: Response): Promise<string> {
+  const text = await response.text().catch(() => '');
+  if (!text) return `HTTP ${response.status}`;
+  try {
+    const parsed = JSON.parse(text) as { detail?: unknown; message?: unknown; error?: unknown };
+    const candidate = parsed.detail ?? parsed.message ?? parsed.error;
+    if (typeof candidate === 'string' && candidate.trim()) return candidate;
+  } catch { /* 非 JSON 错误体直接截取文本 */ }
+  return text.slice(0, 300);
+}
+
+function normalizeTranscription(raw: RawTranscriptionPayload): {
+  text: string;
+  language: string;
+  duration: number;
+  words: AlignedWord[];
+  captions: TranscriptCaption[];
+} {
+  const text = typeof raw.text === 'string' ? raw.text.trim() : '';
+  const language = typeof raw.language === 'string' ? raw.language : '';
+  const words: AlignedWord[] = Array.isArray(raw.words)
+    ? raw.words
+      .filter(item => typeof (item.word ?? item.text) === 'string')
+      .map(item => ({
+        word: String(item.word ?? item.text ?? ''),
+        start: Number(item.start) || 0,
+        end: Number(item.end) || 0,
+      }))
+    : [];
+  let captions: TranscriptCaption[] = Array.isArray(raw.segments)
+    ? raw.segments
+      .map(seg => ({
+        start: Number(seg.start) || 0,
+        end: Number(seg.end) || 0,
+        text: typeof seg.text === 'string' ? seg.text.trim() : '',
+      }))
+      .filter(seg => seg.text.length > 0)
+    : [];
+  const lastCaptionEnd = captions.length ? captions[captions.length - 1].end : 0;
+  const lastWordEnd = words.length ? words[words.length - 1].end : 0;
+  const duration = Number(raw.duration) || Math.max(lastCaptionEnd, lastWordEnd, 0);
+  if (!captions.length && text) {
+    captions = [{ start: 0, end: duration, text }];
+  }
+  return { text, language, duration, words, captions };
+}
+
+function fileExtension(name: string): string {
+  const match = /\.([a-zA-Z0-9]{1,8})$/.exec(name);
+  return match ? `.${match[1].toLowerCase()}` : '.wav';
+}
+
+type ModelInputLimits = {
+  limits: { duration_seconds: number; input_bytes: number; sample_rate: number } | null;
+  max_upload_bytes?: number;
+};
+
+async function fetchModelInputLimits(model: string, signal: AbortSignal): Promise<ModelInputLimits> {
+  try {
+    const response = await vosFetch(`/api/v1/models/${encodeURIComponent(model)}/input-limits`, { signal });
+    if (!response.ok) return { limits: null };
+    return await response.json() as ModelInputLimits;
+  } catch {
+    return { limits: null };
+  }
+}
+
+function joinTranscriptText(parts: string[]): string {
+  return parts.filter(Boolean).reduce((text, part) => {
+    // 中日韩文字直接相接；英文等单词之间保留空格。
+    const separator = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Punctuation}]$/u.test(text)
+      && /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(part) ? '' : ' ';
+    return text ? text + separator + part : part;
+  }, '');
+}
+
+async function transcribePrimaryFile(file: File, model: string, signal: AbortSignal): Promise<RawTranscriptionPayload> {
+  const { limits, max_upload_bytes: maxUploadBytes } = await fetchModelInputLimits(model, signal);
+  signal.throwIfAborted();
+
+  if (limits) {
+    const rate = 16000;
+    const maximum = maxUploadBytes && maxUploadBytes > 0 ? maxUploadBytes : limits.input_bytes;
+    const frames = Math.floor(Math.min(limits.duration_seconds * rate, (Math.min(limits.input_bytes, maximum) - 44) / 2));
+    if (Number.isFinite(frames) && frames > 0 && limits.sample_rate >= rate) {
+      const audio = await decodeAudio(file, rate).catch(() => null);
+      signal.throwIfAborted();
+      if (audio && audio.length > 0) {
+        const textParts: string[] = [];
+        const mergedSegments: Array<{ start: number; end: number; text: string }> = [];
+        const mergedWords: Array<{ word: string; start: number; end: number }> = [];
+        let language = '';
+        for (let offset = 0; offset < audio.length; offset += frames) {
+          signal.throwIfAborted();
+          const end = Math.min(audio.length, offset + frames);
+          const offsetSeconds = offset / rate;
+          const chunkDuration = (end - offset) / rate;
+          const form = new FormData();
+          form.append('file', encodeWavFrames(audio, offset, end), 'segment.wav');
+          form.append('model', model);
+          form.append('response_format', 'verbose_json');
+          const response = await vosFetch('/v1/audio/transcriptions', { method: 'POST', body: form, signal });
+          if (!response.ok) throw new Error(await readResponseError(response));
+          const part = await response.json() as RawTranscriptionPayload;
+          const partText = typeof part.text === 'string' ? part.text.trim() : '';
+          if (partText) textParts.push(partText);
+          if (!language && typeof part.language === 'string') language = part.language;
+          if (Array.isArray(part.segments) && part.segments.length > 0) {
+            for (const seg of part.segments) {
+              const segText = typeof seg.text === 'string' ? seg.text.trim() : '';
+              if (!segText) continue;
+              mergedSegments.push({
+                start: offsetSeconds + (Number(seg.start) || 0),
+                end: offsetSeconds + (Number(seg.end) || chunkDuration),
+                text: segText,
+              });
+            }
+          } else if (partText) {
+            mergedSegments.push({ start: offsetSeconds, end: offsetSeconds + chunkDuration, text: partText });
+          }
+          if (Array.isArray(part.words)) {
+            for (const item of part.words) {
+              const word = String(item.word ?? item.text ?? '');
+              if (!word) continue;
+              mergedWords.push({
+                word,
+                start: offsetSeconds + (Number(item.start) || 0),
+                end: offsetSeconds + (Number(item.end) || 0),
+              });
+            }
+          }
+        }
+        return {
+          text: joinTranscriptText(textParts),
+          language,
+          duration: audio.duration,
+          segments: mergedSegments,
+          words: mergedWords,
+        };
+      }
+      // 浏览器无法解码容器格式时回退到服务端整文件分段端点。
+      const fullForm = new FormData();
+      fullForm.append('file', file, file.name);
+      fullForm.append('model', model);
+      fullForm.append('response_format', 'verbose_json');
+      const fullResponse = await vosFetch('/v1/audio/transcriptions/full', { method: 'POST', body: fullForm, signal });
+      if (!fullResponse.ok) throw new Error(await readResponseError(fullResponse));
+      return await fullResponse.json() as RawTranscriptionPayload;
+    }
+  }
+
+  const form = new FormData();
+  form.append('file', file, file.name);
+  form.append('model', model);
+  form.append('response_format', 'verbose_json');
+  const response = await vosFetch('/v1/audio/transcriptions', { method: 'POST', body: form, signal });
+  if (!response.ok) throw new Error(await readResponseError(response));
+  return await response.json() as RawTranscriptionPayload;
+}
+
+export async function transcribeOnVos(
+  file: File,
+  options: { model?: string; placement?: TranscribePlacement; forceAdmission?: boolean },
+  signal: AbortSignal,
+): Promise<{ transcript: Transcript; actualNode?: string }> {
+  let raw: RawTranscriptionPayload;
+  let actualNode: string | undefined;
+
+  if (options.placement) {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    form.append('deployment_id', options.placement.deployment_id);
+    form.append('executor_id', options.placement.executor_id);
+    if (options.forceAdmission) form.append('force_admission', 'true');
+    const response = await schedulerFetch('/api/v1/voice/compute/transcriptions', { method: 'POST', body: form, signal });
+    if (!response.ok) throw new Error(await readResponseError(response));
+    const receipt = await response.json() as {
+      deployment_id?: string;
+      executor_id?: string;
+      node_id?: string;
+      transcription?: RawTranscriptionPayload;
+    };
+    if (
+      (receipt.deployment_id && receipt.deployment_id !== options.placement.deployment_id)
+      || (receipt.executor_id && receipt.executor_id !== options.placement.executor_id)
+      || (receipt.node_id && receipt.node_id !== options.placement.node_id)
+    ) {
+      throw new Error('@yovoice.remoteVoice.placementMismatch');
+    }
+    actualNode = receipt.node_id || options.placement.node_name || options.placement.node_id;
+    raw = receipt.transcription ?? {};
+  } else {
+    if (!options.model) throw new Error('ASR model is required');
+    raw = await transcribePrimaryFile(file, options.model, signal);
+  }
+
+  const normalized = normalizeTranscription(raw);
+  const name = file.name.replace(/\.[^.]+$/, '').slice(0, 120);
+  const audioBase64 = file.size > 0 && file.size <= maxEmbeddedAudioBytes ? await toBase64(file) : '';
+  const transcript = await vosCall<Transcript>('transcript.create', {
+    name,
+    text: normalized.text,
+    language: normalized.language,
+    duration: normalized.duration,
+    words: normalized.words,
+    captions: normalized.captions,
+    audioBase64,
+    audioExt: audioBase64 ? fileExtension(file.name) : '',
+  });
+  return { transcript, actualNode };
+}
