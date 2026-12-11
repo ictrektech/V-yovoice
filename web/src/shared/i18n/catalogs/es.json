@@ -6842,6 +6842,24 @@
   "@vvoice.dialogue.adminOnly": {
     "defaultMessage": "Se requiere acceso de administrador."
   },
+  "@vvoice.dialogue.viewVoice": {
+    "defaultMessage": "Voz"
+  },
+  "@vvoice.dialogue.viewTranscript": {
+    "defaultMessage": "Transcripción"
+  },
+  "@vvoice.dialogue.mute": {
+    "defaultMessage": "Silenciar micrófono"
+  },
+  "@vvoice.dialogue.unmute": {
+    "defaultMessage": "Activar micrófono"
+  },
+  "@vvoice.dialogue.listening": {
+    "defaultMessage": "En conversación…"
+  },
+  "@vvoice.dialogue.muted": {
+    "defaultMessage": "Micrófono silenciado"
+  },
   "@vvoice.dub.title": {
     "defaultMessage": "Traducir diálogos de doblaje"
   },
@@ -7639,5 +7657,14 @@
   },
   "@vvoice.models.nodePreparingWait": {
     "defaultMessage": "Deploying model, please wait…"
+  },
+  "@yovoice.remoteVoice.deployNew": {
+    "defaultMessage": "Desplegar nodo"
+  },
+  "@yovoice.remoteVoice.weight.nfs": {
+    "defaultMessage": "Pesos compartidos NFS"
+  },
+  "@yovoice.remoteVoice.localModelsHint": {
+    "defaultMessage": "Estado de modelos del nodo principal para nodos de copia o NFS."
   }
 }

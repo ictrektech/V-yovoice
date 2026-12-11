@@ -6842,6 +6842,24 @@
   "@vvoice.dialogue.adminOnly": {
     "defaultMessage": "管理者権限が必要です。"
   },
+  "@vvoice.dialogue.viewVoice": {
+    "defaultMessage": "音声"
+  },
+  "@vvoice.dialogue.viewTranscript": {
+    "defaultMessage": "字幕"
+  },
+  "@vvoice.dialogue.mute": {
+    "defaultMessage": "マイクをミュート"
+  },
+  "@vvoice.dialogue.unmute": {
+    "defaultMessage": "ミュートを解除"
+  },
+  "@vvoice.dialogue.listening": {
+    "defaultMessage": "通話中…"
+  },
+  "@vvoice.dialogue.muted": {
+    "defaultMessage": "マイクはミュート中"
+  },
   "@vvoice.dub.title": {
     "defaultMessage": "吹き替えの台詞を翻訳"
   },
@@ -7639,5 +7657,14 @@
   },
   "@vvoice.models.nodePreparingWait": {
     "defaultMessage": "Deploying model, please wait…"
+  },
+  "@yovoice.remoteVoice.deployNew": {
+    "defaultMessage": "ノードを配備"
+  },
+  "@yovoice.remoteVoice.weight.nfs": {
+    "defaultMessage": "NFS 共有重み"
+  },
+  "@yovoice.remoteVoice.localModelsHint": {
+    "defaultMessage": "コピーまたは NFS 共有ノード向けのプライマリノードモデル状態です。"
   }
 }

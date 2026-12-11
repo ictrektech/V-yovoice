@@ -5,7 +5,7 @@ import { useTranslator } from '@astryxdesign/core/i18n';
 import type { Draft, ModelPackage, State } from '../../shared/workbench';
 import { ModelGroups } from '../settings/model-list';
 import { SpeechService } from './speech-service';
-import { RemoteVoiceButton } from './remote-voice';
+import { RemoteVoicePanel } from './remote-voice';
 import { useSharedModelInventory } from '../../shared/lib/model-inventory';
 
 // 统一「模型与节点」入口：集中管理语音/声纹模型、创作模型与音色库、节点部署与模型准备。
@@ -18,8 +18,8 @@ export function ModelManagement({
   draft,
   run,
 }: {
-  category: 'speech' | 'creative';
-  onCategoryChange: (next: 'speech' | 'creative') => void;
+  category: 'speech' | 'creative' | 'nodes';
+  onCategoryChange: (next: 'speech' | 'creative' | 'nodes') => void;
   openPrepare: () => void;
   state: State;
   catalog: ModelPackage[];
@@ -32,21 +32,23 @@ export function ModelManagement({
     <HStack paddingInline={4} paddingBlock={3} gap={3} hAlign="between" vAlign="center" wrap="wrap">
       <TabList
         value={category}
-        onChange={value => onCategoryChange(value === 'creative' ? 'creative' : 'speech')}
+        onChange={value => onCategoryChange(value === 'creative' ? 'creative' : value === 'nodes' ? 'nodes' : 'speech')}
         role="tablist"
         hasDivider
       >
         <Tab value="speech" label={t('@vvoice.models.speechNav')} panelId="speech-models-panel" />
         <Tab value="creative" label={t('@vvoice.models.creativeNav')} panelId="creative-models-panel" />
+        <Tab value="nodes" label={t('@yovoice.remoteVoice.manage')} panelId="nodes-panel" />
       </TabList>
       <HStack gap={2} vAlign="center" wrap="wrap">
-        <RemoteVoiceButton />
         <Button data-testid="prepare-models" size="sm" label={t('@vvoice.models.prepare')} aria-haspopup="dialog" onClick={openPrepare} />
       </HStack>
     </HStack>
     {category === 'speech'
       ? <VStack id="speech-models-panel" style={{ flex: 1, minHeight: 0 }}><SpeechService page="models" /></VStack>
-      : <VStack id="creative-models-panel" className="settings-page" gap={6} style={{ overflowY: 'auto' }}>
+      : category === 'nodes'
+        ? <VStack id="nodes-panel" className="settings-page remote-voice-page" gap={5} style={{ overflowY: 'auto' }}><RemoteVoicePanel /></VStack>
+        : <VStack id="creative-models-panel" className="settings-page" gap={6} style={{ overflowY: 'auto' }}>
         <VStack as="header" gap={2} style={{ height: 'auto', alignItems: 'stretch' }}>
           <h1>{t('@vvoice.models.creativeTab')}</h1>
           <p>{t('@vvoice.models.sharedHint')}</p>

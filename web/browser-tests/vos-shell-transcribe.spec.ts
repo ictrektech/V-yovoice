@@ -130,7 +130,7 @@ test('VOS 侧栏恢复上游顺序，移除重复标题栏，语音转写改用�
   // 检查模型与节点、服务工具入口以及不同宽度下无横向溢出。
   await page.getByTestId('nav-models').click();
   await expect(page.getByTestId('model-management')).toBeVisible();
-  await expect(page.getByRole('button', { name: '节点部署管理' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: '节点部署管理' })).toBeVisible();
   await expect(page.getByTestId('prepare-models')).toBeVisible();
 
   await page.getByTestId('nav-service-tools').click();

@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { useTranslator } from '@astryxdesign/core/i18n';
-import { Mic, PhoneOff, Radio } from 'lucide-react';
+import { Mic, MicOff, Phone, PhoneOff } from 'lucide-react';
 import { Selector } from '../../shared/selector';
+import { useElapsed } from '../../shared/lib/use-elapsed';
 import { isVos, vosBase, vosFetch } from '../../shared/lib/vos';
+import { DialogueOrb, DialogueOrbMini, type DialogueOrbPhase, type DialoguePersona } from './dialogue-orb';
 import { inspectMicrophone, microphoneError, type MicrophoneState } from './microphone';
 
 type Status = {
@@ -16,11 +19,13 @@ type Status = {
 };
 
 type Phase = 'idle' | 'loading' | 'active' | 'ending' | 'error';
+type ViewMode = 'voice' | 'transcript';
 
 const languages = [
   { value: 'zh', label: '中文' },
-  { value: 'en', label: 'English' },
+  { value: 'en', label: 'EN' },
 ];
+
 function downsample(input: Float32Array, inputRate: number, outputRate = 24000): Int16Array {
   if (inputRate === outputRate) {
     const exact = new Int16Array(input.length);
@@ -40,9 +45,37 @@ function downsample(input: Float32Array, inputRate: number, outputRate = 24000):
   return output;
 }
 
+function computeFloatRms(samples: Float32Array): number {
+  if (!samples.length) return 0;
+  let sum = 0;
+  for (let i = 0; i < samples.length; i += 4) {
+    const v = samples[i];
+    sum += v * v;
+  }
+  const rms = Math.sqrt(sum / Math.ceil(samples.length / 4));
+  return Math.min(1, rms * 6.5);
+}
+
+function computePcm16Rms(samples: Int16Array): number {
+  if (!samples.length) return 0;
+  let sum = 0;
+  for (let i = 0; i < samples.length; i += 4) {
+    const v = samples[i] / 32768;
+    sum += v * v;
+  }
+  const rms = Math.sqrt(sum / Math.ceil(samples.length / 4));
+  return Math.min(1, rms * 5.5);
+}
+
+function formatDuration(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
 export function DialoguePage() {
   const t = useTranslator();
-  const personas = [
+  const personas: { value: DialoguePersona; label: string }[] = [
     { value: 'companion', label: t('@vvoice.dialogue.personaCompanion') },
     { value: 'study', label: t('@vvoice.dialogue.personaStudy') },
     { value: 'interview', label: t('@vvoice.dialogue.personaInterview') },
@@ -50,10 +83,13 @@ export function DialoguePage() {
   const [status, setStatus] = useState<Status | null>(null);
   const [phase, setPhase] = useState<Phase>('idle');
   const [language, setLanguage] = useState('zh');
-  const [persona, setPersona] = useState('companion');
+  const [persona, setPersona] = useState<DialoguePersona>('companion');
+  const [viewMode, setViewMode] = useState<ViewMode>('voice');
+  const [muted, setMuted] = useState(false);
   const [error, setError] = useState('');
   const [text, setText] = useState('');
   const [microphone, setMicrophone] = useState<MicrophoneState>('checking');
+
   const socket = useRef<WebSocket | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const micContext = useRef<AudioContext | null>(null);
@@ -61,8 +97,16 @@ export function DialoguePage() {
   const playAt = useRef(0);
   const microphoneFailed = useRef(false);
   const sendAudio = useRef(false);
+  const mutedRef = useRef(false);
+  const micLevelRef = useRef(0);
+  const playbackLevelRef = useRef(0);
+  const playbackUntilRef = useRef(0);
+  const audioLevelRef = useRef(0);
+  const transcriptRef = useRef<HTMLDivElement | null>(null);
+
   const active = phase === 'active' || phase === 'ending';
   const busy = active || phase === 'loading';
+  const elapsed = useElapsed(phase === 'active');
 
   async function refresh() {
     try {
@@ -90,8 +134,34 @@ export function DialoguePage() {
     };
   }, []);
 
+  useEffect(() => {
+    mutedRef.current = muted;
+    if (muted) {
+      micLevelRef.current = 0;
+      const now = performance.now();
+      audioLevelRef.current = now < playbackUntilRef.current ? playbackLevelRef.current : 0;
+    }
+  }, [muted]);
+
+  useEffect(() => {
+    if (viewMode !== 'transcript' || !transcriptRef.current) return;
+    transcriptRef.current.scrollTop = transcriptRef.current.scrollHeight;
+  }, [text, viewMode]);
+
+  function updateCombinedLevel() {
+    const now = performance.now();
+    const out = now < playbackUntilRef.current ? playbackLevelRef.current : 0;
+    audioLevelRef.current = Math.max(mutedRef.current ? 0 : micLevelRef.current, out);
+  }
+
   function stopAudio() {
     sendAudio.current = false;
+    mutedRef.current = false;
+    setMuted(false);
+    micLevelRef.current = 0;
+    playbackLevelRef.current = 0;
+    playbackUntilRef.current = 0;
+    audioLevelRef.current = 0;
     stream.current?.getTracks().forEach(track => track.stop());
     stream.current = null;
     void micContext.current?.close();
@@ -104,6 +174,11 @@ export function DialoguePage() {
   function playPcm(raw: ArrayBuffer) {
     const samples = new Int16Array(raw);
     if (!samples.length) return;
+    playbackLevelRef.current = computePcm16Rms(samples);
+    const chunkMs = (samples.length / 24000) * 1000;
+    playbackUntilRef.current = Math.max(playbackUntilRef.current, performance.now()) + chunkMs + 120;
+    updateCombinedLevel();
+
     const context = playbackContext.current ?? new AudioContext({ sampleRate: 24000 });
     playbackContext.current = context;
     const buffer = context.createBuffer(1, samples.length, 24000);
@@ -131,7 +206,15 @@ export function DialoguePage() {
       silent.gain.value = 0;
       processor.onaudioprocess = event => {
         if (!sendAudio.current || socket.current?.readyState !== WebSocket.OPEN) return;
-        const pcm = downsample(event.inputBuffer.getChannelData(0), context!.sampleRate);
+        if (mutedRef.current) {
+          micLevelRef.current = 0;
+          updateCombinedLevel();
+          return;
+        }
+        const channel = event.inputBuffer.getChannelData(0);
+        micLevelRef.current = computeFloatRms(channel);
+        updateCombinedLevel();
+        const pcm = downsample(channel, context!.sampleRate);
         socket.current.send(pcm.buffer);
       };
       source.connect(processor);
@@ -150,6 +233,8 @@ export function DialoguePage() {
     if (!isVos || busy) return;
     setError('');
     setText('');
+    setMuted(false);
+    mutedRef.current = false;
     microphoneFailed.current = false;
     setPhase('loading');
     stopAudio();
@@ -218,6 +303,8 @@ export function DialoguePage() {
     if (!socket.current || socket.current.readyState !== WebSocket.OPEN) return;
     setPhase(current => current === 'error' ? current : 'ending');
     sendAudio.current = false;
+    micLevelRef.current = 0;
+    audioLevelRef.current = 0;
     stream.current?.getTracks().forEach(track => track.stop());
     stream.current = null;
     socket.current.send(JSON.stringify({ type: 'hang_up' }));
@@ -238,26 +325,200 @@ export function DialoguePage() {
               ? t('@vvoice.dialogue.loading')
               : phase === 'ending'
                 ? t('@vvoice.dialogue.ending')
-                : t('@vvoice.dialogue.ready');
+                : phase === 'active'
+                  ? (muted ? t('@vvoice.dialogue.muted') : t('@vvoice.dialogue.listening'))
+                  : t('@vvoice.dialogue.ready');
 
-  return <VStack className="dialogue-page" gap={6}>
-    <HStack hAlign="between" vAlign="center" wrap="wrap" gap={3}>
-      <VStack gap={1}>
-        <HStack gap={2} vAlign="center"><Radio size={20} aria-hidden /><h1>{t('@vvoice.dialogue.title')}</h1></HStack>
-        <p>{t('@vvoice.dialogue.description')}</p>
+  const orbPhase: DialogueOrbPhase = error
+    ? 'error'
+    : unavailable
+      ? 'unavailable'
+      : phase;
+
+  const statusTone = error
+    ? 'error'
+    : phase === 'active'
+      ? (muted ? 'muted' : 'active')
+      : phase === 'loading' || phase === 'ending'
+        ? 'loading'
+        : unavailable
+          ? 'warn'
+          : 'ready';
+
+  const latestCaption = text.length > 160 ? `…${text.slice(-160)}` : text;
+
+  const callControls = (
+    <HStack className="dialogue-call-controls" gap={2} vAlign="center" hAlign="center">
+      {active ? (
+        <>
+          <Button
+            className="dialogue-mute-btn"
+            data-testid="dialogue-mute"
+            label={muted ? t('@vvoice.dialogue.unmute') : t('@vvoice.dialogue.mute')}
+            tooltip={muted ? t('@vvoice.dialogue.unmute') : t('@vvoice.dialogue.mute')}
+            isIconOnly
+            variant="secondary"
+            icon={muted ? <MicOff size={18} /> : <Mic size={18} />}
+            aria-pressed={muted}
+            isDisabled={phase === 'ending'}
+            onClick={() => setMuted(current => !current)}
+          />
+          <Button
+            className="dialogue-call-btn"
+            data-testid="dialogue-hangup"
+            data-state="hangup"
+            label={t('@vvoice.dialogue.hangup')}
+            tooltip={t('@vvoice.dialogue.hangup')}
+            isIconOnly
+            variant="destructive"
+            icon={<PhoneOff size={20} />}
+            isDisabled={phase === 'ending'}
+            onClick={() => void hangUp()}
+          />
+        </>
+      ) : (
+        <Button
+          className="dialogue-call-btn"
+          data-testid="dialogue-start"
+          data-state={phase === 'loading' ? 'loading' : 'idle'}
+          label={t('@vvoice.dialogue.start')}
+          tooltip={t('@vvoice.dialogue.start')}
+          isIconOnly
+          variant="primary"
+          icon={<Phone size={20} />}
+          isLoading={phase === 'loading'}
+          isDisabled={unavailable || busy}
+          onClick={() => void start()}
+        />
+      )}
+    </HStack>
+  );
+
+  return (
+    <VStack className="dialogue-page" gap={0}>
+      <VStack className="dialogue-stage" gap={0}>
+        {/* 顶部极简眉栏：轻量标题与单行状态胶囊 */}
+        <HStack className="dialogue-header" hAlign="between" vAlign="center" gap={3} wrap="wrap">
+          <VStack className="dialogue-title-group" gap={0}>
+            <h1 className="dialogue-title">{t('@vvoice.dialogue.title')}</h1>
+            <p className="dialogue-subtitle">{t('@vvoice.dialogue.description')}</p>
+          </VStack>
+          <HStack
+            className="dialogue-status-pill"
+            data-tone={statusTone}
+            gap={2}
+            vAlign="center"
+            role={error ? 'alert' : 'status'}
+          >
+            <span className="dialogue-status-dot" aria-hidden="true" />
+            <span className="dialogue-status-text">{error || stateMessage}</span>
+          </HStack>
+        </HStack>
+
+        {/* 中央交互舞台：语音聚焦模式或编辑感字幕阅读模式 */}
+        {viewMode === 'voice' ? (
+          <VStack className="dialogue-hero" gap={6} vAlign="center" hAlign="center">
+            <DialogueOrb
+              persona={persona}
+              phase={orbPhase}
+              levelRef={audioLevelRef}
+              muted={muted}
+            >
+              {callControls}
+            </DialogueOrb>
+            <VStack className="dialogue-caption-area" gap={1} hAlign="center">
+              {latestCaption ? (
+                <p className="dialogue-caption-live" aria-live="polite">{latestCaption}</p>
+              ) : (
+                <p className="dialogue-hint">{t('@vvoice.dialogue.hint')}</p>
+              )}
+            </VStack>
+          </VStack>
+        ) : (
+          <VStack className="dialogue-transcript-stage" gap={4}>
+            <HStack className="dialogue-transcript-bar" hAlign="between" vAlign="center" gap={3} wrap="wrap">
+              <HStack gap={3} vAlign="center">
+                <DialogueOrb
+                  persona={persona}
+                  phase={orbPhase}
+                  levelRef={audioLevelRef}
+                  muted={muted}
+                  compact
+                />
+                <VStack gap={0}>
+                  <span className="dialogue-transcript-persona">
+                    {personas.find(item => item.value === persona)?.label}
+                  </span>
+                  <span className="dialogue-transcript-meta">{error || stateMessage}</span>
+                </VStack>
+              </HStack>
+              {callControls}
+            </HStack>
+            <div ref={transcriptRef} className="dialogue-transcript-body">
+              {text ? (
+                <p className="dialogue-transcript" aria-live="polite">{text}</p>
+              ) : (
+                <p className="dialogue-hint">{t('@vvoice.dialogue.hint')}</p>
+              )}
+            </div>
+          </VStack>
+        )}
+
+        {/* 底部悬浮控制栏：左角色选择 · 中语音/字幕切换 · 右语言与通话计时 */}
+        <HStack className="dialogue-dock" hAlign="between" vAlign="center" gap={3} wrap="wrap">
+          <HStack className="dialogue-dock-persona" gap={2} vAlign="center">
+            <DialogueOrbMini persona={persona} />
+            <Selector
+              className="dialogue-persona-select"
+              label={t('@vvoice.dialogue.persona')}
+              isLabelHidden
+              size="sm"
+              variant="ghost"
+              value={persona}
+              options={personas}
+              onChange={value => setPersona(value as DialoguePersona)}
+              isDisabled={busy}
+            />
+          </HStack>
+
+          <div className="dialogue-dock-mode">
+            <SegmentedControl
+              className="dialogue-pill-segment"
+              size="sm"
+              label={t('@vvoice.dialogue.title')}
+              value={viewMode}
+              onChange={value => setViewMode(value as ViewMode)}
+            >
+              <SegmentedControlItem value="voice" label={t('@vvoice.dialogue.viewVoice')} />
+              <SegmentedControlItem value="transcript" label={t('@vvoice.dialogue.viewTranscript')} />
+            </SegmentedControl>
+          </div>
+
+          <HStack className="dialogue-dock-right" gap={2} vAlign="center">
+            {phase === 'active' ? (
+              <span className="dialogue-timer time" aria-live="off">{formatDuration(elapsed)}</span>
+            ) : null}
+            <div className="dialogue-dock-lang">
+              <SegmentedControl
+                className="dialogue-pill-segment"
+                size="sm"
+                label={t('@vvoice.dialogue.language')}
+                value={language}
+                onChange={setLanguage}
+              >
+                {languages.map(item => (
+                  <SegmentedControlItem
+                    key={item.value}
+                    value={item.value}
+                    label={item.label}
+                    isDisabled={busy}
+                  />
+                ))}
+              </SegmentedControl>
+            </div>
+          </HStack>
+        </HStack>
       </VStack>
-      <Button data-testid="dialogue-start" label={t('@vvoice.dialogue.start')} icon={<Mic size={18} />} variant="primary" isDisabled={unavailable || busy} onClick={() => void start()} />
-    </HStack>
-    <HStack gap={4} wrap="wrap" vAlign="end">
-      <Selector label={t('@vvoice.dialogue.language')} value={language} options={languages} onChange={setLanguage} isDisabled={busy} />
-      <Selector label={t('@vvoice.dialogue.persona')} value={persona} options={personas} onChange={setPersona} isDisabled={busy} />
-    </HStack>
-    <VStack className="dialogue-panel" gap={3} role={error ? 'alert' : 'status'}>
-      <HStack hAlign="between" vAlign="center" gap={3}>
-        <strong className={error ? 'dialogue-error' : undefined}>{error || stateMessage}</strong>
-        {active ? <Button data-testid="dialogue-hangup" label={t('@vvoice.dialogue.hangup')} icon={<PhoneOff size={18} />} variant="destructive" onClick={() => void hangUp()} /> : null}
-      </HStack>
-      {text ? <p className="dialogue-transcript" aria-live="polite">{text}</p> : <p className="dialogue-hint">{t('@vvoice.dialogue.hint')}</p>}
     </VStack>
-  </VStack>;
+  );
 }

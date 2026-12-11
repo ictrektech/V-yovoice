@@ -6842,6 +6842,24 @@
   "@vvoice.dialogue.adminOnly": {
     "defaultMessage": "관리자 권한이 필요합니다."
   },
+  "@vvoice.dialogue.viewVoice": {
+    "defaultMessage": "음성"
+  },
+  "@vvoice.dialogue.viewTranscript": {
+    "defaultMessage": "자막"
+  },
+  "@vvoice.dialogue.mute": {
+    "defaultMessage": "마이크 음소거"
+  },
+  "@vvoice.dialogue.unmute": {
+    "defaultMessage": "음소거 해제"
+  },
+  "@vvoice.dialogue.listening": {
+    "defaultMessage": "대화 중…"
+  },
+  "@vvoice.dialogue.muted": {
+    "defaultMessage": "마이크가 음소거됨"
+  },
   "@vvoice.dub.title": {
     "defaultMessage": "더빙 대사 번역"
   },
@@ -7639,5 +7657,14 @@
   },
   "@vvoice.models.nodePreparingWait": {
     "defaultMessage": "Deploying model, please wait…"
+  },
+  "@yovoice.remoteVoice.deployNew": {
+    "defaultMessage": "새 노드 배포"
+  },
+  "@yovoice.remoteVoice.weight.nfs": {
+    "defaultMessage": "NFS 공유 가중치"
+  },
+  "@yovoice.remoteVoice.localModelsHint": {
+    "defaultMessage": "복사 또는 NFS 공유 노드를 위한 기본 노드 모델 상태입니다."
   }
 }

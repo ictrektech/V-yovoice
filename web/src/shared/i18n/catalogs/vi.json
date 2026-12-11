@@ -6842,6 +6842,24 @@
   "@vvoice.dialogue.adminOnly": {
     "defaultMessage": "Cần quyền quản trị viên."
   },
+  "@vvoice.dialogue.viewVoice": {
+    "defaultMessage": "Giọng nói"
+  },
+  "@vvoice.dialogue.viewTranscript": {
+    "defaultMessage": "Phụ đề"
+  },
+  "@vvoice.dialogue.mute": {
+    "defaultMessage": "Tắt micro"
+  },
+  "@vvoice.dialogue.unmute": {
+    "defaultMessage": "Bật micro"
+  },
+  "@vvoice.dialogue.listening": {
+    "defaultMessage": "Đang trò chuyện…"
+  },
+  "@vvoice.dialogue.muted": {
+    "defaultMessage": "Đã tắt micro"
+  },
   "@vvoice.dub.title": {
     "defaultMessage": "Dịch lời thoại lồng tiếng"
   },
@@ -7639,5 +7657,14 @@
   },
   "@vvoice.models.nodePreparingWait": {
     "defaultMessage": "Deploying model, please wait…"
+  },
+  "@yovoice.remoteVoice.deployNew": {
+    "defaultMessage": "Triển khai nút"
+  },
+  "@yovoice.remoteVoice.weight.nfs": {
+    "defaultMessage": "Trọng số chia sẻ NFS"
+  },
+  "@yovoice.remoteVoice.localModelsHint": {
+    "defaultMessage": "Trạng thái mô hình của nút chính cho các nút sao chép hoặc NFS."
   }
 }

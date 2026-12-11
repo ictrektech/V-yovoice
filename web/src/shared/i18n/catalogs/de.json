@@ -6842,6 +6842,24 @@
   "@vvoice.dialogue.adminOnly": {
     "defaultMessage": "Administratorzugriff erforderlich."
   },
+  "@vvoice.dialogue.viewVoice": {
+    "defaultMessage": "Sprache"
+  },
+  "@vvoice.dialogue.viewTranscript": {
+    "defaultMessage": "Transkript"
+  },
+  "@vvoice.dialogue.mute": {
+    "defaultMessage": "Mikrofon stummschalten"
+  },
+  "@vvoice.dialogue.unmute": {
+    "defaultMessage": "Stummschaltung aufheben"
+  },
+  "@vvoice.dialogue.listening": {
+    "defaultMessage": "Im Gespräch…"
+  },
+  "@vvoice.dialogue.muted": {
+    "defaultMessage": "Mikrofon stummgeschaltet"
+  },
   "@vvoice.dub.title": {
     "defaultMessage": "Synchrontexte übersetzen"
   },
@@ -7639,5 +7657,14 @@
   },
   "@vvoice.models.nodePreparingWait": {
     "defaultMessage": "Deploying model, please wait…"
+  },
+  "@yovoice.remoteVoice.deployNew": {
+    "defaultMessage": "Knoten bereitstellen"
+  },
+  "@yovoice.remoteVoice.weight.nfs": {
+    "defaultMessage": "NFS-geteilte Gewichte"
+  },
+  "@yovoice.remoteVoice.localModelsHint": {
+    "defaultMessage": "Modellstatus des Primärknotens für Kopier- oder NFS-Knoten."
   }
 }

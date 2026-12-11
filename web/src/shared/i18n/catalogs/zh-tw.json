@@ -4568,6 +4568,24 @@
   "@vvoice.dialogue.adminOnly": {
     "defaultMessage": "需要管理員權限。"
   },
+  "@vvoice.dialogue.viewVoice": {
+    "defaultMessage": "語音"
+  },
+  "@vvoice.dialogue.viewTranscript": {
+    "defaultMessage": "字幕"
+  },
+  "@vvoice.dialogue.mute": {
+    "defaultMessage": "靜音"
+  },
+  "@vvoice.dialogue.unmute": {
+    "defaultMessage": "取消靜音"
+  },
+  "@vvoice.dialogue.listening": {
+    "defaultMessage": "正在通話中…"
+  },
+  "@vvoice.dialogue.muted": {
+    "defaultMessage": "麥克風已靜音"
+  },
   "@vvoice.api.hint": {
     "defaultMessage": "標準語音 API、創作擴充、模型發現與調度接入。文件內可獨立切換語言。"
   },
@@ -7639,5 +7657,14 @@
   },
   "@vvoice.models.nodePreparingWait": {
     "defaultMessage": "模型部署中，請稍候…"
+  },
+  "@yovoice.remoteVoice.deployNew": {
+    "defaultMessage": "部署新節點"
+  },
+  "@yovoice.remoteVoice.weight.nfs": {
+    "defaultMessage": "NFS 共用權重"
+  },
+  "@yovoice.remoteVoice.localModelsHint": {
+    "defaultMessage": "以下為主節點模型狀態，供複製或 NFS 共用節點使用。"
   }
 }

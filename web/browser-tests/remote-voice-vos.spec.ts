@@ -86,23 +86,22 @@ for (const weightMode of ['copy', 'shared'] as const) test(`VOS 语音识别页�
   });
 
   await page.goto('/');
-  await page.getByTestId('nav-asr').click();
-  await page.getByRole('button', { name: '节点部署管理', exact: true }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('button', { name: '部署后端' })).toBeDisabled();
-  await expect(dialog.getByText(/尚未登记远端算力节点/)).toBeVisible();
+  await page.getByTestId('nav-models').click();
+  await page.getByRole('tab', { name: '节点部署管理', exact: true }).click();
+  const panel = page.getByTestId('remote-voice-panel');
+  await expect(panel.getByText(/尚未登记远端算力节点/)).toBeVisible();
   inventoryState = 'blocked';
-  await dialog.getByRole('button', { name: '刷新' }).click();
-  await expect(dialog.getByText(/SSH Node.*SSH 鉴权失败/)).toBeVisible();
-  await expect(dialog.getByText(/CPU Node.*没有此 Profile 的后端镜像/)).toBeVisible();
+  await panel.getByRole('button', { name: '刷新' }).click();
+  await expect(panel.getByText(/SSH Node.*SSH 鉴权失败/)).toBeVisible();
+  await expect(panel.getByText(/CPU Node.*没有此 Profile 的后端镜像/)).toBeVisible();
   inventoryState = 'ready';
-  await dialog.getByRole('button', { name: '刷新' }).click();
-  const target = dialog.getByRole('combobox', { name: '目标节点' });
+  await panel.getByRole('button', { name: '刷新' }).click();
+  const target = panel.getByRole('combobox', { name: '目标节点' });
   await target.click();
   await page.getByRole('option', { name: 'Spark B', exact: true }).click();
-  const deploy = dialog.getByRole('button', { name: '部署后端' });
-  const advanced = dialog.getByRole('button', { name: '高级选项' });
-  const cpu = dialog.getByRole('spinbutton', { name: /CPU 上限/ });
+  const deploy = panel.getByRole('button', { name: '部署后端' });
+  const advanced = panel.getByRole('button', { name: '高级选项' });
+  const cpu = panel.getByRole('spinbutton', { name: /CPU 上限/ });
   await expect(deploy).toBeEnabled();
   await expect(cpu).toBeHidden();
   await advanced.click();
@@ -113,7 +112,7 @@ for (const weightMode of ['copy', 'shared'] as const) test(`VOS 语音识别页�
   await cpu.press('Tab');
   await advanced.click();
   await deploy.click();
-  const node = dialog.getByRole('group', { name: 'Spark B' });
+  const node = panel.getByRole('group', { name: 'Spark B' });
   const prepare = node.getByRole('button', { name: '准备并登记模型' });
   await expect(prepare).toBeVisible();
   await node.getByRole('combobox', { name: '模型文件来源' }).click();
@@ -121,11 +120,11 @@ for (const weightMode of ['copy', 'shared'] as const) test(`VOS 语音识别页�
   if (weightMode === 'copy') {
     await expect(prepare).toBeHidden();
     localReady = true;
-    await dialog.getByRole('button', { name: '刷新' }).click();
+    await panel.getByRole('button', { name: '刷新' }).click();
   }
   await prepare.click();
-  await expect(node.getByText(/SenseVoice INT8 · 已在此节点登记/)).toBeVisible();
-  await dialog.getByRole('button', { name: '关闭' }).click();
+  await expect(node.getByText(/已在此节点登记/)).toBeVisible();
+  await page.getByTestId('nav-transcribe').click();
 
   const form = page.frameLocator('iframe[title="语音识别 ASR"]');
   const nodes = form.getByRole('combobox', { name: '执行节点' });

@@ -36,7 +36,7 @@ export function useWorkbenchNavigation({ draft, catalog, preferences, overlay, s
     if (isVos) {
       const saved = readLocal('yovoice-active-page');
       if (saved === 'asr') return 'transcribe';
-      const vosPages = ['create', 'text', 'transcribe', 'story', 'music', 'score', 'sfx', 'characters', 'models', 'models-creative', 'service-tools', 'tts', 'speaker', 'hotwords', 'dialogue', 'api-docs', 'settings'];
+      const vosPages = ['create', 'text', 'transcribe', 'story', 'music', 'score', 'sfx', 'characters', 'models', 'models-creative', 'models-nodes', 'service-tools', 'tts', 'speaker', 'hotwords', 'dialogue', 'api-docs', 'settings'];
       return saved && vosPages.includes(saved) ? saved : 'create';
     }
     return 'create';

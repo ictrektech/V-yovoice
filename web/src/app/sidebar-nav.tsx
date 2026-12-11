@@ -31,7 +31,7 @@ export function SidebarNav(props: {
   const { page, setPage, newDraft, state, catalog, catalogRevision, openSettings, draft, selectDraft, removeDraft, resizable } = props;
   const [recentOpen, setRecentOpen] = useState(() => readLocal('yovoice-recent-open') !== 'false');
   const projectActive = page === 'create' || page === 'history';
-  const modelsActive = page === 'models' || page === 'models-creative';
+  const modelsActive = page === 'models' || page === 'models-creative' || page === 'models-nodes';
   const toolsActive = page === 'service-tools' || serviceToolTabs.has(page);
 
   return <VStack as="nav" className="sidebar" aria-label={t('@yovoice.nav.main')} gap={6} data-testid="sidebar" style={runtimeCapabilities.isVos ? { overflowY: 'auto' } : undefined}>

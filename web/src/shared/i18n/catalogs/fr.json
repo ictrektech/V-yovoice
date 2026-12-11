@@ -6842,6 +6842,24 @@
   "@vvoice.dialogue.adminOnly": {
     "defaultMessage": "Accès administrateur requis."
   },
+  "@vvoice.dialogue.viewVoice": {
+    "defaultMessage": "Voix"
+  },
+  "@vvoice.dialogue.viewTranscript": {
+    "defaultMessage": "Transcription"
+  },
+  "@vvoice.dialogue.mute": {
+    "defaultMessage": "Couper le micro"
+  },
+  "@vvoice.dialogue.unmute": {
+    "defaultMessage": "Réactiver le micro"
+  },
+  "@vvoice.dialogue.listening": {
+    "defaultMessage": "Conversation en cours…"
+  },
+  "@vvoice.dialogue.muted": {
+    "defaultMessage": "Micro coupé"
+  },
   "@vvoice.dub.title": {
     "defaultMessage": "Traduire les répliques à doubler"
   },
@@ -7639,5 +7657,14 @@
   },
   "@vvoice.models.nodePreparingWait": {
     "defaultMessage": "Deploying model, please wait…"
+  },
+  "@yovoice.remoteVoice.deployNew": {
+    "defaultMessage": "Déployer un nœud"
+  },
+  "@yovoice.remoteVoice.weight.nfs": {
+    "defaultMessage": "Poids partagés NFS"
+  },
+  "@yovoice.remoteVoice.localModelsHint": {
+    "defaultMessage": "État des modèles du nœud principal pour les nœuds en copie ou NFS."
   }
 }
