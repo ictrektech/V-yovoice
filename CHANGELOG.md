@@ -46,7 +46,7 @@
 - Consolidate TTS, Speaker recognition, Hotword management, Realtime dialogue, and API documentation under a unified Service tools entry, aligning sidebar navigation and native transcription workflows.
 - Surface configured V-Scheduler remote compute nodes directly in Speech and Transcribe pages with in-place model deployment, unified progress indicators, and clearer node/model management.
 - Improve remote transcription reliability with automatic retry on transient first-worker failures and 16 kHz mono transcoding/splitting within target model limits.
-- Update the required V-Scheduler dependency to `>=0.0.192`.
+- Update the required V-Scheduler dependency to `>=0.0.193`.
 
 ### 简体中文
 
@@ -54,7 +54,7 @@
 - 将语音合成 TTS、声纹识别、热词管理、实时对话与 API 文档收拢至「服务工具」统一入口，优化侧栏导航与原生语音转写体验。
 - 在「语音生成」与「语音转写」页面直接展示 V-Scheduler 已配置的远端算力节点，支持原地一键部署模型与统一进度反馈，优化节点部署管理界面。
 - 提升远端语音转写稳定性：首个 worker 偶发失败时自动保留音频重试一次，并在主节点自动转码为 16 kHz 单声道及按模型限制分段调度。
-- 将 V-Scheduler 依赖版本更新至 `>=0.0.192`。
+- 将 V-Scheduler 依赖版本更新至 `>=0.0.193`。
 
 ## [0.0.52] - 2026-12-09
 
