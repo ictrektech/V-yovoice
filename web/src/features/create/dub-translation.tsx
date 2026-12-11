@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { VStack } from '@astryxdesign/core/Layout';
+import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useTranslator } from '@astryxdesign/core/i18n';
 import { schedulerFetch } from '../../shared/lib/vos';
@@ -110,7 +111,7 @@ export function DubTranslation({ subtitles, create, onClose }: {
     <Selector label="V-Scheduler" value={model} options={models.map(value => ({ value, label: value }))}
       isDisabled={busy} onChange={value => { setModel(value); setTranslations([]); }} />
     <Button label={t('@vvoice.dub.translate')} isLoading={busy} isDisabled={!model || !cues.length} onClick={() => void translate()} />
-    {busy && !translations.length ? <progress aria-label={t('@vvoice.dub.translate')} value={progress} max={cues.length} /> : null}
+    {busy && !translations.length ? <ProgressBar label={t('@vvoice.dub.translate')} isLabelHidden value={progress} max={cues.length || 1} isIndeterminate={!cues.length} /> : null}
     {translations.slice(page * 16, (page + 1) * 16).map((line, offset) => {
       const index = page * 16 + offset;
       const cue = cues[index];

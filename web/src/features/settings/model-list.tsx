@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
+import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { StatusDot } from '@astryxdesign/core/StatusDot';
 import { TextInput } from '@astryxdesign/core/TextInput';
@@ -152,7 +153,13 @@ export function ModelGroups({ models, state, draft, run, focus, shared }: { mode
       </HStack> : null}
       {download ? <VStack className="model-download" gap={2} role="status" aria-label={t('@yovoice.settings.downloadProgress', { name: model.name, precision: model.precision })}>
         <HStack hAlign="between" gap={3}><small>{downloadStatusLabel(t, !!downloading, download.received, download.total, download.status)}</small><small className="model-size">{formatBytes(download.received)} / {formatBytes(download.total)}</small></HStack>
-        <progress aria-label={t('@yovoice.settings.downloadProgress', { name: model.name, precision: model.precision })} value={download.received} max={download.total} />
+        <ProgressBar
+          label={t('@yovoice.settings.downloadProgress', { name: model.name, precision: model.precision })}
+          isLabelHidden
+          value={download.received}
+          max={download.total || 1}
+          isIndeterminate={!download.total}
+        />
       </VStack> : null}
       {download?.status === 'failed' && (hub?.task?.error || hub?.error) ? <p role="alert">{hub?.task?.error || hub?.error}</p> : null}
     </VStack>;

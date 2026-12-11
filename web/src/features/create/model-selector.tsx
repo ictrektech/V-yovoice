@@ -199,7 +199,7 @@ export function ModelSelector({ label, models, state, value, isDisabled, manage,
         {downloading ? <Button size="sm" variant="ghost" label={t('@yovoice.action.pause')} icon={<Pause size={14} />} isLoading={busy} onClick={() => void download('model.cancel')} />
           : <Button size="sm" variant="ghost" label={failed ? t('@yovoice.settings.resumeDownload') : t('@yovoice.settings.downloadModel')} icon={<Download size={14} />} isLoading={busy} isDisabled={verifying} onClick={() => void download('model.download')} />}
       </HStack>
-      {downloading || verifying ? <progress aria-label={t('@yovoice.settings.downloadModel')} value={verifying ? undefined : received} max={total || 1} /> : null}
+      {downloading || verifying ? <ProgressBar label={t('@yovoice.settings.downloadModel')} isLabelHidden value={received} max={total || 1} isIndeterminate={verifying || !total} /> : null}
       {failed && hub?.error ? <small role="alert">{hub.error}</small> : null}
       {error ? <small role="alert">{error}</small> : null}
     </VStack> : null}

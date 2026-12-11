@@ -39,9 +39,13 @@ test('VOS 旧模型更新使用管理员共享更新接口，时间轴导入走�
   await page.getByTestId('nav-models-creative-category').click();
   await page.locator(`[data-model-id="${id}"]`).getByRole('button', { name: '更新', exact: true }).click();
   await expect.poll(() => updated).toBeTruthy();
-  const progress = page.locator(`[data-model-id="${id}"] progress`);
+  const progress = page.locator(`[data-model-id="${id}"] [role="progressbar"]`);
   await expect(progress).toBeVisible();
-  await expect.poll(() => progress.evaluate(bar => (bar as HTMLProgressElement).position)).toBe(0.5);
+  await expect.poll(() => progress.evaluate(bar => {
+    const now = Number(bar.getAttribute('aria-valuenow') ?? 0);
+    const max = Number(bar.getAttribute('aria-valuemax') ?? 1);
+    return max > 0 ? now / max : 0;
+  })).toBe(0.5);
   const asset = await page.evaluate(async () => {
     const clientPath = '/src/shared/lib/client.ts';
     const { importTimelineGeneration } = await import(/* @vite-ignore */ clientPath);
