@@ -7621,5 +7621,23 @@
   },
   "@vvoice.models.nodeNotRegisteredHint": {
     "defaultMessage": "This model is not registered on the selected remote node. Register it under Models & Nodes or switch to the primary node."
+  },
+  "@vvoice.models.nodePrepare": {
+    "defaultMessage": "Deploy to node"
+  },
+  "@vvoice.models.nodePreparing": {
+    "defaultMessage": "Deploying to node"
+  },
+  "@vvoice.models.nodePrepareRetry": {
+    "defaultMessage": "Retry deployment"
+  },
+  "@vvoice.models.nodePrepareFailed": {
+    "defaultMessage": "Remote model deployment failed"
+  },
+  "@vvoice.models.nodePreparingHint": {
+    "defaultMessage": "Syncing and verifying the model on the remote node. Please wait; speech generation will be ready once complete."
+  },
+  "@vvoice.models.nodePreparingWait": {
+    "defaultMessage": "Deploying model, please wait…"
   }
 }

@@ -3,11 +3,12 @@ import { HStack } from '@astryxdesign/core/Layout';
 import { useTranslator } from '@astryxdesign/core/i18n';
 import { Selector } from '../../shared/selector';
 import {
-  fetchWorkbenchPlacements,
+  fetchWorkbenchCompute,
   readSavedWorkbenchNode,
   saveWorkbenchNode,
-  setWorkbenchPlacements,
+  setWorkbenchComputeState,
   workbenchChoiceKey,
+  type ComputeNode,
   type WorkbenchPlacement,
 } from '../../shared/lib/runtime';
 
@@ -19,8 +20,42 @@ export function WorkbenchExecutionNode({ actual, selected, busy, visible = true 
     return saved;
   });
   const [placements, setPlacements] = useState<WorkbenchPlacement[]>([]);
+  const [nodes, setNodes] = useState<ComputeNode[]>([]);
   const [unavailable, setUnavailable] = useState(false);
-  const options = new Map(placements.map(row => [workbenchChoiceKey(row), row]));
+  // 按 deployment_id 合并全部运行中的远端算力节点与已登记部署，优先使用已登记项中的真实调度器 node_id。
+  const byDeployment = new Map<string, WorkbenchPlacement>();
+  for (const row of placements) {
+    if (!byDeployment.has(row.deployment_id)) byDeployment.set(row.deployment_id, row);
+  }
+  for (const row of nodes) {
+    if (!byDeployment.has(row.deployment_id)) {
+      byDeployment.set(row.deployment_id, {
+        deployment_id: row.deployment_id,
+        node_id: row.node_id,
+        node_name: row.node_name,
+        profile: row.profile,
+        model_id: row.ready_models[0] ?? '',
+      });
+    }
+  }
+  const options = new Map(Array.from(byDeployment.values(), row => [workbenchChoiceKey(row), row]));
+  // 若本地保存的节点在首次登记前记录了旧的 target_id，收到真实调度器 node_id 后自动静默同步，避免提交任务时节点 ID 不匹配。
+  useEffect(() => {
+    if (!node) return;
+    const fromPlacement = placements.find(row => row.deployment_id === node.deployment_id);
+    const fromNode = nodes.find(row => row.deployment_id === node.deployment_id);
+    const fresh: WorkbenchPlacement | undefined = fromPlacement ?? (fromNode ? {
+      deployment_id: fromNode.deployment_id,
+      node_id: fromNode.node_id,
+      node_name: fromNode.node_name,
+      profile: fromNode.profile,
+      model_id: fromNode.ready_models[0] ?? '',
+    } : undefined);
+    if (fresh && fresh.node_id !== node.node_id) {
+      setNode(fresh);
+      saveWorkbenchNode(fresh);
+    }
+  }, [node, placements, nodes]);
   useEffect(() => {
     const controller = new AbortController();
     let pending = false;
@@ -28,8 +63,13 @@ export function WorkbenchExecutionNode({ actual, selected, busy, visible = true 
       if (pending) return;
       pending = true;
       try {
-        const items = await fetchWorkbenchPlacements(controller.signal);
-        if (!controller.signal.aborted) { setPlacements(items); setWorkbenchPlacements(items); setUnavailable(false); }
+        const result = await fetchWorkbenchCompute(controller.signal);
+        if (!controller.signal.aborted) {
+          setPlacements(result.items);
+          setNodes(result.nodes);
+          setWorkbenchComputeState(result.items, result.nodes);
+          setUnavailable(false);
+        }
       } catch {
         if (!controller.signal.aborted) setUnavailable(true);
       } finally { pending = false; }

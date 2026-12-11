@@ -3,12 +3,13 @@ import { KokoroControls } from './kokoro-controls';
 import { StreamingControl } from './streaming-control';
 import { isVos } from '../../shared/lib/vos';
 import { ModelOptions } from './model-options';
-import { useState, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Button } from '@astryxdesign/core/Button';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { Slider } from '@astryxdesign/core/Slider';
+import { getWorkbenchNodeState, subscribeWorkbenchNodeState } from '../../shared/lib/runtime';
 import { ModelSelector } from './model-selector';
 import { Selector } from '../../shared/selector';
 import { Switch } from '@astryxdesign/core/Switch';
@@ -68,6 +69,12 @@ export function Inspector({ draft, state, catalog, change, chooseVoice, chooseEm
   const selectedPreset = emotionPresets.find(preset => preset.values.every((value, i) => Math.abs(value - draft.emotions[i]) < 0.001));
   const busy = state.activity?.status === 'running';
   const generating = busy && state.activity?.kind === 'generate' && (!state.activity.projectId || state.activity.projectId === draft.id) && !state.activity.characterId;
+  const nodeState = useSyncExternalStore(subscribeWorkbenchNodeState, getWorkbenchNodeState);
+  const remotePreparingModel = Boolean(
+    nodeState.selectedComputeNode?.preparations.some(
+      item => item.model_id === `audiocpp-${draft.modelId}` && item.state === 'preparing',
+    ),
+  );
   const [tuneEmotions, setTuneEmotions] = useState(false);
   const [moreEmotions, setMoreEmotions] = useState(false);
   const generateKeys = useHotkeyText(generateHotkey), generateAria = useHotkeyAria(generateHotkey);
@@ -82,7 +89,7 @@ export function Inspector({ draft, state, catalog, change, chooseVoice, chooseEm
   return <VStack as="aside" className={embedded ? undefined : "inspector"} gap={0}>
     {/* 生成与取消是两个不同的按钮（key 不同）：鼠标点了“生成”后焦点不会留在原地变成“取消生成”，再按空格不会误取消。 */}
     {!embedded ? <MorphFrame><VStack className="generation-action" gap={3}>
-      {generationAction ?? (generating ? <Button key="cancel" label={t('@yovoice.create.cancelGenerate')} tooltip={withHotkey(t('@yovoice.create.cancelGenerate'), cancelKeys, undefined)} aria-keyshortcuts={cancelAria} onClick={cancel} width="100%" /> : <Button key="generate" label={t('@yovoice.create.generate')} tooltip={withHotkey(t('@yovoice.create.generate'), generateKeys, undefined)} variant="primary" width="100%" aria-keyshortcuts={generateAria} isDisabled={busy || !(draft.subtitles ? draft.subtitles.cues.some(cue => cue.text.trim()) : draft.text.trim())} onClick={generate} />)}
+      {generationAction ?? (generating ? <Button key="cancel" label={t('@yovoice.create.cancelGenerate')} tooltip={withHotkey(t('@yovoice.create.cancelGenerate'), cancelKeys, undefined)} aria-keyshortcuts={cancelAria} onClick={cancel} width="100%" /> : <Button key="generate" label={remotePreparingModel ? t('@vvoice.models.nodePreparingWait') : t('@yovoice.create.generate')} tooltip={remotePreparingModel ? t('@vvoice.models.nodePreparingHint') : withHotkey(t('@yovoice.create.generate'), generateKeys, undefined)} variant="primary" width="100%" aria-keyshortcuts={generateAria} isLoading={remotePreparingModel} isDisabled={busy || remotePreparingModel || !(draft.subtitles ? draft.subtitles.cues.some(cue => cue.text.trim()) : draft.text.trim())} onClick={generate} />)}
       {!generationAction ? <EngineStatus activity={generating ? state.activity : null} modelId={draft.modelId} /> : null}
     </VStack></MorphFrame>
     : null}

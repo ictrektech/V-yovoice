@@ -37,6 +37,25 @@ export type WorkbenchPlacement = WorkbenchNode & {
   model_id: string;
 };
 
+export type ComputePreparation = {
+  model_id: string;
+  state: 'preparing' | 'failed' | 'interrupted' | 'registered';
+  phase?: string;
+  received_bytes?: number;
+  total_bytes?: number;
+  error?: string | null;
+};
+
+export type ComputeNode = {
+  deployment_id: string;
+  node_id: string;
+  node_name?: string | null;
+  profile: string;
+  ready_models: string[];
+  preparations: ComputePreparation[];
+  can_prepare: boolean;
+};
+
 export type TranscribePlacement = {
   deployment_id: string;
   executor_id: string;
@@ -84,33 +103,56 @@ export function readSavedWorkbenchNode(): WorkbenchPlacement | undefined {
 
 export interface WorkbenchNodeSnapshot {
   selectedNode?: WorkbenchPlacement;
+  selectedComputeNode?: ComputeNode;
   placements: WorkbenchPlacement[];
+  nodes: ComputeNode[];
   remoteModelIds: ReadonlySet<string> | null;
 }
 
 const workbenchNodeListeners = new Set<() => void>();
 let workbenchNodeSnapshot: WorkbenchNodeSnapshot = {
   selectedNode: undefined,
+  selectedComputeNode: undefined,
   placements: [],
+  nodes: [],
   remoteModelIds: null,
 };
 
-function computeRemoteModelIds(selectedNode: WorkbenchPlacement | undefined, placements: WorkbenchPlacement[]): ReadonlySet<string> | null {
+function computeRemoteModelIds(
+  selectedNode: WorkbenchPlacement | undefined,
+  placements: WorkbenchPlacement[],
+  nodes: ComputeNode[],
+): ReadonlySet<string> | null {
   if (!isVos || !selectedNode) return null;
   const ids = new Set<string>();
   for (const row of placements) {
-    if (row.deployment_id === selectedNode.deployment_id && row.node_id === selectedNode.node_id && row.model_id) {
+    if (row.deployment_id === selectedNode.deployment_id && row.model_id) {
       ids.add(row.model_id.replace(/^audiocpp-/, ''));
+    }
+  }
+  const matchedNode = nodes.find(row => row.deployment_id === selectedNode.deployment_id);
+  if (matchedNode) {
+    for (const modelId of matchedNode.ready_models) {
+      ids.add(modelId.replace(/^audiocpp-/, ''));
     }
   }
   return ids;
 }
 
-function updateWorkbenchNodeSnapshot(nextSelected: WorkbenchPlacement | undefined, nextPlacements: WorkbenchPlacement[]) {
+function updateWorkbenchNodeSnapshot(
+  nextSelected: WorkbenchPlacement | undefined,
+  nextPlacements: WorkbenchPlacement[],
+  nextNodes: ComputeNode[] = workbenchNodeSnapshot.nodes,
+) {
+  const selectedComputeNode = nextSelected
+    ? nextNodes.find(row => row.deployment_id === nextSelected.deployment_id)
+    : undefined;
   workbenchNodeSnapshot = {
     selectedNode: nextSelected,
+    selectedComputeNode,
     placements: nextPlacements,
-    remoteModelIds: computeRemoteModelIds(nextSelected, nextPlacements),
+    nodes: nextNodes,
+    remoteModelIds: computeRemoteModelIds(nextSelected, nextPlacements, nextNodes),
   };
   workbenchNodeListeners.forEach(listener => listener());
 }
@@ -125,7 +167,11 @@ export function getWorkbenchNodeState(): WorkbenchNodeSnapshot {
 }
 
 export function setWorkbenchPlacements(items: WorkbenchPlacement[]) {
-  updateWorkbenchNodeSnapshot(workbenchNodeSnapshot.selectedNode, items);
+  updateWorkbenchNodeSnapshot(workbenchNodeSnapshot.selectedNode, items, workbenchNodeSnapshot.nodes);
+}
+
+export function setWorkbenchComputeState(items: WorkbenchPlacement[], nodes: ComputeNode[]) {
+  updateWorkbenchNodeSnapshot(workbenchNodeSnapshot.selectedNode, items, nodes);
 }
 
 export function saveWorkbenchNode(node: WorkbenchPlacement | undefined) {
@@ -136,14 +182,51 @@ export function saveWorkbenchNode(node: WorkbenchPlacement | undefined) {
     removeLocal(workbenchNodeKey);
     selectWorkbenchNode(undefined);
   }
-  updateWorkbenchNodeSnapshot(node, workbenchNodeSnapshot.placements);
+  updateWorkbenchNodeSnapshot(node, workbenchNodeSnapshot.placements, workbenchNodeSnapshot.nodes);
+}
+
+export async function fetchWorkbenchCompute(signal?: AbortSignal): Promise<{
+  items: WorkbenchPlacement[];
+  nodes: ComputeNode[];
+}> {
+  const response = await vosFetch('/api/v1/compute/placements?task_type=voice.workbench', { signal });
+  if (!response.ok) throw new Error(String(response.status));
+  const result = await response.json() as { items?: WorkbenchPlacement[]; nodes?: ComputeNode[] };
+  return {
+    items: Array.isArray(result.items) ? result.items : [],
+    nodes: Array.isArray(result.nodes) ? result.nodes : [],
+  };
 }
 
 export async function fetchWorkbenchPlacements(signal?: AbortSignal): Promise<WorkbenchPlacement[]> {
-  const response = await vosFetch('/api/v1/compute/placements?task_type=voice.workbench', { signal });
-  if (!response.ok) throw new Error(String(response.status));
-  const result = await response.json() as { items?: WorkbenchPlacement[] };
-  return Array.isArray(result.items) ? result.items : [];
+  const { items } = await fetchWorkbenchCompute(signal);
+  return items;
+}
+
+// 在选定的远端算力节点上原地触发模型同步与登记（复用 V-Scheduler 准入流程）。
+export async function prepareRemoteModel(deploymentId: string, modelId: string): Promise<ComputePreparation> {
+  const response = await vosFetch(`/api/v1/compute/deployments/${encodeURIComponent(deploymentId)}/models`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model_id: modelId, weight_mode: 'auto' }),
+  });
+  if (!response.ok) {
+    let detail = String(response.status);
+    try {
+      const body = await response.json() as { detail?: string };
+      if (body?.detail) detail = body.detail;
+    } catch { /* 非 JSON 响应沿用状态码 */ }
+    throw new Error(detail);
+  }
+  const record = await response.json() as ComputePreparation;
+  // 立即更新前端快照，让模型选择器和「生成语音」主按钮无需等待下次轮询即可进入部署等待态。
+  const nextNodes = workbenchNodeSnapshot.nodes.map(node => {
+    if (node.deployment_id !== deploymentId) return node;
+    const rest = node.preparations.filter(item => item.model_id !== modelId);
+    return { ...node, preparations: [...rest, record] };
+  });
+  updateWorkbenchNodeSnapshot(workbenchNodeSnapshot.selectedNode, workbenchNodeSnapshot.placements, nextNodes);
+  return record;
 }
 
 export function readSavedTranscribeTarget(): string {
@@ -166,13 +249,19 @@ export function saveTranscribeModel(value: string) {
 
 export async function fetchTranscribePlacements(signal?: AbortSignal): Promise<{
   items: TranscribePlacement[];
+  nodes: ComputeNode[];
   canForceAdmission: boolean;
 }> {
   const response = await schedulerFetch('/api/v1/voice/compute/placements', { signal });
   if (!response.ok) throw new Error(String(response.status));
-  const result = await response.json() as { items?: TranscribePlacement[]; can_force_admission?: boolean };
+  const result = await response.json() as {
+    items?: TranscribePlacement[];
+    nodes?: ComputeNode[];
+    can_force_admission?: boolean;
+  };
   return {
     items: Array.isArray(result.items) ? result.items : [],
+    nodes: Array.isArray(result.nodes) ? result.nodes : [],
     canForceAdmission: Boolean(result.can_force_admission),
   };
 }

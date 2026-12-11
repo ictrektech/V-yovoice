@@ -1,15 +1,21 @@
 import { useState, useSyncExternalStore } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
+import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { StatusDot } from '@astryxdesign/core/StatusDot';
 import { useTranslator } from '@astryxdesign/core/i18n';
-import { Download, Pause } from 'lucide-react';
+import { Download, LoaderCircle, Pause } from 'lucide-react';
 import { call, isDesktop } from '../../shared/lib/client';
 import { noticeMessage } from '../../shared/lib/call-error';
 import { formatNotice } from '../../shared/i18n/format';
 import { useSharedModelInventory } from '../../shared/lib/model-inventory';
-import { getWorkbenchNodeState, runtimeCapabilities, subscribeWorkbenchNodeState } from '../../shared/lib/runtime';
+import {
+  getWorkbenchNodeState,
+  prepareRemoteModel,
+  runtimeCapabilities,
+  subscribeWorkbenchNodeState,
+} from '../../shared/lib/runtime';
 import { Selector, SelectorOption } from '../../shared/selector';
 import { formatBytes, groupModels, type ModelPackage, type State } from '../../shared/workbench';
 import { overflowTitle } from '../../shared/ui/overflow-title';
@@ -55,6 +61,26 @@ export function ModelSelector({ label, models, state, value, isDisabled, manage,
   const received = hub?.downloaded_bytes ?? activity?.received ?? 0;
   const total = hub?.total_bytes || activity?.total || model?.size || 0;
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  const [remoteBusy, setRemoteBusy] = useState(false); const [remoteError, setRemoteError] = useState('');
+  const remoteComputeNode = nodeState.selectedComputeNode;
+  const remoteModelKey = `audiocpp-${value}`;
+  const remotePrep = remoteComputeNode?.preparations.find(item => item.model_id === remoteModelKey);
+  const remotePreparing = remotePrep?.state === 'preparing';
+  const remoteFailed = remotePrep?.state === 'failed' || remotePrep?.state === 'interrupted';
+
+  async function prepareOnRemoteNode() {
+    if (!remoteComputeNode) return;
+    setRemoteBusy(true); setRemoteError('');
+    try {
+      await prepareRemoteModel(remoteComputeNode.deployment_id, remoteModelKey);
+    } catch (reason) {
+      const message = noticeMessage(reason);
+      setRemoteError(/administrator|403/i.test(message) ? t('@vvoice.music.adminRequired') : formatNotice(t, message));
+    } finally {
+      setRemoteBusy(false);
+    }
+  }
+
   async function download(method: 'model.download' | 'model.cancel') {
     setBusy(true); setError('');
     try { await call(method, { id: value }); }
@@ -133,7 +159,35 @@ export function ModelSelector({ label, models, state, value, isDisabled, manage,
     {current && current.length > 1 ? <SegmentedControl size="sm" layout="fill" label={t('@yovoice.create.precision')} value={value} isDisabled={isDisabled} onChange={onChange}>
       {current.map(item => <SegmentedControlItem onPointerEnter={overflowTitle} key={item.id} value={item.id} label={item.precision} />)}
     </SegmentedControl> : null}
-    {model && !ready && isRemote ? <small role="status" data-testid="model-remote-missing">{t('@vvoice.models.nodeNotRegisteredHint')}</small> : null}
+    {model && !ready && isRemote ? (
+      remoteComputeNode?.can_prepare ? <VStack gap={2} className="create-remote-prepare" data-state={remotePreparing ? 'preparing' : remoteFailed ? 'failed' : 'idle'} data-testid="model-remote-prepare">
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          {remotePreparing ? <LoaderCircle size={14} className="generation-spinner" aria-hidden /> : null}
+          <small className="grow" role={remotePreparing ? 'status' : undefined}>
+            {remotePreparing
+              ? `${t('@vvoice.models.nodePreparing')}${remotePrep?.total_bytes ? ` · ${formatBytes(remotePrep.received_bytes ?? 0)} / ${formatBytes(remotePrep.total_bytes)} (${Math.min(100, Math.round(((remotePrep.received_bytes ?? 0) / remotePrep.total_bytes) * 100))}%)` : ''}`
+              : remoteFailed
+                ? t('@vvoice.models.nodePrepareFailed')
+                : `${t('@vvoice.models.nodeNotRegistered')} · ${formatBytes(model.size)}`}
+          </small>
+          {!remotePreparing ? <Button size="sm" variant="secondary"
+            label={remoteFailed ? t('@vvoice.models.nodePrepareRetry') : t('@vvoice.models.nodePrepare')}
+            icon={<Download size={14} />} isLoading={remoteBusy} onClick={() => void prepareOnRemoteNode()} /> : null}
+        </HStack>
+        {remotePreparing ? <>
+          <ProgressBar
+            label={t('@vvoice.models.nodePreparing')}
+            isLabelHidden
+            value={remotePrep?.received_bytes ?? 0}
+            max={remotePrep?.total_bytes || 1}
+            isIndeterminate={!remotePrep?.total_bytes}
+          />
+          <small>{t('@vvoice.models.nodePreparingHint')}</small>
+        </> : null}
+        {remoteFailed && remotePrep?.error ? <small role="alert">{remotePrep.error}</small> : null}
+        {remoteError ? <small role="alert">{remoteError}</small> : null}
+      </VStack> : <small role="status" data-testid="model-remote-missing">{t('@vvoice.models.nodeNotRegisteredHint')}</small>
+    ) : null}
     {model && !ready && !isRemote && (isDesktop || runtimeCapabilities.isVos) ? <VStack gap={2} data-testid="model-download-inline">
       <HStack gap={2} vAlign="center" wrap="wrap">
         <small className="grow" role={downloading ? 'status' : undefined}>

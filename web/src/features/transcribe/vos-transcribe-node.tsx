@@ -1,20 +1,28 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Button } from '@astryxdesign/core/Button';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { HStack } from '@astryxdesign/core/Layout';
 import { useTranslator } from '@astryxdesign/core/i18n';
+import { Download } from 'lucide-react';
 import { Selector } from '../../shared/selector';
+import { noticeMessage } from '../../shared/lib/call-error';
 import {
   fetchTranscribeModels,
   fetchTranscribePlacements,
+  prepareRemoteModel,
   readSavedTranscribeModel,
   readSavedTranscribeTarget,
   runtimeCapabilities,
   saveTranscribeModel,
   saveTranscribeTarget,
   transcribePlacementKey,
+  type ComputeNode,
   type TranscribeModel,
   type TranscribePlacement,
 } from '../../shared/lib/runtime';
+
+const DEFAULT_REMOTE_ASR_MODEL = 'sensevoice-int8';
+const unreadyNodePrefix = 'node:';
 
 export interface VosTranscribeNodeState {
   loaded: boolean;
@@ -32,12 +40,15 @@ export function useVosTranscribeNode(active: boolean, busy: boolean): VosTranscr
   const t = useTranslator();
   const [models, setModels] = useState<TranscribeModel[]>([]);
   const [placements, setPlacements] = useState<TranscribePlacement[]>([]);
+  const [nodes, setNodes] = useState<ComputeNode[]>([]);
   const [canForceAdmission, setCanForceAdmission] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [target, setTarget] = useState<string>(readSavedTranscribeTarget);
   const [modelKey, setModelKey] = useState<string>(readSavedTranscribeModel);
   const [forceAdmission, setForceAdmission] = useState(false);
   const [actualNode, setActualNode] = useState('');
+  const [preparingBusy, setPreparingBusy] = useState(false);
+  const [prepareError, setPrepareError] = useState('');
 
   useEffect(() => {
     if (!runtimeCapabilities.isVos || !active) return;
@@ -49,11 +60,16 @@ export function useVosTranscribeNode(active: boolean, busy: boolean): VosTranscr
       try {
         const [localModels, remote] = await Promise.all([
           fetchTranscribeModels(controller.signal).catch(() => [] as TranscribeModel[]),
-          fetchTranscribePlacements(controller.signal).catch(() => ({ items: [] as TranscribePlacement[], canForceAdmission: false })),
+          fetchTranscribePlacements(controller.signal).catch(() => ({
+            items: [] as TranscribePlacement[],
+            nodes: [] as ComputeNode[],
+            canForceAdmission: false,
+          })),
         ]);
         if (controller.signal.aborted) return;
         setModels(localModels);
         setPlacements(remote.items);
+        setNodes(remote.nodes);
         setCanForceAdmission(remote.canForceAdmission);
         setLoaded(true);
       } finally {
@@ -81,11 +97,46 @@ export function useVosTranscribeNode(active: boolean, busy: boolean): VosTranscr
   }
 
   const placementMap = new Map(placements.map(item => [transcribePlacementKey(item), item]));
-  const selectedPlacement = target !== 'local' ? placementMap.get(target) : undefined;
-  const staleRemote = target !== 'local' && !selectedPlacement;
-  const effectiveTarget = selectedPlacement ? target : staleRemote ? target : 'local';
+  const readyDeploymentIds = new Set(placements.map(item => item.deployment_id));
+  const unreadyNodeMap = new Map(
+    nodes
+      .filter(row => !readyDeploymentIds.has(row.deployment_id))
+      .map(row => [`${unreadyNodePrefix}${row.deployment_id}`, row]),
+  );
+
+  // 如果之前选中的是未就绪远端节点，一旦该节点登记完成则自动切换到新 placement。
+  let resolvedTarget = target;
+  if (target.startsWith(unreadyNodePrefix)) {
+    const depId = target.slice(unreadyNodePrefix.length);
+    const readyPlacement = placements.find(item => item.deployment_id === depId);
+    if (readyPlacement) {
+      resolvedTarget = transcribePlacementKey(readyPlacement);
+    }
+  }
+
+  const selectedPlacement = resolvedTarget !== 'local' ? placementMap.get(resolvedTarget) : undefined;
+  const selectedUnreadyNode = resolvedTarget.startsWith(unreadyNodePrefix) ? unreadyNodeMap.get(resolvedTarget) : undefined;
+  const staleRemote = resolvedTarget !== 'local' && !selectedPlacement && !selectedUnreadyNode;
+  const effectiveTarget = selectedPlacement || selectedUnreadyNode ? resolvedTarget : staleRemote ? resolvedTarget : 'local';
   const effectiveModel = models.some(item => item.key === modelKey) ? modelKey : (models[0]?.key ?? '');
-  const hasTarget = Boolean(selectedPlacement || models.length > 0 || placements.length > 0);
+  const hasTarget = Boolean(selectedPlacement || (!selectedUnreadyNode && models.length > 0));
+
+  const remotePrep = selectedUnreadyNode?.preparations.find(item => item.model_id === DEFAULT_REMOTE_ASR_MODEL);
+  const remotePreparing = remotePrep?.state === 'preparing';
+  const remoteFailed = remotePrep?.state === 'failed' || remotePrep?.state === 'interrupted';
+
+  async function triggerRemotePrepare() {
+    if (!selectedUnreadyNode) return;
+    setPreparingBusy(true);
+    setPrepareError('');
+    try {
+      await prepareRemoteModel(selectedUnreadyNode.deployment_id, DEFAULT_REMOTE_ASR_MODEL);
+    } catch (reason) {
+      setPrepareError(noticeMessage(reason));
+    } finally {
+      setPreparingBusy(false);
+    }
+  }
 
   const nodeOptions = [
     { value: 'local', label: t('@yovoice.remoteVoice.primary') },
@@ -93,7 +144,11 @@ export function useVosTranscribeNode(active: boolean, busy: boolean): VosTranscr
       value,
       label: `${row.node_name || row.node_id} · ${row.profile} · ${row.model_id}`,
     })),
-    ...(staleRemote ? [{ value: target, label: t('@yovoice.remoteVoice.placementUnavailable'), disabled: true }] : []),
+    ...Array.from(unreadyNodeMap, ([value, row]) => ({
+      value,
+      label: `${row.node_name || row.node_id} · ${row.profile} · ${t('@vvoice.models.nodeNotRegistered')}`,
+    })),
+    ...(staleRemote ? [{ value: resolvedTarget, label: t('@yovoice.remoteVoice.placementUnavailable'), disabled: true }] : []),
   ];
 
   const controls = <HStack gap={3} wrap="wrap" vAlign="end" data-testid="transcribe-node-controls">
@@ -107,10 +162,11 @@ export function useVosTranscribeNode(active: boolean, busy: boolean): VosTranscr
         setTarget(value);
         saveTranscribeTarget(value);
         setActualNode('');
+        setPrepareError('');
         if (value === 'local') setForceAdmission(false);
       }}
     />
-    {!selectedPlacement && models.length > 0 ? <Selector
+    {!selectedPlacement && !selectedUnreadyNode && models.length > 0 ? <Selector
       label={t('@vvoice.transcribe.model')}
       size="sm"
       isDisabled={busy}
@@ -121,6 +177,16 @@ export function useVosTranscribeNode(active: boolean, busy: boolean): VosTranscr
         saveTranscribeModel(value);
       }}
     /> : null}
+    {selectedUnreadyNode ? (
+      selectedUnreadyNode.can_prepare ? (
+        remotePreparing
+          ? <small role="status">{t('@vvoice.models.nodePreparing')}</small>
+          : <Button size="sm" variant="ghost"
+              label={remoteFailed ? t('@vvoice.models.nodePrepareRetry') : t('@vvoice.models.nodePrepare')}
+              icon={<Download size={14} />} isLoading={preparingBusy} onClick={() => void triggerRemotePrepare()} />
+      ) : <small role="status">{t('@vvoice.models.nodeNotRegisteredHint')}</small>
+    ) : null}
+    {prepareError ? <small role="alert">{prepareError}</small> : null}
     {selectedPlacement && canForceAdmission ? <CheckboxInput
       size="sm"
       label={t('@vvoice.transcribe.forceAdmission')}

@@ -7621,5 +7621,23 @@
   },
   "@vvoice.models.nodeNotRegisteredHint": {
     "defaultMessage": "目前所選遠端節點尚未登記此模型，請前往「模型與節點」登記或切回主節點。"
+  },
+  "@vvoice.models.nodePrepare": {
+    "defaultMessage": "部署至目前節點"
+  },
+  "@vvoice.models.nodePreparing": {
+    "defaultMessage": "正在部署至目前節點"
+  },
+  "@vvoice.models.nodePrepareRetry": {
+    "defaultMessage": "重試部署"
+  },
+  "@vvoice.models.nodePrepareFailed": {
+    "defaultMessage": "遠端節點模型部署失敗"
+  },
+  "@vvoice.models.nodePreparingHint": {
+    "defaultMessage": "正在向遠端節點同步與校驗模型，請稍候，完成後即可產生語音。"
+  },
+  "@vvoice.models.nodePreparingWait": {
+    "defaultMessage": "模型部署中，請稍候…"
   }
 }

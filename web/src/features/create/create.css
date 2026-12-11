@@ -126,6 +126,15 @@
   @media (max-width: 600px) {
     .writing { min-height: calc(var(--spacing-10) * 14); padding-top: var(--spacing-5); }
   }
+  .create-remote-prepare {
+    padding: var(--spacing-3);
+    border: var(--border-width) solid var(--app-line);
+    border-radius: var(--radius-inner);
+    background: var(--color-overlay-hover);
+  }
+  .create-remote-prepare[data-state="preparing"] {
+    border-color: var(--color-text-orange);
+  }
   @keyframes generation-spin { to { transform: rotate(360deg); } }
 }
 

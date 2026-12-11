@@ -33,7 +33,7 @@ from .transcript import merge_segment_transcripts
 from .worker import MODE
 from .worker_execution import MAX_AUDIO_BYTES, TASK_TYPE, SpeechParameters
 from .worker_models import (
-    EMBED, MAX_OUTPUT_BYTES, MODELS, SENSEVOICE, SYNTHESIZE, model_ids, model_spec,
+    EMBED, MAX_OUTPUT_BYTES, MODELS, SENSEVOICE, SYNTHESIZE, WORKBENCH, model_ids, model_spec,
     weight_files, workbench_models,
 )
 from .speakers import DEFAULT_IDENTIFY_THRESHOLD, SpeakerStore, open_speaker_store
@@ -171,26 +171,68 @@ async def node_names(connection: httpx.AsyncClient) -> dict[tuple[str, str], str
     return {key: node_name(row) for key, row in (await node_inventory(connection) or {}).items()}
 
 
+def _task_model_ids(task_type: str) -> tuple[str, ...]:
+    if task_type == WORKBENCH:
+        return tuple(workbench_models())
+    return tuple(key for key, spec in MODELS.items() if spec[0] == task_type)
+
+
 @router.get("/placements")
 async def placements(task_type: Literal["voice.transcribe", "voice.synthesize", "voice.speaker_embedding", "voice.workbench"] = TASK_TYPE,
                      identity: Identity = Depends(_verify_user)):
+    is_admin = _admin(identity)
+    task_keys = _task_model_ids(task_type)
     async with client() as connection:
         records = await scheduler(connection, "GET", "backend-deployments")
         placements_with_targets = []
+        running_nodes = []
         for row in records["items"]:
-            if worker_deployment(row) and row["state"] == "running":
+            if worker_deployment(row) and row["state"] == "running" and not row.get("last_error"):
+                target = (row["target_kind"], row["target_id"])
+                ready_models: list[str] = []
                 try:
                     selected = await scheduler(connection, "GET", f"backend-deployments/{row['id']}/models")
                 except HTTPException as error:
                     if error.status_code == 409:
-                        continue
-                    raise
-                target = (row["target_kind"], row["target_id"])
-                placements_with_targets.extend((item, target) for item in selected["items"]
-                                               if item["task_type"] == task_type)
-        names = await node_names(connection) if placements_with_targets else {}
-        return {"items": [{**item, "node_name": names.get(target)} for item, target in placements_with_targets],
-                "can_force_admission": _admin(identity)}
+                        selected = {"items": []}
+                    else:
+                        raise
+                for item in selected["items"]:
+                    if item["task_type"] == task_type:
+                        placements_with_targets.append((item, target))
+                        ready_models.append(item["model_id"])
+                # 优先使用调度器分配的真实 node_id（如 tc35-voice-preflight），仅在节点尚无任何登记模型时回退 target_id。
+                resolved_node_id = next(
+                    (item["node_id"] for item in selected["items"] if item.get("node_id")),
+                    row["target_id"],
+                )
+                # 返回所有运行中的远端算力节点，前端按需展示已就绪或待准备状态，避免节点在不同功能页“消失”。
+                preparations = [
+                    {
+                        "model_id": record["model_id"],
+                        "state": record["state"],
+                        "phase": record.get("phase"),
+                        "received_bytes": record.get("received_bytes", 0),
+                        "total_bytes": record.get("total_bytes", 0),
+                        "error": record.get("error"),
+                    }
+                    for key in task_keys
+                    if (record := read_preparation(row["id"], key)) and record["state"] != "registered"
+                ]
+                running_nodes.append(({
+                    "deployment_id": row["id"],
+                    "node_id": resolved_node_id,
+                    "profile": row.get("config", {}).get("profile") or row.get("profile") or "",
+                    "ready_models": ready_models,
+                    "preparations": preparations,
+                    "can_prepare": is_admin,
+                }, target))
+        names = await node_names(connection) if (placements_with_targets or running_nodes) else {}
+        return {
+            "items": [{**item, "node_name": names.get(target)} for item, target in placements_with_targets],
+            "nodes": [{**node, "node_name": names.get(target)} for node, target in running_nodes],
+            "can_force_admission": is_admin,
+        }
 
 
 @router.get("/deployments", dependencies=[Depends(require_admin)])

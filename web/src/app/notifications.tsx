@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
@@ -48,6 +48,14 @@ export function Notifications({ error, clearError, activity, modelActivity, draf
   const modelKey = modelActivity ? stableJSON(modelActivity) : '';
   const modelFailed = modelActivity?.status === 'failed' && modelKey !== dismissedModel;
   const dismissModel = (key: string) => { setDismissedModel(key); writeLocal('yovoice-dismissed-model-task', key); };
+  // 全局错误提示 6 秒后自动消失，避免一直遮挡编辑区，同时保留手动关闭按钮。
+  useEffect(() => {
+    if (!error) return;
+    const timer = window.setTimeout(() => {
+      withViewTransition(() => clearError(), 'notice');
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [error, clearError]);
   return <VStack className="notifications" gap={2}>
       {modelFailed && !error ? <HStack className="notice" role="alert" gap={3} hAlign="between" vAlign="center"><CircleAlert className="notice-icon" aria-hidden /><p className="grow"><NoticeText error="" activity={modelActivity} /></p><Button label={t('@yovoice.action.closeNotice')} size="sm" variant="ghost" isIconOnly icon={<X size={16} />} onClick={() => withViewTransition(() => dismissModel(modelKey), 'notice')} /></HStack> : null}
       {error || (activity?.status === 'failed' && !activity.characterId && !['recognize', 'transcribe', 'caption'].includes(activity.task ?? '') && (!activity.projectId || activity.projectId === draftId) && (page === 'create' || activity.kind === 'import') && activityKey !== dismissedActivity) ? <HStack className="notice" role="alert" gap={3} hAlign="between" vAlign="center"><CircleAlert className="notice-icon" aria-hidden /><p className="grow"><NoticeText error={error} activity={activity} /></p><Button label={t('@yovoice.action.closeNotice')} size="sm" variant="ghost" isIconOnly icon={<X size={16} />} onClick={() => withViewTransition(() => { clearError(); if (activity?.status === 'failed') { setDismissedActivity(activityKey); writeLocal('yovoice-dismissed-task', activityKey); } }, 'notice')} /></HStack> : null}
