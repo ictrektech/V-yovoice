@@ -23,6 +23,12 @@ describe('interface translations', () => {
     expect(translateText('/v1/audio/transcriptions', 'en-US')).toBe('/v1/audio/transcriptions')
   })
 
+  it('translates remote transcription preparation errors', () => {
+    expect(translateText('音频文件超过上传上限，请拆分后重试。', 'en-US')).toContain('upload limit')
+    expect(translateText('目标模型缺少可用的输入限制，请先完成模型校准。', 'zh-TW')).toContain('模型校準')
+    expect(translateText('远端节点拒绝该段音频或模型权重不可用，请缩短音频、检查目标节点限制或部署状态后重试。', 'en-US')).toContain('Shorten the audio')
+  })
+
   it('translates count-dependent labels', () => {
     expect(translateText(' 个已就绪模型', 'en-US')).toBe(' ready models')
     expect(translateText('12 个已就绪模型', 'en-US')).toBe('12 ready models')

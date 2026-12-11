@@ -1,6 +1,6 @@
 ## V-Voice for VOS
 
-Open **Manage node deployments** under **Model Management → Speech and speaker models**. Choose a **Target node** and click **Deploy backend**. **Advanced options** shows the target image and optional CPU and memory limits. NFS models register automatically once the target can read the revision verified on the primary. With a separate Model Hub, select a model and click **Download on this node and register**. For copy mode, use **Local models** to check or install the model on the primary, then click **Prepare and register model** for the target. A policy change withdraws old placements from new requests while accepted jobs finish. Use **Execution node** in the speech recognition or synthesis form. On the speaker identification page, the selector above the forms applies to enrollment, identification and verification. Use **Workbench execution node** for project generation and sound effects, subtitle cue regeneration, character previews, lyric alignment, melody planning and extraction, and score previews. Prepare every model used by the job on the selected deployment. The result shows the actual node.
+Open **Manage node deployments** under **Model Management → Speech and speaker models**. Choose a **Target node** and click **Deploy backend**. **Advanced options** shows the target image and optional CPU and memory limits. NFS models register automatically once the target can read the revision verified on the primary. With a separate Model Hub, select a model and click **Download on this node and register**. For copy mode, use **Local models** to check or install the model on the primary, then click **Prepare and register model** for the target. A policy change withdraws old placements from new requests while accepted jobs finish. Use **Execution node** in the speech recognition or synthesis form. Remote recognition is converted to 16 kHz mono on the primary and split by the target model's duration and byte limits before each part is submitted; oversized input returns a readable error instead of being sent as one large file. On the speaker identification page, the selector above the forms applies to enrollment, identification and verification. Use **Workbench execution node** for project generation and sound effects, subtitle cue regeneration, character previews, lyric alignment, melody planning and extraction, and score previews. Prepare every model used by the job on the selected deployment. The result shows the actual node.
 
 在「模型管理 → 语音与声纹模型 → 节点部署管理」选择节点、部署后端。NFS 节点会登记主节点已核验且目标可读取的同一版本。目标节点自管 Model Hub 时，用「在此节点下载并登记」。复制模式先在主节点准备。权重设置切换期间等待已接收任务结束，再按新来源恢复登记。
 
@@ -120,7 +120,10 @@ Remote SenseVoice weights are registered after verification, with optional match
 Use `GET /api/v1/voice/compute/placements` and `POST /api/v1/voice/compute/transcriptions`
 on V-Scheduler to select a registered placement. The synchronous call queues on the selected
 node until the worker and its resources are available. The 180-second V-Voice wait includes
-queueing and execution. A successful response identifies the actual node and executor.
+queueing and execution. Before submitting, V-Voice converts the upload to 16 kHz mono and
+splits it within the target model's approved duration and byte limits; rejection from the
+worker returns an actionable message rather than `BACKEND_TRANSFER_CONFLICT`. A successful
+response identifies the actual node and executor.
 
 远端 SenseVoice 权重校验通过后即可注册，可选用匹配的实测校准。调用 V-Scheduler
 的上述接口指定已登记位置。资源或后端忙时任务在所选节点排队，V-Voice 的同步等待

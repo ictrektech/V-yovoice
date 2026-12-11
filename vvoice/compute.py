@@ -5,9 +5,12 @@ import asyncio
 import base64
 import binascii
 import hashlib
+import io
 import json
 import logging
 import re
+import tempfile
+import wave
 from contextlib import asynccontextmanager
 from pathlib import Path
 from time import monotonic
@@ -15,18 +18,24 @@ from typing import Callable, Literal
 from uuid import uuid4
 
 import httpx
+import numpy as np
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 
-from .admission import configuration
+from .admission import configuration, model_limits
 from .catalog import find_model
 from .config import settings
 from .dialogue import Identity, _admin, _verify_user
+from .full_transcription import FullTranscriptionError, decode_upload, segment_policy, split_parts
 from .modelhub import list_models
 from .scheduling_options import operator_headers
+from .transcript import merge_segment_transcripts
 from .worker import MODE
 from .worker_execution import MAX_AUDIO_BYTES, TASK_TYPE, SpeechParameters
-from .worker_models import EMBED, MAX_OUTPUT_BYTES, MODELS, SENSEVOICE, SYNTHESIZE, model_ids, weight_files, workbench_models
+from .worker_models import (
+    EMBED, MAX_OUTPUT_BYTES, MODELS, SENSEVOICE, SYNTHESIZE, model_ids, model_spec,
+    weight_files, workbench_models,
+)
 from .speakers import DEFAULT_IDENTIFY_THRESHOLD, SpeakerStore, open_speaker_store
 from .worker_weights import CHUNK_BYTES, Manifest, write_json
 
@@ -41,6 +50,13 @@ _retry_after: dict[tuple[str, str], float] = {}
 logger = logging.getLogger(__name__)
 _shared_errors = {"BACKEND_SHARED_MODEL_HUB_UNAVAILABLE", "BACKEND_TRANSFER_CONFLICT",
                   "BACKEND_TRANSFER_NOT_FOUND"}
+_REMOTE_INPUT_REJECTED = "远端节点拒绝该段音频或模型权重不可用，请缩短音频、检查目标节点限制或部署状态后重试。"
+_REMOTE_AUDIO_PREP_FAILED = "音频转码或分段失败，请检查文件格式后重试。"
+_REMOTE_AUDIO_TOO_LARGE = "音频文件超过上传上限，请拆分后重试。"
+_REMOTE_AUDIO_TOO_LONG = "音频分段数量超过上限，请缩短音频后重试。"
+_REMOTE_AUDIO_UNSUPPORTED = "无法解码音频，请转换为 WAV 或 MP3 后重试。"
+_REMOTE_AUDIO_TIMEOUT = "音频转码超时，请重试。"
+_REMOTE_MODEL_LIMITS_UNAVAILABLE = "目标模型缺少可用的输入限制，请先完成模型校准。"
 
 
 def client() -> httpx.AsyncClient:
@@ -68,6 +84,65 @@ async def scheduler(connection: httpx.AsyncClient, method: str, path: str, **kwa
 
 def worker_deployment(row: dict) -> bool:
     return row.get("app_id") == settings.app_id and row.get("config", {}).get("mode") == MODE
+
+
+def remote_model_limits(model_id: str) -> dict:
+    """读取目标模型可用于分段的保守校准值。"""
+    limits = None
+    try:
+        limits = model_limits(model_id)
+    except HTTPException:
+        pass
+    if not isinstance(limits, dict):
+        try:
+            _, _, limits = model_spec(model_id)
+        except (KeyError, TypeError):
+            raise HTTPException(503, _REMOTE_MODEL_LIMITS_UNAVAILABLE) from None
+    limits = dict(limits)
+    # Worker 自身声明的模型上限也必须遵守；本地绑定可能面向不同节点的校准。
+    try:
+        _, _, worker_limits = model_spec(model_id)
+    except (KeyError, TypeError):
+        worker_limits = {}
+    for key in ("duration_seconds", "input_bytes", "sample_rate"):
+        if key in limits and key in worker_limits:
+            limits[key] = min(limits[key], worker_limits[key])
+    return limits
+
+
+def encode_wav_part(samples: np.ndarray) -> bytes:
+    """把已解码的段编码为 16 kHz 单声道 PCM16 WAV。"""
+    pcm = (np.clip(np.asarray(samples, dtype=np.float32), -1.0, 1.0) * 32767).astype("<i2").tobytes()
+    output = io.BytesIO()
+    with wave.open(output, "wb") as stream:
+        stream.setnchannels(1)
+        stream.setsampwidth(2)
+        stream.setframerate(16_000)
+        stream.writeframes(pcm)
+    return output.getvalue()
+
+
+def _audio_preparation_error(error: FullTranscriptionError) -> HTTPException:
+    if error.code in {"audio_file_too_large",}:
+        return HTTPException(413, _REMOTE_AUDIO_TOO_LARGE)
+    if error.code in {"too_many_audio_parts",}:
+        return HTTPException(413, _REMOTE_AUDIO_TOO_LONG)
+    if error.code in {"unsupported_audio", "empty_audio", "source_sample_rate_too_large",
+                      "source_channels_too_large"}:
+        return HTTPException(422, _REMOTE_AUDIO_UNSUPPORTED)
+    if error.code == "audio_decode_timeout":
+        return HTTPException(504, _REMOTE_AUDIO_TIMEOUT)
+    if error.code in {"model_not_calibrated", "invalid_model_calibration"}:
+        return HTTPException(503, _REMOTE_MODEL_LIMITS_UNAVAILABLE)
+    return HTTPException(error.status_code, _REMOTE_AUDIO_PREP_FAILED)
+
+
+def _remote_failure(code: str | None) -> HTTPException:
+    if code == "BACKEND_TRANSFER_CONFLICT":
+        return HTTPException(409, _REMOTE_INPUT_REJECTED)
+    if code == "WORKER_INPUT_OR_WEIGHTS_INVALID":
+        return HTTPException(409, _REMOTE_INPUT_REJECTED)
+    return HTTPException(409, "VOICE_COMPUTE_TRANSCRIPTION_FAILED")
 
 
 async def require_admin(identity: Identity = Depends(_verify_user)) -> None:
@@ -546,11 +621,79 @@ async def transcriptions(
     force_admission: bool = Form(False),
     identity: Identity = Depends(_verify_user),
 ):
-    data, parameters = await audio_input(file, language)
-    receipt, result = await execute_at(request, identity, deployment_id, executor_id, TASK_TYPE,
-                                       parameters, data, force_admission)
+    if force_admission and not _admin(identity):
+        raise HTTPException(403, "VOICE_COMPUTE_ADMIN_REQUIRED")
+    if file.size is not None and file.size > MAX_AUDIO_BYTES:
+        raise HTTPException(413, _REMOTE_AUDIO_TOO_LARGE)
+    try:
+        async with client() as connection:
+            path = await require_deployment(connection, deployment_id)
+            available = await scheduler(connection, "GET", f"{path}/models")
+            chosen = next((item for item in available["items"]
+                           if item["executor_id"] == executor_id and item["task_type"] == TASK_TYPE), None)
+    except HTTPException as error:
+        if error.detail == "BACKEND_TRANSFER_CONFLICT":
+            raise _remote_failure("BACKEND_TRANSFER_CONFLICT") from None
+        raise
+    if not chosen:
+        raise HTTPException(409, "VOICE_COMPUTE_PLACEMENT_UNAVAILABLE")
+
+    try:
+        limits = chosen.get("model_limits")
+        if not isinstance(limits, dict):
+            limits = remote_model_limits(chosen["model_id"])
+        policy = segment_policy(limits)
+    except FullTranscriptionError as error:
+        raise _audio_preparation_error(error) from None
+
+    with tempfile.TemporaryDirectory(prefix="vvoice-remote-") as directory:
+        cancel = asyncio.Event()
+        try:
+            decoded = await decode_upload(file, Path(directory), cancel)
+            parts = await asyncio.to_thread(split_parts, decoded.samples, policy)
+        except FullTranscriptionError as error:
+            raise _audio_preparation_error(error) from None
+        except (OSError, ValueError):
+            raise HTTPException(422, _REMOTE_AUDIO_UNSUPPORTED) from None
+
+        if not parts:
+            return {
+                "deployment_id": deployment_id,
+                "executor_id": executor_id,
+                "node_id": chosen["node_id"],
+                "task_id": None,
+                "parts_total": 0,
+                "transcription": merge_segment_transcripts([], [], decoded.duration),
+            }
+
+        results = []
+        offsets = []
+        receipt = None
+        for part in parts:
+            data = encode_wav_part(part.samples)
+            parameters = {
+                "size_bytes": len(data),
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "format": "wav",
+                "language": language,
+            }
+            try:
+                receipt, result = await execute_at(
+                    request, identity, deployment_id, executor_id, TASK_TYPE,
+                    parameters, data, force_admission, placement=chosen,
+                )
+            except HTTPException as error:
+                if error.detail == "BACKEND_TRANSFER_CONFLICT":
+                    raise _remote_failure("BACKEND_TRANSFER_CONFLICT") from None
+                raise
+            results.append(result)
+            offsets.append(part.start)
+
+    merged = merge_segment_transcripts(results, offsets, decoded.duration)
+    if receipt is None:
+        raise HTTPException(500, _REMOTE_AUDIO_PREP_FAILED)
     receipt.pop("model_id")
-    return {**receipt, "transcription": result}
+    return {**receipt, "parts_total": len(parts), "transcription": merged}
 
 
 async def audio_input(file: UploadFile, language: str = "") -> tuple[bytes, dict]:
@@ -649,14 +792,18 @@ async def read_output(connection, path: str, job: dict, file_id: str) -> bytes:
 
 
 async def execute_at(request: Request, identity: Identity, deployment_id: str, executor_id: str,
-                     task_type: str, parameters: dict, data: bytes = b"", force_admission: bool = False):
+                     task_type: str, parameters: dict, data: bytes = b"", force_admission: bool = False,
+                     placement: dict | None = None):
     if force_admission and not _admin(identity):
         raise HTTPException(403, "VOICE_COMPUTE_ADMIN_REQUIRED")
     async with client() as connection:
         path = await require_deployment(connection, deployment_id)
-        available = await scheduler(connection, "GET", f"{path}/models")
-        chosen = next((item for item in available["items"]
-                       if item["executor_id"] == executor_id and item["task_type"] == task_type), None)
+        if placement is None:
+            available = await scheduler(connection, "GET", f"{path}/models")
+            chosen = next((item for item in available["items"]
+                           if item["executor_id"] == executor_id and item["task_type"] == task_type), None)
+        else:
+            chosen = placement
         if not chosen:
             raise HTTPException(409, "VOICE_COMPUTE_PLACEMENT_UNAVAILABLE")
         key = uuid4().hex
@@ -679,7 +826,9 @@ async def execute_at(request: Request, identity: Identity, deployment_id: str, e
                 if state in {"succeeded", "failed", "cancelled"}:
                     completed = True
                     if state != "succeeded":
-                        raise HTTPException(409, "VOICE_COMPUTE_TRANSCRIPTION_FAILED")
+                        result = job.get("result")
+                        code = result.get("code") if isinstance(result, dict) else None
+                        raise _remote_failure(code)
                     if job["executor_id"] != executor_id or job["node_id"] != chosen["node_id"]:
                         raise HTTPException(502, "VOICE_COMPUTE_PLACEMENT_MISMATCH")
                     file_id = {SYNTHESIZE: "speech.mp3", EMBED: "embedding.json"}.get(task_type)
@@ -691,9 +840,14 @@ async def execute_at(request: Request, identity: Identity, deployment_id: str, e
                     payload_path = f"{path}/executions/{job['attempt_id']}/inputs/reference"
                     for offset in range(0, len(data), CHUNK_BYTES):
                         chunk = data[offset:offset + CHUNK_BYTES]
-                        reply = await scheduler(connection, "PUT", payload_path, params={"offset": offset}, content=chunk,
-                                                headers={"Content-Type": "application/octet-stream",
-                                                         "X-Scheduler-Fence": str(job["fence"])})
+                        try:
+                            reply = await scheduler(connection, "PUT", payload_path, params={"offset": offset}, content=chunk,
+                                                    headers={"Content-Type": "application/octet-stream",
+                                                             "X-Scheduler-Fence": str(job["fence"])})
+                        except HTTPException as error:
+                            if task_type == TASK_TYPE and error.detail == "BACKEND_TRANSFER_CONFLICT":
+                                raise _remote_failure("BACKEND_TRANSFER_CONFLICT") from None
+                            raise
                         if reply.get("received_bytes") != offset + len(chunk):
                             raise HTTPException(409, "VOICE_COMPUTE_INPUT_TRANSFER_FAILED")
                     uploaded_attempt = job["attempt_id"]

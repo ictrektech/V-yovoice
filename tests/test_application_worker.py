@@ -3,6 +3,7 @@ import base64
 import hashlib
 import json
 
+import numpy as np
 from fastapi.testclient import TestClient
 from fastapi import HTTPException
 import pytest
@@ -258,11 +259,13 @@ def test_remote_transcription_returns_only_the_selected_execution(monkeypatch):
 
     from vvoice import compute
     from vvoice.dialogue import Identity
+    from vvoice.full_transcription import DecodedAudio, SpeechPart
 
     deployment = "1" * 32
     executor = "app-remote-fixture"
     attempt = "attempt-one"
-    audio = b"test audio bytes"
+    samples = np.zeros(16000, dtype=np.float32)
+    audio = compute.encode_wav_part(samples)
     model = {
         "deployment_id": deployment, "model_id": "sensevoice-int8",
         "executor_id": executor, "node_id": "selected-orin",
@@ -271,6 +274,13 @@ def test_remote_transcription_returns_only_the_selected_execution(monkeypatch):
     observed = []
     actual_node = ["selected-orin"]
     forced = []
+
+    async def decode_upload(_file, _directory, _cancel):
+        return DecodedAudio(samples=samples, duration=1.0, source_sample_rate=48000,
+                            source_channels=1, source_sha256="fixture")
+
+    monkeypatch.setattr(compute, "decode_upload", decode_upload)
+    monkeypatch.setattr(compute, "split_parts", lambda _samples, _policy: [SpeechPart(0, 0.0, samples)])
 
     def exchange(request):
         path = request.url.path
@@ -335,6 +345,163 @@ def test_remote_transcription_returns_only_the_selected_execution(monkeypatch):
         assert approved.status_code == 200
     assert forced == [True]
     assert observed == ["queued", "assign", "upload"] * 3
+
+
+def test_remote_transcription_splits_audio_and_merges_parts(monkeypatch):
+    import httpx
+    from fastapi import FastAPI
+
+    from vvoice import compute
+    from vvoice.dialogue import Identity
+    from vvoice.full_transcription import DecodedAudio, SpeechPart
+
+    deployment = "2" * 32
+    executor = "remote-parts"
+    samples = np.zeros(12_000, dtype=np.float32)
+    parts = [SpeechPart(0, 0.0, samples[:8_000]), SpeechPart(1, 0.5, samples[8_000:])]
+    decoded = DecodedAudio(samples=samples, duration=0.75, source_sample_rate=48_000,
+                           source_channels=1, source_sha256="fixture")
+    submitted = []
+    uploaded = {}
+
+    async def decode_upload(_file, _directory, _cancel):
+        return decoded
+
+    monkeypatch.setattr(compute, "decode_upload", decode_upload)
+    monkeypatch.setattr(compute, "split_parts", lambda _samples, _policy: parts)
+    monkeypatch.setattr(compute, "remote_model_limits", lambda _model: {
+        "duration_seconds": 20, "sample_rate": 16_000, "input_bytes": 1_048_576,
+    })
+
+    def exchange(request):
+        path = request.url.path
+        task_id = f"task-{len(submitted)}"
+        attempt = f"attempt-{len(submitted)}"
+        record = {"task_id": task_id, "executor_id": executor,
+                  "attempt_id": None, "fence": 1, "node_id": "selected-orin"}
+        if path == f"/backend-deployments/{deployment}":
+            result = {"app_id": "com.ictrek.v-voice", "state": "running", "config": {"mode": compute.MODE}}
+        elif path == f"/backend-deployments/{deployment}/models":
+            result = {"items": [{
+                "deployment_id": deployment, "model_id": "sensevoice-int8",
+                "executor_id": executor, "node_id": "selected-orin",
+                "profile": "jetson-orin", "task_type": compute.TASK_TYPE,
+            }]}
+        elif path == "/tasks":
+            body = json.loads(request.content)
+            submitted.append(body)
+            task_id = f"task-{len(submitted)}"
+            record["task_id"] = task_id
+            result = {**record, "status": "queued"}
+        elif path.startswith("/tasks/task-"):
+            task_id = path.rsplit("/", 1)[-1]
+            index = int(task_id.rsplit("-", 1)[-1]) - 1
+            if task_id not in uploaded:
+                result = {**record, "task_id": task_id, "attempt_id": f"attempt-{index + 1}",
+                          "status": "assigned"}
+            else:
+                result = {**record, "task_id": task_id, "status": "succeeded",
+                          "result": {"text": ["hello", "world"][index]}}
+        elif "/executions/" in path:
+            attempt = path.split("/executions/", 1)[1].split("/", 1)[0]
+            index = int(attempt.rsplit("-", 1)[-1]) - 1
+            task_id = f"task-{index + 1}"
+            uploaded[task_id] = bytes(request.content)
+            result = {"received_bytes": len(uploaded[task_id])}
+        else:
+            raise AssertionError(path)
+        return httpx.Response(200, json={"code": "OK", "data": result})
+
+    monkeypatch.setattr(compute, "client", lambda: httpx.AsyncClient(
+        base_url="http://scheduler.test/", transport=httpx.MockTransport(exchange),
+    ))
+    app = FastAPI()
+    app.include_router(compute.router)
+    app.dependency_overrides[compute._verify_user] = lambda: Identity(subject="fixture", role="user")
+    with TestClient(app) as client:
+        response = client.post("/api/v1/compute/transcriptions",
+                               data={"deployment_id": deployment, "executor_id": executor},
+                               files={"file": ("sample.wav", b"source")})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["parts_total"] == 2
+    assert body["transcription"]["text"] == "hello world"
+    assert len(submitted) == 2
+    assert len(uploaded) == 2
+    assert all(item["parameters"]["format"] == "wav" for item in submitted)
+
+
+def test_remote_transcription_maps_worker_input_conflict(monkeypatch):
+    import httpx
+    from fastapi import FastAPI
+
+    from vvoice import compute
+    from vvoice.dialogue import Identity
+    from vvoice.full_transcription import DecodedAudio, SpeechPart
+
+    deployment = "3" * 32
+    executor = "remote-conflict"
+
+    async def decode_upload(_file, _directory, _cancel):
+        return DecodedAudio(samples=np.zeros(8_000, dtype=np.float32), duration=0.5,
+                            source_sample_rate=48_000, source_channels=1, source_sha256="fixture")
+
+    monkeypatch.setattr(compute, "decode_upload", decode_upload)
+    monkeypatch.setattr(compute, "split_parts", lambda samples, _policy: [SpeechPart(0, 0.0, samples)])
+    monkeypatch.setattr(compute, "remote_model_limits", lambda _model: {
+        "duration_seconds": 20, "sample_rate": 16_000, "input_bytes": 1_048_576,
+    })
+
+    def exchange(request):
+        path = request.url.path
+        if path == f"/backend-deployments/{deployment}":
+            result = {"app_id": "com.ictrek.v-voice", "state": "running", "config": {"mode": compute.MODE}}
+        elif path == f"/backend-deployments/{deployment}/models":
+            result = {"items": [{
+                "deployment_id": deployment, "model_id": "sensevoice-int8",
+                "executor_id": executor, "node_id": "selected-orin",
+                "profile": "jetson-orin", "task_type": compute.TASK_TYPE,
+            }]}
+        elif path == "/tasks":
+            result = {"task_id": "conflict-task", "executor_id": executor,
+                      "attempt_id": None, "fence": 1, "node_id": "selected-orin", "status": "queued"}
+        elif path == "/tasks/conflict-task":
+            result = {"task_id": "conflict-task", "executor_id": executor,
+                      "attempt_id": "conflict-attempt", "fence": 1,
+                      "node_id": "selected-orin", "status": "assigned"}
+        elif path == "/tasks/conflict-task/cancel":
+            result = {"task_id": "conflict-task", "status": "cancelled"}
+        elif "/executions/conflict-attempt/inputs/reference" in path:
+            return httpx.Response(409, json={"code": "BACKEND_TRANSFER_CONFLICT"})
+        else:
+            raise AssertionError(path)
+        return httpx.Response(200, json={"code": "OK", "data": result})
+
+    monkeypatch.setattr(compute, "client", lambda: httpx.AsyncClient(
+        base_url="http://scheduler.test/", transport=httpx.MockTransport(exchange),
+    ))
+    app = FastAPI()
+    app.include_router(compute.router)
+    app.dependency_overrides[compute._verify_user] = lambda: Identity(subject="fixture", role="user")
+    with TestClient(app) as client:
+        response = client.post("/api/v1/compute/transcriptions",
+                               data={"deployment_id": deployment, "executor_id": executor},
+                               files={"file": ("sample.wav", b"source")})
+    assert response.status_code == 409
+    assert response.json()["detail"] != "BACKEND_TRANSFER_CONFLICT"
+    assert response.json()["detail"] == compute._REMOTE_INPUT_REJECTED
+
+
+def test_remote_transcription_maps_preparation_limits():
+    from vvoice import compute
+    from vvoice.full_transcription import FullTranscriptionError
+
+    assert compute._audio_preparation_error(
+        FullTranscriptionError(413, "audio_file_too_large", "too large")
+    ).detail == compute._REMOTE_AUDIO_TOO_LARGE
+    assert compute._audio_preparation_error(
+        FullTranscriptionError(503, "invalid_model_calibration", "bad limits")
+    ).detail == compute._REMOTE_MODEL_LIMITS_UNAVAILABLE
 
 
 @pytest.mark.parametrize(('mode', 'shared_ready', 'expected'), [
