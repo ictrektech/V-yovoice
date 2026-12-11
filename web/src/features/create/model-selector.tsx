@@ -140,7 +140,7 @@ export function ModelSelector({ label, models, state, value, isDisabled, manage,
         if (option.value === 'manage') return <SelectorOption label={option.label} layout="inline" />;
         const isReady = optionReady.get(option.value) ?? false;
         return <HStack gap={2} vAlign="center" style={isReady ? undefined : { opacity: 0.68 }}>
-          <StatusDot variant={isReady ? 'success' : 'neutral'} label={isReady ? readyLabel : notReadyLabel} />
+          <span aria-hidden="true"><StatusDot variant={isReady ? 'success' : 'neutral'} label={isReady ? readyLabel : notReadyLabel} /></span>
           <SelectorOption label={option.label} description={option.description} layout="inline" />
         </HStack>;
       }}
@@ -150,7 +150,7 @@ export function ModelSelector({ label, models, state, value, isDisabled, manage,
         if (!picked) return text;
         const isReady = isModelReady(picked);
         return <HStack gap={2} vAlign="center">
-          <StatusDot variant={isReady ? 'success' : 'neutral'} label={isReady ? readyLabel : notReadyLabel} />
+          <span aria-hidden="true"><StatusDot variant={isReady ? 'success' : 'neutral'} label={isReady ? readyLabel : notReadyLabel} /></span>
           {text}
         </HStack>;
       }}
