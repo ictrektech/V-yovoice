@@ -38,6 +38,24 @@
 - 桌面端侧栏“我的声音”下面新增“社区音乐”，列出分享到 yovoice 社区的歌。点封套在 3D 唱机上播放：拖唱臂跳到别处，按住唱片可以搓碟，拖空白处转视角。唱机下面的读数显示唱针下正经过的纹路，以及转速、半径、电平和时间。对齐过的歌词逐字跟着走，点一句从那里放。可以按新到或热门排序，按标签和歌名筛选，喜欢一首歌；在“设置 › 社区”登录后可以只看自己的分享。
 - V-Scheduler 中已配置的运行中远端算力节点现在会在「语音生成」与「语音转写」页面直接显示，支持管理员原地一键部署模型、清晰展示部署等待进度，并支持全局错误提示自动消失。
 
+## [0.0.53] - 2026-12-11
+
+### English
+
+- Redesign Realtime dialogue with an editorial minimalist stage: an audio-reactive organic gradient orb with persona-matched palettes, an anchored circular call/hangup control with local microphone mute, live elapsed timer, and a bottom control dock for persona, language, and Voice / Transcript view switching.
+- Consolidate TTS, Speaker recognition, Hotword management, Realtime dialogue, and API documentation under a unified Service tools entry, aligning sidebar navigation and native transcription workflows.
+- Surface configured V-Scheduler remote compute nodes directly in Speech and Transcribe pages with in-place model deployment, unified progress indicators, and clearer node/model management.
+- Improve remote transcription reliability with automatic retry on transient first-worker failures and 16 kHz mono transcoding/splitting within target model limits.
+- Update the required V-Scheduler dependency to `>=0.0.191`.
+
+### 简体中文
+
+- 重新设计「实时对话」界面：新增随语音能量实时响应的氛围渐变球体（按角色匹配柔和色板）、球体下缘圆形通话/挂断控制与本地麦克风静音开关、通话计时，以及底部悬浮控制栏（角色选择、`语音 / 字幕` 视图切换、中英文切换）。
+- 将语音合成 TTS、声纹识别、热词管理、实时对话与 API 文档收拢至「服务工具」统一入口，优化侧栏导航与原生语音转写体验。
+- 在「语音生成」与「语音转写」页面直接展示 V-Scheduler 已配置的远端算力节点，支持原地一键部署模型与统一进度反馈，优化节点部署管理界面。
+- 提升远端语音转写稳定性：首个 worker 偶发失败时自动保留音频重试一次，并在主节点自动转码为 16 kHz 单声道及按模型限制分段调度。
+- 将 V-Scheduler 依赖版本更新至 `>=0.0.191`。
+
 ## [0.0.52] - 2026-12-09
 
 ### English
