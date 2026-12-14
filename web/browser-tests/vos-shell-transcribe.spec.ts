@@ -98,13 +98,15 @@ test('VOS 侧栏恢复上游顺序，移除重复标题栏，语音转写改用�
 
   await page.goto('/');
 
-  // 无多余浏览器预览标题栏，主侧栏只保留上游入口 + VOS 分组（模型与节点、服务工具）。
+  // 无多余浏览器预览标题栏，主侧栏只保留上游入口 + VOS 分组（模型与节点、API 文档）。
   await expect(page.locator('.browser-titlebar')).toHaveCount(0);
   await expect(page.getByTestId('nav-asr')).toHaveCount(0);
   await expect(page.getByTestId('nav-tts')).toHaveCount(0);
+  await expect(page.getByTestId('nav-service-tools')).toHaveCount(0);
+  await expect(page.getByTestId('nav-dialogue')).toHaveCount(0);
   await expect(page.getByTestId('nav-transcribe')).toBeVisible();
   await expect(page.getByTestId('nav-models')).toBeVisible();
-  await expect(page.getByTestId('nav-service-tools')).toBeVisible();
+  await expect(page.getByTestId('nav-api-docs')).toBeVisible();
 
   // 打开原生语音转写页，确认无旧 frontend/ iframe。
   await page.getByTestId('nav-transcribe').click();
@@ -133,10 +135,9 @@ test('VOS 侧栏恢复上游顺序，移除重复标题栏，语音转写改用�
   await expect(page.getByRole('tab', { name: '节点部署管理' })).toBeVisible();
   await expect(page.getByTestId('prepare-models')).toBeVisible();
 
-  await page.getByTestId('nav-service-tools').click();
-  await expect(page.getByTestId('service-tools-page')).toBeVisible();
-  await expect(page.getByRole('tab', { name: '语音合成 TTS' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'API 文档' })).toBeVisible();
+  await page.getByTestId('nav-api-docs').click();
+  await expect(page.getByTestId('api-documentation')).toBeVisible();
+  await expect(page.getByTestId('prepare-models')).toHaveCount(0);
 
   for (const width of [1440, 1024, 768]) {
     await page.setViewportSize({ width, height: 860 });

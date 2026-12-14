@@ -144,67 +144,6 @@ for (const weightMode of ['copy', 'shared'] as const) test(`VOS 语音识别页�
   await expect(form.getByText('这是一条测试转写')).toBeVisible();
 });
 
-test('VOS 合成与声纹表单可选择实际执行节点', async ({ page }) => {
-  test.skip(process.env.VITE_VOS !== 'true' || !process.env.VVOICE_SERVICE_DIST, '需要 VOS 构建');
-  const tts = { deployment_id: 'tts-deployment', executor_id: 'tts-executor', node_id: 'spark-b',
-    model_id: 'vits-zh', node_name: 'Spark B', profile: 'dgx-spark' };
-  const speaker = { ...tts, executor_id: 'speaker-executor', model_id: 'speaker-campplus-zh-en' };
-  await page.addInitScript(() => {
-    localStorage.setItem('v-voice-creator-locale', 'zh-CN');
-    window.vos_platform = { getState: async () => ({ locale: 'zh-CN' }), api: { v1000: { oauth2: {
-      authorize: async input => ({ code: 'fixture-code', state: input.state }),
-      token: async () => ({ access_token: 'fixture-token', expires_in: 3600 }),
-    } } } };
-  });
-  await page.route('**/studio-api/call', route => route.fulfill({ json: { result: { state: emptyState(), catalog: [], engine: { version: 'v0.9.1', minimum: 'v0.9.1' }, desktop: false } } }));
-  await page.route('**/service/**', route => {
-    const path = new URL(route.request().url()).pathname.split('/service/')[1];
-    if (path === 'runtime-config.js') return route.fulfill({ contentType: 'text/javascript', body: '' });
-    return route.fulfill({ path: resolve(process.env.VVOICE_SERVICE_DIST!, path || 'index.html') });
-  });
-  await page.route('**/api/v1/scheduler/binding', route => route.fulfill({ json: { configured: true } }));
-  await page.route('**/api/v1/creative-models', route => route.fulfill({ json: [] }));
-  await page.route('**/api/v1/speakers', route => route.fulfill({ json: [] }));
-  await page.route('**/api/v1/hotwords', route => route.fulfill({ json: [] }));
-  await page.route('**/api/v1/models', route => route.fulfill({ json: [
-    { key: tts.model_id, name: 'VITS', kind: 'tts', status: 'ready', languages: ['zh'], voices: { default: { sid: 0, language: 'zh' } } },
-    { key: speaker.model_id, name: 'CAM++', kind: 'speaker', status: 'ready', languages: ['zh'] },
-  ] }));
-  await page.route('**/api/v1/compute/placements?*', route => {
-    const kind = new URL(route.request().url()).searchParams.get('task_type');
-    return route.fulfill({ json: { items: [kind === 'voice.synthesize' ? tts : speaker] } });
-  });
-  await page.route('**/api/v1/compute/speech', route => {
-    expect(route.request().postDataJSON()).toMatchObject({ executor_id: tts.executor_id, deployment_id: tts.deployment_id });
-    return route.fulfill({ contentType: 'audio/mpeg', body: 'fixture', headers: {
-      'X-Execution-Node': tts.node_id, 'X-Execution-Executor': tts.executor_id, 'X-Execution-Deployment': tts.deployment_id,
-    } });
-  });
-  await page.route('**/api/v1/compute/speakers/identify', route => {
-    expect(route.request().postData()).toContain(speaker.executor_id);
-    return route.fulfill({ json: { ...speaker, result: { identified: false, ranked: [] } } });
-  });
-
-  await page.goto('/');
-  await page.getByTestId('nav-service-tools').click();
-  await page.getByRole('tab', { name: '语音合成 TTS' }).click();
-  const synth = page.frameLocator('iframe[title^="语音合成"]');
-  const synthNodes = synth.getByRole('combobox', { name: '执行节点' });
-  await expect(synthNodes).toHaveValue('local');
-  await synthNodes.selectOption(`${tts.deployment_id}:${tts.executor_id}`);
-  await synth.getByRole('button', { name: '生成语音' }).click();
-  await expect(synth.getByText('实际执行节点 Spark B · spark-b')).toBeVisible();
-
-  await page.getByRole('tab', { name: '声纹识别' }).click();
-  const voices = page.frameLocator('iframe[title^="声纹识别"]');
-  const voiceNodes = voices.getByRole('combobox', { name: '执行节点' });
-  await expect(voiceNodes).toHaveValue('local');
-  await voiceNodes.selectOption(`${speaker.deployment_id}:${speaker.executor_id}`);
-  await voices.locator('input[type=file]').nth(1).setInputFiles({ name: 'speaker.wav', mimeType: 'audio/wav', buffer: Buffer.from('sample') });
-  await voices.getByRole('button', { name: '开始识别' }).click();
-  await expect(voices.getByText('实际执行节点 Spark B · spark-b')).toBeVisible();
-});
-
 test('工作台的计算请求共用节点选择，取消和项目保存不携带节点', async ({ page }) => {
   test.skip(process.env.VITE_VOS !== 'true', '需要 VOS 构建');
   const target = { deployment_id: '00000000000000000000000000000001', node_id: 'spark-worker' };

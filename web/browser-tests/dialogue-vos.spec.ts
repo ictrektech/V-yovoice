@@ -27,8 +27,7 @@ test('没有麦克风时实时对话不可开始并给出明确提示', async ({
   }));
 
   await page.goto('/');
-  await page.getByTestId('nav-service-tools').click();
-  await page.getByRole('tab', { name: '实时对话' }).click();
+  await page.getByTestId('nav-dialogue').click();
   await expect(page.getByRole('heading', { name: '实时对话' })).toBeVisible();
   await expect(page.getByText('未找到麦克风，请连接输入设备后重试。')).toBeVisible();
   await expect(page.getByTestId('dialogue-start')).toBeDisabled();
@@ -104,8 +103,7 @@ test('实时对话先准备麦克风再连接会话', async ({ page }) => {
   }));
 
   await page.goto('/');
-  await page.getByTestId('nav-service-tools').click();
-  await page.getByRole('tab', { name: '实时对话' }).click();
+  await page.getByTestId('nav-dialogue').click();
   await page.getByTestId('dialogue-start').click();
   await expect.poll(() => page.evaluate(() => (
     window as unknown as { __dialogueEvents: string[] }
@@ -137,8 +135,8 @@ test('不支持的 profile 不显示实时对话入口', async ({ page }) => {
 
   await page.goto('/');
   await statusResponse;
-  await page.getByTestId('nav-service-tools').click();
-  await expect(page.getByRole('tab', { name: '实时对话' })).toHaveCount(0);
+  await expect(page.getByTestId('nav-dialogue')).toHaveCount(0);
+  await expect(page.getByTestId('nav-api-docs')).toBeVisible();
 });
 
 test('实时对话支持流式字幕视图切换、本地静音与挂断', async ({ page }) => {
@@ -216,8 +214,7 @@ test('实时对话支持流式字幕视图切换、本地静音与挂断', async
   }));
 
   await page.goto('/');
-  await page.getByTestId('nav-service-tools').click();
-  await page.getByRole('tab', { name: '实时对话' }).click();
+  await page.getByTestId('nav-dialogue').click();
   await page.getByTestId('dialogue-start').click();
 
   await expect(page.getByTestId('dialogue-hangup')).toBeVisible();

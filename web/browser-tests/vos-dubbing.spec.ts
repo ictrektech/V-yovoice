@@ -34,7 +34,7 @@ test('滚动侧栏后选中正确项目，字幕经 Scheduler 翻译并保留时
   await page.setViewportSize({ width: 1250, height: 680 });
   await page.goto('/');
   const sidebar = page.getByTestId('sidebar');
-  for (const id of ['models-category', 'models-creative-category', 'asr', 'tts', 'speaker', 'hotwords', 'text', 'story', 'music', 'characters', 'api-docs', 'settings', 'story']) {
+  for (const id of ['models', 'api-docs', 'text', 'transcribe', 'story', 'music', 'characters', 'settings', 'story']) {
     const button = sidebar.getByTestId(`nav-${id}`);
     await button.scrollIntoViewIfNeeded();
     await button.click();

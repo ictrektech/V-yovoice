@@ -14,6 +14,7 @@ export function applyServiceTheme(event: SyntheticEvent<HTMLIFrameElement>) {
       const name = theme[index];
       if (/^--(color-|spacing-|radius-|font-|border-|app-)/.test(name)) root.style.setProperty(name, theme.getPropertyValue(name));
     }
+    if (theme.colorScheme) root.style.colorScheme = theme.colorScheme;
     root.dataset.workbenchTheme = 'true';
   }
   frame.style.visibility = 'visible';

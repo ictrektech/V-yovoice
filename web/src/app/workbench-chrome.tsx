@@ -25,7 +25,6 @@ import { AboutDialog } from './about-dialog';
 import { SchedulerStatus } from '../features/api/scheduler-status';
 import { ModelManagement } from '../features/api/model-management';
 import { PrepareModels } from '../features/api/prepare-models';
-import { ServiceToolsPage, serviceToolTabs, type ServiceToolTab } from '../features/api/service-tools';
 import { WorkbenchExecutionNode } from '../features/api/workbench-node';
 import { noticeMessage } from '../shared/lib/call-error';
 import { formatActivity } from '../shared/i18n/format';
@@ -69,6 +68,8 @@ const StemStudio = lazy(() => import('../features/music/stem-studio').then(modul
 // 社区音乐带唱机渲染器，打开时再加载。
 const CommunityMusic = lazy(() => import('../features/community-music/community-music').then(module => ({ default: module.CommunityMusic })));
 const BookImport = lazy(() => import('../features/library/book-import').then(module => ({ default: module.BookImport })));
+const ApiDocumentation = lazy(() => import('../features/api/api-documentation').then(module => ({ default: module.ApiDocumentation })));
+const DialoguePage = lazy(() => import('../features/dialogue/dialogue-page').then(module => ({ default: module.DialoguePage })));
 
 // 工作台界面：导航、页面切换与各页面之间的协作；作品保存由 useDraftSession 负责。
 // 导航与面板、助手衔接、开场引导、生成校验、台词编辑与角色流程各在自己的 hook 里，这里只做拼装；hook 的调用顺序即 effect 的执行顺序。
@@ -78,12 +79,15 @@ export function WorkbenchChrome({ state, catalog, catalogRevision, engine, ready
   const uiLocale = isUiLocale(locale) ? locale : 'en';
   const [aboutOpen, setAboutOpen] = useState(false);
   const [dialogueAvailable, setDialogueAvailable] = useState(false);
-  const [serviceToolTab, setServiceToolTab] = useState<ServiceToolTab>('tts');
+  const [dialogueChecked, setDialogueChecked] = useState(false);
   useEffect(() => {
     if (!runtimeCapabilities.hasServiceTools) return;
     const controller = new AbortController();
     void fetchDialogueSupported(controller.signal).then(supported => {
-      if (!controller.signal.aborted) setDialogueAvailable(supported);
+      if (!controller.signal.aborted) {
+        setDialogueAvailable(supported);
+        setDialogueChecked(true);
+      }
     });
     return () => controller.abort();
   }, []);
@@ -91,6 +95,11 @@ export function WorkbenchChrome({ state, catalog, catalogRevision, engine, ready
   // 分轨工作台：分离完成或转 MIDI 完成后自动打开，版本菜单的“打开分轨”与编曲页的“分轨试听”也进入这里。
   const [studio, setStudio] = useState<StudioTarget | null>(null);
   const { navigation, inspectorPanel, isCollapsed, expand, toggleSidebar, page, setPage, visited, settingsFocus, openSettings, prepareOpen, setPrepareOpen, showInspector, setShowInspector, inspectorCollapsed, inspectorAvailable, toggleInspectorPanel } = useWorkbenchNavigation({ draft, catalog, preferences: state.preferences, overlay: !!studio, setActive, setError });
+  useEffect(() => {
+    if (runtimeCapabilities.hasServiceTools && dialogueChecked && !dialogueAvailable && page === 'dialogue') {
+      setPage('create');
+    }
+  }, [dialogueAvailable, dialogueChecked, page, setPage]);
   const previousVoices = useRef<Voice[]>([]);
   const [voicePicker, setVoicePicker] = useState<VoicePickerMode>(null);
   const [previewTrack, setPreviewTrack] = useState<Track | null>(null);
@@ -318,7 +327,7 @@ export function WorkbenchChrome({ state, catalog, catalogRevision, engine, ready
   const nowPlayingKeys = useHotkeyText('music.nowPlaying'), nowPlayingAria = useHotkeyAria('music.nowPlaying'), stemsKeys = useHotkeyText('music.stems');
   const backKeys = useHotkeyText('global.back'), backAria = useHotkeyAria('global.back');
   // 侧栏与下方各个浮层各自包一层边界：任一处渲染出错只影响它自己，工作区照常可用。
-  const sidebar = <PageBoundary name="sidebar" resetKey={draft.id}><SidebarNav page={page} setPage={setPage} catalog={catalog} catalogRevision={catalogRevision} openSettings={openSettings} newDraft={<NewProject creator={creator} hotkey={!!newKind} hidden={state.preferences.hiddenFeatures} locale={state.preferences.uiLocale} modelId={defaultModelId} modelFor={modelFor} create={newDraft} onError={onError} button={{ 'data-testid': 'nav-new', className: 'new-project', width: '100%', size: 'md' }} />} state={state} draft={draft} selectDraft={selectDraft} removeDraft={setDeleteTarget} resizable={navigation.props} /></PageBoundary>;
+  const sidebar = <PageBoundary name="sidebar" resetKey={draft.id}><SidebarNav page={page} setPage={setPage} dialogueAvailable={dialogueAvailable} catalog={catalog} catalogRevision={catalogRevision} openSettings={openSettings} newDraft={<NewProject creator={creator} hotkey={!!newKind} hidden={state.preferences.hiddenFeatures} locale={state.preferences.uiLocale} modelId={defaultModelId} modelFor={modelFor} create={newDraft} onError={onError} button={{ 'data-testid': 'nav-new', className: 'new-project', width: '100%', size: 'md' }} />} state={state} draft={draft} selectDraft={selectDraft} removeDraft={setDeleteTarget} resizable={navigation.props} /></PageBoundary>;
   const inspector = <InspectorSlot draft={draft} setDraft={setDraft} change={change} state={state} catalog={catalog} generate={generate} run={run} openSettings={openSettings} setShowInspector={setShowInspector} advanced={advanced} setAdvanced={setAdvanced} cues={cues} selectedCharacter={selectedCharacter} setVoicePicker={setVoicePicker} audition={audition} createVoice={createVoice} openCharacter={openCharacter} applyCharacter={applyCharacter} characterSelectorId={characterSelectorId} />;
   // 播放器工具栏右侧：打开当前音频所在位置（导出在“更多”菜单里），查看历史（语音生成是“历史生成”，音乐与编曲是本作品的“版本记录”），删除在历史里处理；音乐另有播放页。
   const historyLabel = t(projectKind(draft) === 'text' ? '@yovoice.history.generations' : '@yovoice.history.versions');
@@ -371,9 +380,6 @@ export function WorkbenchChrome({ state, catalog, catalogRevision, engine, ready
   // 生成与取消是两个不同的按钮（key 不同）：鼠标点了“生成”后焦点不会留在原地变成“取消生成”，再按空格不会误取消。
   const collapsedAction = busy ? <Button key="cancel" size="sm" icon={<LoaderCircle className="generation-spinner" />} label={t('@yovoice.create.cancelGenerate')} tooltip={withHotkey(t('@yovoice.create.cancelGenerate'), cancelKeys, undefined)} aria-keyshortcuts={cancelAria} onClick={() => run(() => call('operation.cancel'))} />
     : <Button key="generate" size="sm" variant="primary" label={generateLabel} tooltip={withHotkey(generateLabel, generateHint, undefined)} aria-keyshortcuts={draftHidden ? undefined : generateAria} isDisabled={!generateReady} onClick={generate} />;
-  const activeServiceTool: ServiceToolTab = serviceToolTabs.has(page) ? (page as ServiceToolTab) : serviceToolTab;
-  const serviceToolsActive = page === 'service-tools' || serviceToolTabs.has(page);
-  const preparePage = serviceToolsActive ? activeServiceTool : page;
   return <VStack className={`workbench ${isDesktop ? 'desktop' : 'preview'}`} style={{ '--app-nav': `${navigation.size}px`, '--app-inspector': `${inspectorPanel.size}px` } as CSSProperties} gap={0}>
     {runtimeCapabilities.hasBrowserTitlebar ? <HStack as="header" className="browser-titlebar" gap={2} vAlign="center"><Button label={navigation.isCollapsed ? t('@yovoice.app.expandSidebar') : t('@yovoice.app.collapseSidebar')} isIconOnly variant="ghost" size="sm" icon={<PanelLeft size={17} />} aria-expanded={!navigation.isCollapsed} onClick={toggleSidebar} />
       <b>yovoice</b><small>{t('@yovoice.app.browserPreview')}</small>
@@ -406,7 +412,8 @@ export function WorkbenchChrome({ state, catalog, catalogRevision, engine, ready
             <Suspense fallback={<p className="loading" role="status">{t('@yovoice.app.loading')}</p>}><TranscribePage state={state} active={page === 'transcribe'} openSettings={() => runtimeCapabilities.isVos ? setPage('models') : openSettings('qwen3-asr-0.6b-q8')} /></Suspense>
           </PageBoundary></VStack> : null}
           {runtimeCapabilities.hasServiceTools && (page === 'models' || page === 'models-creative' || page === 'models-nodes') ? <VStack className="page-panel" gap={0}><PageBoundary name="models"><ModelManagement category={page === 'models-creative' ? 'creative' : page === 'models-nodes' ? 'nodes' : 'speech'} onCategoryChange={next => setPage(next === 'creative' ? 'models-creative' : next === 'nodes' ? 'models-nodes' : 'models')} openPrepare={() => setPrepareOpen(true)} state={state} catalog={catalog} draft={draft} run={run} /></PageBoundary></VStack> : null}
-          {runtimeCapabilities.hasServiceTools && serviceToolsActive ? <VStack className="page-panel" gap={0}><PageBoundary name="service-tools"><ServiceToolsPage tab={activeServiceTool} onTabChange={next => { setServiceToolTab(next); setPage(next); }} dialogueAvailable={dialogueAvailable} openPrepare={() => setPrepareOpen(true)} /></PageBoundary></VStack> : null}
+          {runtimeCapabilities.hasServiceTools && dialogueAvailable && page === 'dialogue' ? <VStack className="page-panel" gap={0}><PageBoundary name="dialogue"><Suspense fallback={<p className="loading" role="status">{t('@yovoice.app.loading')}</p>}><DialoguePage /></Suspense></PageBoundary></VStack> : null}
+          {runtimeCapabilities.hasServiceTools && page === 'api-docs' ? <VStack className="page-panel" gap={0}><PageBoundary name="api-docs"><Suspense fallback={<p role="status">{t('@yovoice.app.loading')}</p>}><ApiDocumentation /></Suspense></PageBoundary></VStack> : null}
           {runtimeCapabilities.hasCommunityMusic && visited.has('community-music') ? <VStack id="community-music-panel" className="page-panel" gap={0} style={{ display: page === 'community-music' ? 'flex' : 'none' }}><PageBoundary name="community-music">
             <Suspense fallback={<p className="loading" role="status">{t('@yovoice.app.loading')}</p>}><CommunityMusic state={state} active={page === 'community-music'} /></Suspense>
           </PageBoundary></VStack> : null}
@@ -434,7 +441,7 @@ export function WorkbenchChrome({ state, catalog, catalogRevision, engine, ready
     {studio ? <PageBoundary name="stem-studio"><Suspense fallback={null}><StemStudio target={studio} history={state.history} project={studio.kind === 'midi' ? (studio.projectId === draft.id ? draft : state.drafts.find(item => item.id === studio.projectId)) : undefined}
       onClose={() => setStudio(null)} onExport={exportStems} onResplit={source => separateStems(source, true)} onDeleteStems={deleteStems} busy={busy} openSoundFonts={() => { setStudio(null); openSettings('musescore-general-sf2'); }} /></Suspense></PageBoundary> : null}
     {captionTarget ? <PageBoundary name="caption-export"><CaptionDialog state={state} generation={captionTarget} name={versionName(captionTarget)} onClose={() => setCaptionTarget(null)} /></PageBoundary> : null}
-    {prepareOpen ? <PrepareModels page={preparePage} state={state} catalog={catalog} draft={draft} run={run} close={() => setPrepareOpen(false)} /> : null}
+    {prepareOpen ? <PrepareModels page={page} state={state} catalog={catalog} draft={draft} run={run} close={() => setPrepareOpen(false)} /> : null}
     {runtimeCapabilities.isVos && aboutOpen ? <AboutDialog onClose={() => setAboutOpen(false)} /> : null}
     {creator.input}
     <PageBoundary name="hotkey-cheatsheet"><HotkeyCheatsheet page={page} disabled={!!state.preferences.hotkeys?.disabled} customize={() => openSettings(undefined, 'hotkeys')} /></PageBoundary>

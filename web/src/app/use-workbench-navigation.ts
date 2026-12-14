@@ -36,7 +36,8 @@ export function useWorkbenchNavigation({ draft, catalog, preferences, overlay, s
     if (isVos) {
       const saved = readLocal('yovoice-active-page');
       if (saved === 'asr') return 'transcribe';
-      const vosPages = ['create', 'text', 'transcribe', 'story', 'music', 'score', 'sfx', 'characters', 'models', 'models-creative', 'models-nodes', 'service-tools', 'tts', 'speaker', 'hotwords', 'dialogue', 'api-docs', 'settings'];
+      if (saved === 'tts' || saved === 'speaker' || saved === 'hotwords' || saved === 'service-tools') return 'api-docs';
+      const vosPages = ['create', 'text', 'transcribe', 'story', 'music', 'score', 'sfx', 'characters', 'models', 'models-creative', 'models-nodes', 'dialogue', 'api-docs', 'settings'];
       return saved && vosPages.includes(saved) ? saved : 'create';
     }
     return 'create';
@@ -49,7 +50,9 @@ export function useWorkbenchNavigation({ draft, catalog, preferences, overlay, s
   const current = useRef(page);
   current.current = page;
   const setPage = useCallback((rawNext: string) => {
-    const next = isVos && rawNext === 'asr' ? 'transcribe' : rawNext;
+    const next = isVos && rawNext === 'asr' ? 'transcribe'
+      : isVos && (rawNext === 'tts' || rawNext === 'speaker' || rawNext === 'hotwords' || rawNext === 'service-tools') ? 'api-docs'
+        : rawNext;
     if (next === current.current) { setPageNow(next); return; }
     withViewTransition(() => setPageNow(next), hasTransitionSource() ? 'open-project' : 'page');
   }, []);

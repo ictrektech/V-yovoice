@@ -104,11 +104,11 @@ transcription and soundfont previews require approved V-Scheduler model mappings
 results remain private until Scheduler confirms success. The desktop Ocho assistant,
 including its file and command tools, is unavailable in VOS. See the
 [integration record](docs/upstream-integration.md) for validation limits.
-The VOS sidebar provides dedicated Model management, ASR, original TTS, Speaker recognition,
-and Hotword management pages inside the workbench. They retain the original
-model cards, download/unload controls, transcription, speaker enrollment,
-identification and verification forms and existing API paths; the creative
-editor stays mounted when opening them. VOS userinfo uses integer `enable: 1`;
+The VOS sidebar exposes Realtime dialogue alongside Speech and Transcribe when supported,
+and groups Model management and API documentation in the VOS section below.
+The legacy ASR, original TTS, Speaker recognition and Hotword pages are no longer sidebar tabs,
+but their existing API paths and standalone service console remain available.
+The creative editor stays mounted when opening these pages. VOS userinfo uses integer `enable: 1`;
 disabled or malformed identities are rejected rather than treated as signed in.
 LAN HTTP uses secure random UUIDs and S256 PKCE without requiring WebCrypto.
 Automatic scheduling uses a VOS-authenticated, versioned server-to-server binding;

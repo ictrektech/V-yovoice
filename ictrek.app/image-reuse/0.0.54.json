@@ -15,10 +15,6 @@
     "image": "swr.cn-southwest-2.myhuaweicloud.com/ictrek/v-voice:arm_cu130_0.0.53",
     "reason": "仅修改 VOS Compose 冷启动挂载和拉取策略，复用已发布的服务镜像。"
   },
-  "VVOICE_L4T_IMAGE": {
-    "image": "swr.cn-southwest-2.myhuaweicloud.com/ictrek/v-voice:l4t_0.0.53",
-    "reason": "仅修改 VOS Compose 冷启动挂载和拉取策略，复用已发布的服务镜像。"
-  },
   "VVOICE_THOR_IMAGE": {
     "image": "swr.cn-southwest-2.myhuaweicloud.com/ictrek/v-voice:thor_0.0.53",
     "reason": "仅修改 VOS Compose 冷启动挂载和拉取策略，复用已发布的服务镜像。"
