@@ -6,6 +6,7 @@
 
 ### English
 
+- Fixed a possible 404 when opening V-Voice after an offline VOS cold boot with the required images already installed.
 - Desktop YuE2 style packs: download *YuE2 Instrumental* (songs with no vocals), *YuE2 Real Audio* (a sound closer to a real recording) or *Ethio-Music-YuE2* (Ethiopian styles) under Settings › Models › LoRA, then click Use in Music › Advanced › LoRA to load them with the recommended strength. The packs are community-made and licensed CC BY-NC 4.0, so music made with them is for non-commercial use only.
 - Importing a YuE2 LoRA detects whether it is for the composition or timbre stage and lists it there. Files it cannot map are rejected with the reason instead of failing at generation. Imported LoRAs can be deleted.
 - Downloading style packs, importing and deleting LoRAs moved to a new LoRA tab under Settings › Models. The music inspector keeps only picking the LoRA, its strength and the downloaded packs; *Manage* opens the tab.
@@ -23,6 +24,7 @@
 
 ### 简体中文
 
+- 修复本地镜像齐全时，VOS 断网冷启动后打开 V-Voice 可能出现 404 的问题。
 - 桌面端 YuE2 风格包：在“设置 › 模型 › LoRA”下载 *YuE2 Instrumental*（无人声的纯音乐）、*YuE2 Real Audio*（更像真实录音）或 *Ethio-Music-YuE2*（埃塞俄比亚风格），再在“音乐 › 高级设置 › LoRA”点“使用”按推荐强度挂上。风格包由社区制作，许可为 CC BY-NC 4.0，做出的音乐只能非商业使用。
 - 导入 YuE2 LoRA 时会识别它属于作曲还是音色阶段，放进对应列表；无法对应的文件会直接说明原因拒绝，不再到生成时才失败。导入的 LoRA 可以删除。
 - 下载风格包、导入和删除 LoRA 移到“设置 › 模型”新增的 LoRA 标签页。音乐检查器里只留选用：选 LoRA、调强度、使用已下载的风格包，点“管理”打开这个标签页。

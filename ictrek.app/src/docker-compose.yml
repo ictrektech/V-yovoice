@@ -1,3 +1,11 @@
+# 冷启动时 /var/run 会清空，显式声明 VOS 同路径挂载，让 Docker 可重建目录。
+x-v-voice-runtime: &v-voice-runtime
+  type: bind
+  source: /var/run/vos/apps/com.ictrek.v-voice
+  target: /var/run/vos/apps/com.ictrek.v-voice
+  bind:
+    create_host_path: true
+
 x-vvoice-env: &vvoice-env
   APP_VERSION: "__APP_VERSION__"
   VVOICE_DATA_DIR: /data
@@ -24,7 +32,7 @@ x-vvoice-env: &vvoice-env
 
 x-vvoice-base: &vvoice-base
   restart: unless-stopped
-  pull_policy: always
+  pull_policy: missing
   extra_hosts:
     - "host.docker.internal:host-gateway"
   networks:
@@ -32,6 +40,7 @@ x-vvoice-base: &vvoice-base
       aliases:
         - v-voice-backend
   volumes:
+    - *v-voice-runtime
     - ${VOS_APP_STORAGE_PATH}/data:/data
     - ${MODEL_HUB_SHARED_MODELS_PATH:-/data/vos_workspace/model_hub}:/modelhub:ro
   ports:

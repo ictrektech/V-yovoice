@@ -1,5 +1,11 @@
 # V-Voice VOS package
 
+## 断网冷启动 / Offline startup
+
+常规安装包使用 `pull_policy: missing` 复用本地版本镜像。冷启动时 Docker 可自动重建 `/var/run/vos/apps/com.ictrek.v-voice`。断网前请备齐所选 Profile 的镜像，并确保本地依赖可用。
+
+The standard package reuses cached versioned images. Docker can recreate the temporary runtime directory on cold boot. Offline startup requires all images for the selected profile and available local dependencies.
+
 中文逐步操作手册：[VOS V-Voice 正式发布流程](../.agents/runbooks/vos-v-voice-release.md)。
 
 The release contains one pull-mode package for seven mutually exclusive Profiles:
