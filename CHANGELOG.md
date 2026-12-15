@@ -46,7 +46,7 @@
 - Stream media uploads to remove the 28 MiB proxy limit while preserving the 500 MiB upload limit and hiding raw FFmpeg errors and temporary paths, and improve word-timestamp sentence segmentation across chunk boundaries.
 - Remove the VOS Service tools wrapper: promote Realtime dialogue to a top-level sidebar entry alongside Speech and Transcribe on supported profiles, and place API documentation directly next to Model management.
 - Fix a possible 404 when opening V-Voice after an offline VOS cold boot with the required images already installed.
-- Surface V-Scheduler 429 admission reason codes (such as `WAIT_MEMORY_HEADROOM`) in busy responses, and update the required V-Scheduler dependency to `>=0.0.203`.
+- Surface V-Scheduler 429 admission reason codes (such as `WAIT_MEMORY_HEADROOM`) in busy responses, and update the required V-Scheduler dependency to `>=0.0.209`.
 
 ### 简体中文
 
@@ -54,7 +54,7 @@
 - 支持流式媒体上传，解除 28 MiB 代理限制并保留 500 MiB 上限，隐藏 FFmpeg 原始报错与临时路径；优化逐字时间戳句级切分与跨分片边界处理。
 - 移除 VOS「服务工具」聚合入口：在支持的设备上将「实时对话」上提为与语音生成、语音转写并列的主侧栏入口，「API 文档」直接与「模型与节点」并列展示；原有服务 API 和独立服务控制台保持不变。
 - 修复本地镜像齐全时，VOS 断网冷启动后打开 V-Voice 可能出现 404 的问题。
-- 透传 V-Scheduler 准入 429 原因码（如 `WAIT_MEMORY_HEADROOM`），并将 V-Scheduler 依赖版本更新至 `>=0.0.203`。
+- 透传 V-Scheduler 准入 429 原因码（如 `WAIT_MEMORY_HEADROOM`），并将 V-Scheduler 依赖版本更新至 `>=0.0.209`。
 
 ## [0.0.53] - 2026-12-11
 
