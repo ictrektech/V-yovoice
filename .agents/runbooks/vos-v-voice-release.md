@@ -15,11 +15,11 @@
 本机同步和工具链自举使用固定脚本。同步默认只做 dry-run，确认后再加 `--apply`；`--bootstrap` 会安装或复用 `~/dev/toolchains` 下的 Node 22+ 和 Go 1.26+：
 
 ```bash
-python3 scripts/sync_build_source.py --host czy@10.144.144.232
-python3 scripts/sync_build_source.py --host czy@10.144.144.232 --apply --bootstrap
+python3 scripts/sync_build_source.py --host czy@192.168.1.201
+python3 scripts/sync_build_source.py --host czy@192.168.1.201 --apply --bootstrap
 ```
 
-按构建机重复：AMD CUDA 用 `czy@10.144.144.232`，Thor 用 `czy@192.168.1.229`，L4T 用 `czy@192.168.1.207`。脚本只接受 `~/dev/repos/V-yovoice`，校验目录所有权和符号链接，保护 `.git`、`.env`、缓存、模型目录和构建产物，不使用 `--delete-excluded`。`docker/build_image.sh` 会自动读取 `~/dev/build/v-yovoice/toolchain.env`。
+按构建机重复：AMD CUDA 用 `czy@192.168.1.201`，Thor/ARM CUDA 用 `czy@192.168.1.35`，L4T/ARM CPU 用 `czy@192.168.1.207`。脚本只接受 `~/dev/repos/V-yovoice`，校验目录所有权和符号链接，保护 `.git`、`.env`、缓存、模型目录和构建产物，不使用 `--delete-excluded`。`docker/build_image.sh` 会自动读取 `~/dev/build/v-yovoice/toolchain.env`。
 
 ## 1. 检查代码并提交
 
@@ -83,7 +83,7 @@ bash docker/build_image.sh --sheet l4t --dry-run
 
 正式发布必须验证表中全部七个 Profile。受影响的镜像用 `--sheet` 重建，通过镜像冒烟后推送并登记飞书。构建输入未受影响的 Profile 可以复用已有镜像，先确认该镜像可拉取且通过本次镜像冒烟，再在 `ictrek.app/image-reuse/<版本>.json` 记录。文件以镜像变量为键，每项包含 `image`（飞书表中该 Profile 的完整镜像引用）和 `reason`（构建输入未受影响的依据）。例如 `{"VVOICE_ARM_IMAGE":{"image":"swr.cn-southwest-2.myhuaweicloud.com/ictrek/v-voice:arm_0.0.42","reason":"ARM CPU 构建输入未变，冒烟验证通过"}}`。版本脚本先从飞书核对六组引用，打包时再校验最终安装包。
 
-Thor 构建使用独立的 Thor 运行库目录，默认 `~/dev/build/v-voice/thor-runtime`，可用 `VVOICE_THOR_RUNTIME_DIR` 覆盖；目录内轮子和 `docker/thor-runtime.sha256` 必须一致。DGX Spark 继续使用 `VVOICE_SPARK_RUNTIME_DIR` 指向的独立运行库，镜像内按部署 Profile 选择，不能用 Spark 轮子替代 Thor 验证。
+Thor 构建使用独立的 Thor 运行库目录，默认 `~/dev/build/v-voice/thor-runtime`，可用 `VVOICE_THOR_RUNTIME_DIR` 覆盖；目录内轮子和 `docker/thor-runtime.sha256` 必须一致。DGX Spark 继续使用 `VVOICE_SPARK_RUNTIME_DIR` 指向的独立运行库（未显式设置时自动探测 `~/dev/build/v-yovoice/spark-runtime` 或 `~/dev/build/v-voice/spark-runtime`），镜像内按部署 Profile 选择，不能用 Spark 轮子替代 Thor 验证。
 
 候选流程必须先构建，再冒烟，最后推送。不要使用默认的“构建并发布”组合命令，否则镜像会在冒烟前进入仓库和飞书。
 
@@ -192,7 +192,7 @@ python3 .agents/skills/vos-preflight-package/scripts/vos_preflight.py apply \
 
 ## 5. 整理 CHANGELOG 并触发正式发布
 
-仅在测试正常且已决定正式发版后执行本节。将根目录 CHANGELOG 的待发布内容归档到目标版本 `## [X.Y.Z] - YYYY-MM-DD`，保留 `Unreleased`，并包含内容对应的 `### English` 和 `### 简体中文`。
+仅在测试正常且已决定正式发版后执行本节。先再次确认 `ictrek.app/dependency-lock.json` 与最新已发布的 V-Scheduler 一致（如有漂移需先同步锁文件），再将根目录 CHANGELOG 的待发布内容归档到目标版本 `## [X.Y.Z] - YYYY-MM-DD`，保留 `Unreleased`，并包含内容对应的 `### English` 和 `### 简体中文`。
 
 先在各自构建机将所有已通过预检的候选镜像登记到对应飞书表：
 
@@ -222,10 +222,9 @@ git diff --check
 
 ```bash
 python3 scripts/release_doctor.py --version "$RELEASE_VERSION" \
-  --host czy@10.144.144.232=amd-cpu,amd-cuda \
-  --host <ARM64 build host>=arm-cpu,arm-cuda \
-  --host czy@192.168.1.207=jetson-orin \
-  --host czy@192.168.1.229=jetson-thor \
+  --host czy@192.168.1.201=amd-cpu,amd-cuda \
+  --host czy@192.168.1.207=arm-cpu,jetson-orin \
+  --host czy@192.168.1.35=arm-cuda,jetson-thor \
   --check-hosts --check-feishu --require-images
 ```
 

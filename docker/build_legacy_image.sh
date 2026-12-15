@@ -100,7 +100,16 @@ if [[ "$sheet" == thor_spark && "$build" == true ]]; then
   thor_runtime="${VVOICE_THOR_RUNTIME_DIR:-${HOME}/dev/build/v-voice/thor-runtime}"
   verify_runtime_dir "$thor_runtime" docker/thor-runtime.sha256 "Thor"
   build_args+=(--build-context "thor_runtime=$thor_runtime")
-  spark_runtime="${VVOICE_SPARK_RUNTIME_DIR:?set VVOICE_SPARK_RUNTIME_DIR to the validated GB10 CUDA wheel directory}"
+  spark_runtime="${VVOICE_SPARK_RUNTIME_DIR:-}"
+  if [[ -z "$spark_runtime" ]]; then
+    for candidate in "${HOME}/dev/build/v-yovoice/spark-runtime" "${HOME}/dev/build/v-voice/spark-runtime"; do
+      if [[ -d "$candidate" ]]; then
+        spark_runtime="$candidate"
+        break
+      fi
+    done
+  fi
+  : "${spark_runtime:?set VVOICE_SPARK_RUNTIME_DIR to the validated GB10 CUDA wheel directory}"
   (
     cd "$spark_runtime"
     sha256sum -c "$root_dir/docker/spark-runtime.sha256"

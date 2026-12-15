@@ -144,6 +144,29 @@ def check_git_and_tags(version: str) -> None:
             raise DoctorError(f"remote tag already exists: {tag}")
 
 
+def check_image_reuse_paths(reuse_file: Path, changed_files: list[str], baseline: str) -> None:
+    if not reuse_file.is_file():
+        return
+    affected = [path for path in changed_files if not path.startswith("ictrek.app/")]
+    if affected:
+        sample = ", ".join(affected[:5])
+        suffix = f" (+{len(affected) - 5} more)" if len(affected) > 5 else ""
+        reuse_label = reuse_file.relative_to(ROOT) if reuse_file.is_relative_to(ROOT) else reuse_file.name
+        raise DoctorError(
+            f"stale image-reuse manifest {reuse_label}: "
+            f"non-packaging files changed since {baseline}: {sample}{suffix}"
+        )
+
+
+def check_image_reuse(version: str) -> None:
+    reuse_file = ROOT / "ictrek.app/image-reuse" / f"{version}.json"
+    if not reuse_file.is_file():
+        return
+    prev_tag = git("describe", "--tags", "--abbrev=0", "--match", "v*")
+    changed = git("diff", "--name-only", f"{prev_tag}..HEAD").splitlines()
+    check_image_reuse_paths(reuse_file, [line for line in changed if line], prev_tag)
+
+
 def check_dependency_lock() -> None:
     lock = package.load_dependency_lock()
     manifest = yaml.safe_load((package.SRC / "manifest.yml").read_text(encoding="utf-8"))
@@ -246,6 +269,7 @@ def validate_host(
     profiles: tuple[str, ...],
     report: dict[str, str],
     min_free_gb: int,
+    warnings: list[str] | None = None,
 ) -> None:
     arch = normalize_arch(report.get("ARCH", ""))
     expected_arches = {PROFILE_ARCH[profile] for profile in profiles}
@@ -256,9 +280,11 @@ def validate_host(
         raise DoctorError(f"{host} architecture is {arch}, expected {expected_arch}")
     if not re.fullmatch(r"\d+\.\d+\.\d+.*", report.get("DOCKER", "")):
         raise DoctorError(f"{host} Docker is unavailable: {report.get('DOCKER') or 'no output'}")
-    for command_name, field in (("tmux", "TMUX"), ("flock", "FLOCK"), ("rsync", "RSYNC")):
+    for command_name, field in (("flock", "FLOCK"), ("rsync", "RSYNC")):
         if not report.get(field):
             raise DoctorError(f"{host} is missing {command_name}")
+    if not report.get("TMUX") and warnings is not None:
+        warnings.append(f"{host} is missing tmux")
     remote_user = report.get("REMOTE_USER", "")
     if not remote_user:
         raise DoctorError(f"{host} cannot determine the remote user")
@@ -308,6 +334,7 @@ def main() -> int:
         current = (ROOT / "ictrek.app/VERSION").read_text(encoding="utf-8").strip()
         check_version(current, args.version)
         check_git_and_tags(args.version)
+        check_image_reuse(args.version)
         release_notes.extract_notes(
             (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"),
             "v" + args.version,
@@ -323,7 +350,7 @@ def main() -> int:
             if missing:
                 warnings.append(f"build Profiles not checked: {', '.join(missing)}")
             for host, profiles in host_specs:
-                validate_host(host, profiles, inspect_host(host), args.min_free_gb)
+                validate_host(host, profiles, inspect_host(host), args.min_free_gb, warnings)
                 print(f"PASS host {host}: {', '.join(profiles)}")
                 for profile in profiles:
                     profile_warnings = []

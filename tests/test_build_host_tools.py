@@ -67,16 +67,20 @@ def test_remote_destination_must_be_dedicated_and_owned():
         sync.validate_remote({**info, "owner": "root"})
 
 
-def test_bootstrap_accepts_only_supported_tool_versions():
+def test_bootstrap_accepts_only_supported_tool_versions(tmp_path):
     required_go = bootstrap.required_go_version()
+    required_pnpm = bootstrap.required_pnpm_version()
 
+    assert required_pnpm == "9.15.2"
     assert bootstrap.node_ok("v22.23.5")
     assert not bootstrap.node_ok("v18.20.4")
     assert bootstrap.go_ok(f"go version go{required_go} linux/arm64", required_go)
     assert not bootstrap.go_ok("go version go1.25.0 linux/amd64", required_go)
-    env = bootstrap.env_content(Path("/home/czy/dev/toolchains"))
-    assert "/node/current/bin:/home/czy/dev/toolchains/go/current/bin" in env
+    (tmp_path / "python" / "current" / "bin").mkdir(parents=True)
+    env = bootstrap.env_content(tmp_path)
+    assert f"{tmp_path}/node/current/bin:{tmp_path}/go/current/bin:{tmp_path}/python/current/bin" in env
     assert "GOTOOLCHAIN=local" in env
+    assert 'TMPDIR="${TMPDIR:-/tmp}"' in env
 
 
 def test_bootstrap_detects_only_managed_toolchains(tmp_path):

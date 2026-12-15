@@ -54,10 +54,13 @@ def test_validate_host_accepts_ready_build_hosts():
 
 
 def test_validate_host_reports_actionable_capability_failures():
+    warnings = []
+    doctor.validate_host("czy@a", ("amd-cuda",), host_report(TMUX=""), 20, warnings)
+    assert warnings == ["czy@a is missing tmux"]
     with pytest.raises(doctor.DoctorError, match="Docker"):
         doctor.validate_host("czy@a", ("amd-cuda",), host_report(DOCKER="permission denied"), 20)
-    with pytest.raises(doctor.DoctorError, match="tmux"):
-        doctor.validate_host("czy@a", ("amd-cuda",), host_report(TMUX=""), 20)
+    with pytest.raises(doctor.DoctorError, match="flock"):
+        doctor.validate_host("czy@a", ("amd-cuda",), host_report(FLOCK=""), 20)
     with pytest.raises(doctor.DoctorError, match="architecture"):
         doctor.validate_host("czy@a", ("arm-cuda",), host_report(), 20)
     with pytest.raises(doctor.DoctorError, match="missing synced source"):
@@ -83,3 +86,14 @@ def test_candidate_version_must_be_newer():
     doctor.check_version("0.0.47", "0.0.48")
     with pytest.raises(doctor.DoctorError, match="newer"):
         doctor.check_version("0.0.48", "0.0.48")
+
+
+def test_stale_image_reuse_manifest_is_rejected(tmp_path):
+    reuse_dir = tmp_path / "ictrek.app" / "image-reuse"
+    reuse_dir.mkdir(parents=True)
+    reuse_file = reuse_dir / "0.0.54.json"
+    reuse_file.write_text("{}", encoding="utf-8")
+
+    doctor.check_image_reuse_paths(reuse_file, ["ictrek.app/src/docker-compose.yml"], "v0.0.53")
+    with pytest.raises(doctor.DoctorError, match="stale image-reuse manifest"):
+        doctor.check_image_reuse_paths(reuse_file, ["vvoice/admission.py"], "v0.0.53")
