@@ -7666,5 +7666,116 @@
   },
   "@yovoice.remoteVoice.localModelsHint": {
     "defaultMessage": "以下為主節點模型狀態，供複製或 NFS 共用節點使用。"
+  },
+  "@vvoice.import.title": {
+    "defaultMessage": "匯入知識庫"
+  },
+  "@vvoice.import.batch": {
+    "defaultMessage": "批次匯入知識庫"
+  },
+  "@vvoice.import.sendTo": {
+    "defaultMessage": "匯入到 "
+  },
+  "@vvoice.import.notice": {
+    "defaultMessage": "將錄音、目前字幕和時間戳記獨立儲存到 HybRAG。有權檢視文件的成員可以回聽。刪除本機記錄不會刪除知識庫副本。"
+  },
+  "@vvoice.import.choose": {
+    "defaultMessage": "選擇知識庫"
+  },
+  "@vvoice.import.send": {
+    "defaultMessage": "確認匯入"
+  },
+  "@vvoice.import.retry": {
+    "defaultMessage": "僅重試失敗項目"
+  },
+  "@vvoice.import.reload": {
+    "defaultMessage": "重新載入"
+  },
+  "@vvoice.import.update": {
+    "defaultMessage": "確認更新原文件"
+  },
+  "@vvoice.import.view": {
+    "defaultMessage": "檢視文件"
+  },
+  "@vvoice.import.attach": {
+    "defaultMessage": "補充原錄音"
+  },
+  "@vvoice.import.confirmAudio": {
+    "defaultMessage": "請確認是這筆轉寫對應的原始錄音，錯誤的錄音會導致引用錯位。"
+  },
+  "@vvoice.import.restoreError": {
+    "defaultMessage": "錄音儲存失敗，請檢查長度、格式和剩餘空間。"
+  },
+  "@vvoice.import.store": {
+    "defaultMessage": "前往應用程式商店"
+  },
+  "@vvoice.import.manualStore": {
+    "defaultMessage": "請在 VOS 應用程式商店中尋找 HybRAG。"
+  },
+  "@vvoice.import.empty": {
+    "defaultMessage": "沒有可寫入的文件知識庫，請先在 HybRAG 中建立或申請權限。"
+  },
+  "@vvoice.import.upgrade": {
+    "defaultMessage": "請升級 HybRAG 以支援轉寫匯入。"
+  },
+  "@vvoice.import.absent": {
+    "defaultMessage": "尚未安裝 HybRAG。"
+  },
+  "@vvoice.import.unavailable": {
+    "defaultMessage": "暫時無法連線到 HybRAG，請檢查安裝和執行狀態。"
+  },
+  "@vvoice.import.sending": {
+    "defaultMessage": "匯入中"
+  },
+  "@vvoice.import.indexing": {
+    "defaultMessage": "正在建立索引"
+  },
+  "@vvoice.import.existing": {
+    "defaultMessage": "已匯入此知識庫，未重複建立文件"
+  },
+  "@yovoice.error.unreadableRecording": {
+    "defaultMessage": "無法讀取音訊，請選擇包含有效音軌的完整檔案。"
+  },
+  "@vvoice.import.ready": {
+    "defaultMessage": "已可問答"
+  },
+  "@vvoice.import.disabled": {
+    "defaultMessage": "文件已停用"
+  },
+  "@vvoice.import.missing": {
+    "defaultMessage": "缺少原錄音"
+  },
+  "@vvoice.import.changed": {
+    "defaultMessage": "內容有變更"
+  },
+  "@vvoice.import.busy": {
+    "defaultMessage": "上次匯入進行中，請稍後重試"
+  },
+  "@vvoice.import.interrupted": {
+    "defaultMessage": "傳輸中斷，請重試"
+  },
+  "@vvoice.import.failed": {
+    "defaultMessage": "索引失敗"
+  },
+  "@vvoice.import.denied": {
+    "defaultMessage": "無寫入權限"
+  },
+  "@vvoice.import.different": {
+    "defaultMessage": "原錄音不符，請檢查檔案"
+  },
+  "@vvoice.import.invalid": {
+    "defaultMessage": "請檢查字幕和錄音格式"
+  },
+  "@vvoice.import.tooLarge": {
+    "defaultMessage": "錄音超過上傳限制"
+  },
+  "@vvoice.import.recording": {
+    "defaultMessage": "錄音"
+  },
+  "@vvoice.import.select": {
+    "defaultMessage": "選擇"
+  },
+  "@vvoice.import.selected": {
+    "defaultMessage": "已選"
   }
 }

@@ -158,6 +158,10 @@ func (s *Server) ServeHTTP(out http.ResponseWriter, r *http.Request) {
 	}
 	out.Header().Set("Cache-Control", "no-store")
 	switch {
+	case r.Method == "POST" && r.URL.Path == "/studio-api/transcript-media":
+		attachTranscriptMedia(out, r, w)
+	case r.Method == "GET" && r.URL.Path == "/studio-api/import-scope":
+		jsonReply(out, map[string]string{"scope": id})
 	case r.Method == "POST" && r.URL.Path == "/studio-api/call":
 		var call struct {
 			Method        string          `json:"method"`
@@ -315,6 +319,21 @@ func (s *Server) ServeHTTP(out http.ResponseWriter, r *http.Request) {
 		if e != nil || (parts[0] != "voices" && parts[0] != "outputs") {
 			http.NotFound(out, r)
 			return
+		}
+		// 旧记录可能内嵌浏览器 WebM 或 AAC，按需生成兼容音轨，保留原文件。
+		if parts[0] == "outputs" && r.URL.Query().Get("voice") == "1" {
+			ctx, cancel := context.WithTimeout(r.Context(), 15*time.Minute)
+			defer cancel()
+			prepared, ext, e := prepareTranscriptAudio(ctx, path, filepath.Ext(path), 0, false)
+			if e != nil {
+				http.Error(out, "audio", 422)
+				return
+			}
+			if prepared != path {
+				defer os.Remove(prepared)
+			}
+			out.Header().Set("X-Audio-Extension", ext)
+			path = prepared
 		}
 		http.ServeFile(out, r, path)
 	default:

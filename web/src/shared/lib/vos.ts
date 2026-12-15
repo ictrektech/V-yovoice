@@ -11,6 +11,7 @@ type OAuth = {
 };
 declare global { interface Window { vos_platform?: {
   api?: { v1000?: { oauth2?: OAuth } };
+  platform?: { openTab?: (options: { page: string } | { url: string; title: string }) => Promise<void> };
   getState?: () => Promise<{ locale?: unknown }>;
   broadcast?: { on: (event: 'locale-change', listener: (state: { locale?: unknown }) => void) => () => void };
 } } }
@@ -102,4 +103,15 @@ export async function vosMedia(kind: 'voices' | 'outputs', file: string) {
   const response = await vosFetch(`/studio-api/media/${kind}/${encodeURIComponent(file)}`);
   if (!response.ok) throw new Error('Audio unavailable');
   return URL.createObjectURL(await response.blob());
+}
+
+// 只访问同一平台固定的 HybRAG 路由，不向重定向地址发送身份信息。
+export function hybRagFetch(path: string, init?: RequestInit) {
+  return authenticatedFetch('/app/com.ictrek.hybrag/api/v1/knowledge-bases' + path, { ...init, redirect: 'error' });
+}
+
+export async function hybRagAbsent() {
+  const response = await authenticatedFetch('/v1000/app/detail?app_id=com.ictrek.hybrag');
+  const detail = await response.json();
+  return detail.code === 10007;
 }

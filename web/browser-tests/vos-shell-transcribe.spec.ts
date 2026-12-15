@@ -96,6 +96,32 @@ test('VOS 侧栏恢复上游顺序，移除重复标题栏，语音转写改用�
     });
   });
 
+  await page.route('**/studio-api/import-scope', route => route.fulfill({ json: { scope: 'alice' } }));
+  await page.route('**/studio-api/transcript-media?**', route => {
+    transcripts[0].audioFile = 'meeting.wav';
+    return route.fulfill({ json: transcripts[0] });
+  });
+  await page.route('**/studio-api/media/outputs/meeting.wav', route => route.fulfill({ body: 'RIFF', contentType: 'audio/wav' }));
+  await page.route('**/knowledge-bases?voice_targets=1', route => route.fulfill({ json: { voice_targets: [{ id: 'kb1', name: '研发会议' }] } }));
+  let attempts = 0;
+  const receipt = { id: 'doc1', version: 'v1', status: 'completed', ready: true, action: 'existing' };
+  await page.route('**/knowledge-bases/kb1/knowledge/voice/*', route => route.fulfill({ json: receipt }));
+  await page.route('**/knowledge-bases/kb1/knowledge/voice', route => {
+    const body = route.request().postDataBuffer()?.toString() ?? '';
+    if (attempts++ === 0) {
+      expect(body).toContain('远端原生转写成功');
+      expect(body).toContain('sample.wav');
+      return route.fulfill({ json: { ...receipt, status: 'failed', ready: false } });
+    }
+    if (attempts > 2) {
+      if (attempts === 3) return route.fulfill({ json: receipt });
+      if (attempts === 4) return route.fulfill({ json: { ...receipt, status: 'failed', ready: false } });
+      expect(body).toContain('tr-1');
+    }
+    expect(body).toContain('name="retry"');
+    expect(body).not.toContain('name="file"');
+    return route.fulfill({ json: receipt });
+  });
   await page.goto('/');
 
   // 无多余浏览器预览标题栏，主侧栏只保留上游入口 + VOS 分组（模型与节点、API 文档）。
@@ -128,6 +154,34 @@ test('VOS 侧栏恢复上游顺序，移除重复标题栏，语音转写改用�
     buffer: Buffer.from('RIFF0000WAVEfmt '),
   });
   await expect(page.getByText('远端原生转写成功')).toBeVisible();
+  await page.getByRole('button', { name: '导入知识库', exact: true }).click();
+  await page.getByRole('button', { name: '确认导入' }).click();
+  await expect(page.getByRole('dialog')).toContainText('索引失败');
+  await page.getByRole('button', { name: '仅重试失败项' }).click();
+  await expect(page.getByRole('dialog')).toContainText('已可问答');
+  expect(attempts).toBe(2);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // 批量导入的失败项重试不得重发成功的第一条。
+  await page.getByRole('button', { name: '返回转写列表' }).click();
+  await page.getByTestId('transcribe-page').locator('input[type="file"]').setInputFiles({
+    name: 'second.wav', mimeType: 'audio/wav', buffer: Buffer.from('RIFF0000WAVEfmt '),
+  });
+  await expect(page.getByRole('button', { name: '导入到 研发会议' })).toBeVisible();
+  await page.getByRole('button', { name: '返回转写列表' }).click();
+  const select = page.getByRole('button', { name: '选择', exact: true });
+  await expect(select).toHaveCount(2);
+  await select.first().click();
+  await select.first().click();
+  await page.getByRole('button', { name: '批量导入知识库' }).click();
+  await page.getByRole('button', { name: '确认导入' }).click();
+  await expect(page.getByRole('dialog')).toContainText('索引失败');
+  await page.getByRole('button', { name: '仅重试失败项' }).click();
+  await expect(page.getByRole('dialog').getByText('已可问答')).toHaveCount(1);
+  await expect(page.getByRole('dialog')).toContainText('未重复创建文档');
+  expect(attempts).toBe(5);
+  await page.keyboard.press('Escape');
 
   // 检查模型与节点、服务工具入口以及不同宽度下无横向溢出。
   await page.getByTestId('nav-models').click();

@@ -7666,5 +7666,116 @@
   },
   "@yovoice.remoteVoice.localModelsHint": {
     "defaultMessage": "Stato dei modelli del nodo principale per nodi in copia o NFS."
+  },
+  "@vvoice.import.title": {
+    "defaultMessage": "Import to HybRAG"
+  },
+  "@vvoice.import.batch": {
+    "defaultMessage": "Batch import"
+  },
+  "@vvoice.import.sendTo": {
+    "defaultMessage": "Import to "
+  },
+  "@vvoice.import.notice": {
+    "defaultMessage": "Save a separate copy of the recording, captions and timestamps in HybRAG. Document readers can listen even after you delete the local recording."
+  },
+  "@vvoice.import.choose": {
+    "defaultMessage": "Choose a knowledge base"
+  },
+  "@vvoice.import.send": {
+    "defaultMessage": "Import"
+  },
+  "@vvoice.import.retry": {
+    "defaultMessage": "Retry failed items"
+  },
+  "@vvoice.import.reload": {
+    "defaultMessage": "Reload"
+  },
+  "@vvoice.import.update": {
+    "defaultMessage": "Update existing document"
+  },
+  "@vvoice.import.view": {
+    "defaultMessage": "View document"
+  },
+  "@vvoice.import.attach": {
+    "defaultMessage": "Attach recording"
+  },
+  "@vvoice.import.confirmAudio": {
+    "defaultMessage": "Is this the original recording? Another file may misalign citations."
+  },
+  "@vvoice.import.restoreError": {
+    "defaultMessage": "Could not save the recording. Check duration, format and free space."
+  },
+  "@vvoice.import.store": {
+    "defaultMessage": "Open App Store"
+  },
+  "@vvoice.import.manualStore": {
+    "defaultMessage": "Find HybRAG in the VOS App Store."
+  },
+  "@vvoice.import.empty": {
+    "defaultMessage": "Create a document knowledge base in HybRAG or request write access."
+  },
+  "@vvoice.import.upgrade": {
+    "defaultMessage": "Update HybRAG to import transcripts."
+  },
+  "@vvoice.import.absent": {
+    "defaultMessage": "HybRAG is not installed."
+  },
+  "@vvoice.import.unavailable": {
+    "defaultMessage": "Cannot reach HybRAG. Check installation and service status."
+  },
+  "@vvoice.import.sending": {
+    "defaultMessage": "Importing"
+  },
+  "@vvoice.import.indexing": {
+    "defaultMessage": "Indexing"
+  },
+  "@vvoice.import.existing": {
+    "defaultMessage": "Already imported. No duplicate document was created."
+  },
+  "@yovoice.error.unreadableRecording": {
+    "defaultMessage": "Cannot read audio. Choose a complete file with a valid audio track."
+  },
+  "@vvoice.import.ready": {
+    "defaultMessage": "Ready for questions"
+  },
+  "@vvoice.import.disabled": {
+    "defaultMessage": "Document disabled"
+  },
+  "@vvoice.import.missing": {
+    "defaultMessage": "Recording unavailable"
+  },
+  "@vvoice.import.changed": {
+    "defaultMessage": "Content changed"
+  },
+  "@vvoice.import.busy": {
+    "defaultMessage": "Previous import in progress. Retry later."
+  },
+  "@vvoice.import.interrupted": {
+    "defaultMessage": "Transfer interrupted. Retry."
+  },
+  "@vvoice.import.failed": {
+    "defaultMessage": "Indexing failed"
+  },
+  "@vvoice.import.denied": {
+    "defaultMessage": "Write access required"
+  },
+  "@vvoice.import.different": {
+    "defaultMessage": "Recording mismatch. Check the source file."
+  },
+  "@vvoice.import.invalid": {
+    "defaultMessage": "Check captions and recording format"
+  },
+  "@vvoice.import.tooLarge": {
+    "defaultMessage": "Recording exceeds upload limit"
+  },
+  "@vvoice.import.recording": {
+    "defaultMessage": "Recording"
+  },
+  "@vvoice.import.select": {
+    "defaultMessage": "Select"
+  },
+  "@vvoice.import.selected": {
+    "defaultMessage": "Selected"
   }
 }

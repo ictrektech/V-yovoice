@@ -16,6 +16,8 @@ import { CueText } from '../create/subtitles';
 import { srtTime } from '../media/caption-export';
 import { saveCaptions, type CaptionFormat } from '../media/caption-dialog';
 import { editText, findHits, findRows, joinText, mergeNext, removeAt, replaceAll, splitAt } from './caption-edit';
+import { ImportButton } from './import-button';
+import { isVos } from '../../shared/lib/vos';
 import { TranscriptMenu } from './transcript-menu';
 
 // 每页显示的字幕行数：长录音有上千行，整页渲染输入框会拖慢输入。
@@ -394,6 +396,7 @@ export function TranscriptEditor({ transcript, active, onBack }: { transcript: T
         <Button size="sm" variant="ghost" isIconOnly icon={<Search />} label={t('@yovoice.transcribe.findToggle')} aria-pressed={searching}
           tooltip={withHotkey(t('@yovoice.transcribe.findToggle'), keys.find)} aria-keyshortcuts={aria.find}
           onClick={() => { setSearching(!searching); setPage(1); setNotice(''); }} />
+        {isVos && <ImportButton items={[transcript]} captions={captions} />}
         <DropdownMenu presentation="popover" alignment="end" hasChevron={false} isMenuOpen={exportOpen} onOpenChange={setExportOpen}
           button={{ label: t('@yovoice.transcribe.exportMenu'), icon: <Download />, size: 'sm', variant: 'primary', isDisabled: !captions.length,
             tooltip: withHotkey(t('@yovoice.transcribe.exportMenu'), keys.export), 'aria-keyshortcuts': aria.export }}

@@ -116,3 +116,44 @@ def test_invalid_scheduling_does_not_start_native_work(headers, broker):
         admission.Execution(headers).enter("asr")
     assert error.value.status_code == 422
     assert not broker
+
+
+@pytest.mark.parametrize(
+    ("json_payload", "json_error", "expected_detail"),
+    [
+        (
+            {"code": "WAIT_MEMORY_HEADROOM"},
+            None,
+            "Local compute resources are busy (WAIT_MEMORY_HEADROOM: insufficient available memory)",
+        ),
+        (
+            {"error": {"code": "QUEUE_FULL"}},
+            None,
+            "Local compute resources are busy (QUEUE_FULL)",
+        ),
+        (
+            None,
+            ValueError("not json"),
+            "Local compute resources are busy",
+        ),
+    ],
+)
+def test_controller_429_preserves_scheduler_reason_code(monkeypatch, json_payload, json_error, expected_detail):
+    class FakeResponse:
+        status_code = 429
+
+        def json(self):
+            if json_error is not None:
+                raise json_error
+            return json_payload
+
+    monkeypatch.setattr(admission.httpx, "post", lambda *args, **kwargs: FakeResponse())
+    config = {"url": "http://scheduler.invalid/api/v1", "token": "x" * 32}
+
+    with pytest.raises(HTTPException) as error:
+        admission.controller(config, "/permits", {"model_id": "asr"})
+
+    assert error.value.status_code == 429
+    assert error.value.detail == expected_detail
+    assert error.value.detail.startswith("Local compute resources are busy")
+    assert error.value.headers == {"Retry-After": "1"}

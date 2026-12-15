@@ -1,7 +1,7 @@
 import type { AlignedWord, Transcript, TranscriptCaption } from '../workbench';
 import { isDesktop } from './bridge';
 import { readLocal, removeLocal, writeLocal } from './local-store';
-import { decodeAudio, encodeWavFrames, toBase64 } from './sound';
+import { decodeAudio, encodeWavFrames } from './sound';
 import { isVos, schedulerFetch, selectWorkbenchNode, vosCall, vosFetch, type WorkbenchNode } from './vos';
 
 // 统一运行时能力边界：页面优先依赖此适配层，减少在业务组件中散落 isVos 判断。
@@ -75,8 +75,6 @@ export type TranscribeModel = {
 const workbenchNodeKey = 'vvoice-workbench-node';
 const transcribeTargetKey = 'vvoice-transcribe-target';
 const transcribeModelKey = 'vvoice-transcribe-model';
-// 单次 /studio-api/call 请求体上限 28 MiB，保留余量只随转写保存 15 MiB 以内的原音频。
-const maxEmbeddedAudioBytes = 15 * 1024 * 1024;
 
 export const workbenchChoiceKey = (row: WorkbenchNode) => `${row.deployment_id}:${row.node_id}`;
 export const transcribePlacementKey = (row: Pick<TranscribePlacement, 'deployment_id' | 'executor_id'>) =>
@@ -294,6 +292,7 @@ type RawTranscriptionPayload = {
 };
 
 async function readResponseError(response: Response): Promise<string> {
+  if (response.status === 415) return '@yovoice.error.unreadableRecording';
   const text = await response.text().catch(() => '');
   if (!text) return `HTTP ${response.status}`;
   try {
@@ -491,7 +490,7 @@ export async function transcribeOnVos(
 
   const normalized = normalizeTranscription(raw);
   const name = file.name.replace(/\.[^.]+$/, '').slice(0, 120);
-  const audioBase64 = file.size > 0 && file.size <= maxEmbeddedAudioBytes ? await toBase64(file) : '';
+
   const transcript = await vosCall<Transcript>('transcript.create', {
     name,
     text: normalized.text,
@@ -499,8 +498,18 @@ export async function transcribeOnVos(
     duration: normalized.duration,
     words: normalized.words,
     captions: normalized.captions,
-    audioBase64,
-    audioExt: audioBase64 ? fileExtension(file.name) : '',
   });
-  return { transcript, actualNode };
+  try {
+    return { transcript: await attachRecording(transcript.id, file, false, signal), actualNode };
+  } catch {
+    // 先保留转写结果，编辑页提供补充录音操作。
+    return { transcript, actualNode };
+  }
+}
+
+export async function attachRecording(id: string, file: File, restore = true, signal?: AbortSignal): Promise<Transcript> {
+  const params = new URLSearchParams({ id, ext: fileExtension(file.name), restore: restore ? '1' : '0' });
+  const response = await vosFetch('/studio-api/transcript-media?' + params, { method: 'POST', body: file, signal });
+  if (!response.ok) throw new Error(String(response.status));
+  return response.json();
 }

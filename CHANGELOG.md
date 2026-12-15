@@ -6,7 +6,6 @@
 
 ### English
 
-- Fixed a possible 404 when opening V-Voice after an offline VOS cold boot with the required images already installed.
 - Desktop YuE2 style packs: download *YuE2 Instrumental* (songs with no vocals), *YuE2 Real Audio* (a sound closer to a real recording) or *Ethio-Music-YuE2* (Ethiopian styles) under Settings › Models › LoRA, then click Use in Music › Advanced › LoRA to load them with the recommended strength. The packs are community-made and licensed CC BY-NC 4.0, so music made with them is for non-commercial use only.
 - Importing a YuE2 LoRA detects whether it is for the composition or timbre stage and lists it there. Files it cannot map are rejected with the reason instead of failing at generation. Imported LoRAs can be deleted.
 - Downloading style packs, importing and deleting LoRAs moved to a new LoRA tab under Settings › Models. The music inspector keeps only picking the LoRA, its strength and the downloaded packs; *Manage* opens the tab.
@@ -21,11 +20,9 @@
 - The yovoice skill has YuE2 tips from official docs and community tests: what style tags actually change, why `instrumental` in the style doesn't stop the vocals, matching syllables to notes, and when to use a LoRA.
 - On desktop, *Community Music* in the sidebar (below My Voices) lists songs shared to the yovoice community. Click a sleeve to play it on a 3D turntable: drag the tonearm to seek, hold the record to scratch, and drag the background to look around. A readout under the deck shows the groove passing under the stylus, with speed, radius, level and time. Aligned lyrics follow the song word by word, and clicking a line plays from there. Sort by newest or most played, filter by tag or title, like songs, and after signing in under Settings › Community show only your own shares.
 - Remote compute nodes configured in V-Scheduler now appear directly across Speech and Transcribe pages with in-place model deployment, clear progress feedback, and auto-dismissing error notices.
-- Removed the VOS Service tools wrapper: Realtime dialogue is now a top-level sidebar entry alongside Speech and Transcribe on supported profiles, and API documentation sits directly next to Model management. Legacy TTS, speaker recognition and hotword tabs are no longer shown in the workbench; the existing service APIs and standalone service console remain unchanged.
 
 ### 简体中文
 
-- 修复本地镜像齐全时，VOS 断网冷启动后打开 V-Voice 可能出现 404 的问题。
 - 桌面端 YuE2 风格包：在“设置 › 模型 › LoRA”下载 *YuE2 Instrumental*（无人声的纯音乐）、*YuE2 Real Audio*（更像真实录音）或 *Ethio-Music-YuE2*（埃塞俄比亚风格），再在“音乐 › 高级设置 › LoRA”点“使用”按推荐强度挂上。风格包由社区制作，许可为 CC BY-NC 4.0，做出的音乐只能非商业使用。
 - 导入 YuE2 LoRA 时会识别它属于作曲还是音色阶段，放进对应列表；无法对应的文件会直接说明原因拒绝，不再到生成时才失败。导入的 LoRA 可以删除。
 - 下载风格包、导入和删除 LoRA 移到“设置 › 模型”新增的 LoRA 标签页。音乐检查器里只留选用：选 LoRA、调强度、使用已下载的风格包，点“管理”打开这个标签页。
@@ -40,7 +37,24 @@
 - yovoice skill 补充了来自官方文档和社区对照测试的 YuE2 经验：哪些风格词真正起作用、为什么风格里写 `instrumental` 挡不住人声、字数与音符对齐、什么时候该用 LoRA。
 - 桌面端侧栏“我的声音”下面新增“社区音乐”，列出分享到 yovoice 社区的歌。点封套在 3D 唱机上播放：拖唱臂跳到别处，按住唱片可以搓碟，拖空白处转视角。唱机下面的读数显示唱针下正经过的纹路，以及转速、半径、电平和时间。对齐过的歌词逐字跟着走，点一句从那里放。可以按新到或热门排序，按标签和歌名筛选，喜欢一首歌；在“设置 › 社区”登录后可以只看自己的分享。
 - V-Scheduler 中已配置的运行中远端算力节点现在会在「语音生成」与「语音转写」页面直接显示，支持管理员原地一键部署模型、清晰展示部署等待进度，并支持全局错误提示自动消失。
-- 移除 VOS「服务工具」聚合入口：在支持的设备上「实时对话」上提为与语音生成、语音转写并列的主侧栏入口，「API 文档」直接与「模型与节点」并列展示。工作台不再显示旧版语音合成 TTS、声纹识别、热词管理标签；原有服务 API 和独立服务控制台保持不变。
+
+## [0.0.54] - 2026-12-15
+
+### English
+
+- In VOS, select a reviewed transcript or several history entries in Speech transcription to import recordings and captions into HybRAG, with multi-select history, failed-item retry, duplicate detection, and cited-excerpt playback in answers.
+- Stream media uploads to remove the 28 MiB proxy limit while preserving the 500 MiB upload limit and hiding raw FFmpeg errors and temporary paths, and improve word-timestamp sentence segmentation across chunk boundaries.
+- Remove the VOS Service tools wrapper: promote Realtime dialogue to a top-level sidebar entry alongside Speech and Transcribe on supported profiles, and place API documentation directly next to Model management.
+- Fix a possible 404 when opening V-Voice after an offline VOS cold boot with the required images already installed.
+- Surface V-Scheduler 429 admission reason codes (such as `WAIT_MEMORY_HEADROOM`) in busy responses, and update the required V-Scheduler dependency to `>=0.0.203`.
+
+### 简体中文
+
+- 在 VOS「语音转写」中支持将校对稿与录音一键导入 HybRAG，提供历史记录多选、失败重试、重复导入提示与确认更新，并支持在问答引用中点击时间范围回听片段。
+- 支持流式媒体上传，解除 28 MiB 代理限制并保留 500 MiB 上限，隐藏 FFmpeg 原始报错与临时路径；优化逐字时间戳句级切分与跨分片边界处理。
+- 移除 VOS「服务工具」聚合入口：在支持的设备上将「实时对话」上提为与语音生成、语音转写并列的主侧栏入口，「API 文档」直接与「模型与节点」并列展示；原有服务 API 和独立服务控制台保持不变。
+- 修复本地镜像齐全时，VOS 断网冷启动后打开 V-Voice 可能出现 404 的问题。
+- 透传 V-Scheduler 准入 429 原因码（如 `WAIT_MEMORY_HEADROOM`），并将 V-Scheduler 依赖版本更新至 `>=0.0.203`。
 
 ## [0.0.53] - 2026-12-11
 

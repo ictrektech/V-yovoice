@@ -14,6 +14,7 @@ import { formatTime, isRecognizer, transcribeSettings, type State, type Transcri
 import { LibraryEmpty, LibraryPage, Ticket, TicketStamp } from '../library/library-layout';
 import { WaveRing } from '../library/wave-ring';
 import { micError, RecordingMeter, useRecorder } from '../media/recorder';
+import { ImportButton } from './import-button';
 import { TranscriptEditor } from './transcript-editor';
 import { TranscriptMenu } from './transcript-menu';
 import { AudioTrackDialog } from './audio-track-dialog';
@@ -42,6 +43,7 @@ export function TranscribePage({ state, openSettings, active = false }: { state:
   const recordLimit = settings.maxMinutes * 60;
   const recorder = useRecorder(recordLimit);
   const [error, setError] = useState('');
+  const [checked, setChecked] = useState<string[]>([]);
   const [query, setQuery] = useState('');
   // 正在转写的文件名，显示在进行中的票根上。
   const [pendingName, setPendingName] = useState('');
@@ -219,7 +221,7 @@ export function TranscribePage({ state, openSettings, active = false }: { state:
   return <VStack className="transcribe-page" gap={0} data-testid="transcribe-page">
     {fileInput}
     {selection ? <AudioTrackDialog key={selection.id} name={selection.name} tracks={selection.tracks} onCancel={cancelSelection} onSelect={track => void selectTrack(track)} /> : null}
-    <LibraryPage title={t('@yovoice.transcribe.title')} controls={vosNode.controls} actions={visibleTranscripts.length ? <HStack className="transcribe-actions" gap={3} vAlign="center">{message ? notice : null}{sources('sm')}</HStack> : undefined}
+    <LibraryPage title={t('@yovoice.transcribe.title')} controls={vosNode.controls} actions={visibleTranscripts.length ? <HStack className="transcribe-actions" gap={3} vAlign="center">{message ? notice : null}{runtimeCapabilities.isVos && <ImportButton items={visibleTranscripts.filter(i => checked.includes(i.id))} />}{sources('sm')}</HStack> : undefined}
       query={query} onQueryChange={setQuery} searchLabel={t('@yovoice.transcribe.search')} noResults={t('@yovoice.library.noSearchResults')}
       searchRef={search} searchKeys={searchKeys} searchAria={searchAria}
       hasItems={visibleTranscripts.length > 0 || !!task} hasSearch={visibleTranscripts.length > 0} hasResults={shown.length > 0 || !!task} layout="tickets"
@@ -236,7 +238,12 @@ export function TranscribePage({ state, openSettings, active = false }: { state:
           eyebrow={<time dateTime={at}>{formatDateTime(at, locale, 'log')}</time>} excerpt={item.excerpt}
           title={<Button variant="ghost" className="project-title" label={name} onPointerEnter={overflowTitle} onClick={() => open(item.id)} />}
           stub={<TicketStamp value={formatTime(item.duration)} unit={t('@yovoice.library.duration')} />}
-          stubActions={<TranscriptMenu transcript={item} />} />;
+          stubActions={<HStack gap={1} vAlign="center">
+            {runtimeCapabilities.isVos && <Button size="sm" variant={checked.includes(item.id) ? 'primary' : 'ghost'}
+              label={t(checked.includes(item.id) ? '@vvoice.import.selected' : '@vvoice.import.select')} aria-pressed={checked.includes(item.id)}
+              onClick={() => setChecked(old => old.includes(item.id) ? old.filter(id => id !== item.id) : [...old, item.id])} />}
+            <TranscriptMenu transcript={item} />
+          </HStack>} />;
       })}
     </LibraryPage>
   </VStack>;

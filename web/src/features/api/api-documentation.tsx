@@ -18,6 +18,9 @@ export function ApiDocumentation() {
     >
       <h1 style={{ fontSize: 'var(--font-size-2xl)' }}>{t('@vvoice.nav.api')}</h1>
       <p className="muted">{t('@vvoice.api.hint')}</p>
+      <a href={locale.startsWith('zh') ? './voice-import.html' : './voice-import.en.html'} target="_blank" rel="noopener">
+        {locale.startsWith('zh') ? 'HybRAG 转写导入与引用回听 API' : 'HybRAG transcript import and audio citations API'}
+      </a>
     </VStack>
     <iframe key={src} onLoad={applyServiceTheme} title={t('@vvoice.nav.api')} src={src} style={serviceFrameStyle} />
   </VStack>;

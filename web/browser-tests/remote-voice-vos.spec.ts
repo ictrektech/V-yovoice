@@ -126,22 +126,37 @@ for (const weightMode of ['copy', 'shared'] as const) test(`VOS 语音识别页�
   await expect(node.getByText(/已在此节点登记/)).toBeVisible();
   await page.getByTestId('nav-transcribe').click();
 
-  const form = page.frameLocator('iframe[title="语音识别 ASR"]');
-  const nodes = form.getByRole('combobox', { name: '执行节点' });
-  await expect(nodes).toHaveValue('local');
-  await expect(nodes.locator('option[value=local]')).toHaveText('主节点（本机）');
-  await form.locator('input[type=file]').first().setInputFiles({ name: 'qa.wav', mimeType: 'audio/wav', buffer: Buffer.from('fixture') });
-  await form.getByRole('button', { name: '开始识别' }).click();
-  await expect(form.getByText('主节点转写结果')).toBeVisible();
-  await expect(form.getByText('实际执行节点 主节点（本机）')).toBeVisible();
-  await nodes.selectOption('second-deployment:second-executor');
-  await form.getByRole('button', { name: '开始识别' }).click();
-  await expect(form.getByText('执行回执与所选节点或执行器不一致。')).toBeVisible();
-  await expect(form.getByText('这是一条测试转写')).toHaveCount(0);
-  await form.getByRole('checkbox', { name: '本次直接放行' }).check();
-  await form.getByRole('button', { name: '开始识别' }).click();
-  await expect(form.getByText('实际执行节点 Spark B · worker-b')).toBeVisible();
-  await expect(form.getByText('这是一条测试转写')).toBeVisible();
+  // 转写已迁移到工作台，上传即开始，成功后进入字幕编辑页。
+  const records = new Map<string, {text: string; captions: unknown[]}>();
+  await page.route('**/studio-api/call', async route => {
+    const { method, data } = route.request().postDataJSON();
+    if (method === 'transcript.create') {
+      const id = String(records.size + 1);
+      records.set(id, data);
+      return route.fulfill({ json: { result: { id, name: data.name, excerpt: data.text, fileName: id + '.json', createdAt: new Date().toISOString() } } });
+    }
+    if (method === 'transcript.read') return route.fulfill({ json: { result: { ...records.get(data.id), words: [] } } });
+    return route.fallback();
+  });
+  await page.route('**/studio-api/transcript-media?**', route => route.fulfill({ status: 422 }));
+  const nodes = page.getByTestId('transcribe-node-controls').getByRole('combobox').first();
+  await expect(nodes).toContainText('主节点（本机）');
+  const upload = () => page.getByTestId('transcribe-page').locator('input[type=file]').first().setInputFiles({
+    name: 'qa.wav', mimeType: 'audio/wav', buffer: Buffer.from('RIFF0000WAVEfmt '),
+  });
+  await upload();
+  await expect(page.getByText('主节点转写结果')).toBeVisible();
+  await page.getByRole('button', { name: '返回转写列表' }).click();
+  await nodes.click();
+  await page.getByRole('option', { name: /Spark B/ }).click();
+  await upload();
+  await expect(page.getByText('执行回执与所选节点或执行器不一致。')).toBeVisible();
+  expect(records.size).toBe(1);
+  await page.getByRole('checkbox', { name: '本次直接放行' }).check();
+  await upload();
+  await expect(page.getByText('这是一条测试转写')).toBeVisible();
+  await page.getByRole('button', { name: '返回转写列表' }).click();
+  await expect(page.getByTestId('transcribe-actual-node')).toContainText('worker-b');
 });
 
 test('工作台的计算请求共用节点选择，取消和项目保存不携带节点', async ({ page }) => {

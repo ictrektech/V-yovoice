@@ -36,7 +36,8 @@ test('VOS 旧模型更新使用管理员共享更新接口，时间轴导入走�
     return route.fulfill({ json: { result: { state, catalog, catalogRevision: 'new-catalog', assistant: { available: false } } } });
   });
   await page.goto('/');
-  await page.getByTestId('nav-models-creative-category').click();
+  await page.getByTestId('nav-models').click();
+  await page.getByRole('tab', { name: '创作模型与音色库' }).click();
   await page.locator(`[data-model-id="${id}"]`).getByRole('button', { name: '更新', exact: true }).click();
   await expect.poll(() => updated).toBeTruthy();
   const progress = page.locator(`[data-model-id="${id}"] [role="progressbar"]`);

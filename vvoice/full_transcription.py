@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import logging
 import math
 import re
 from dataclasses import dataclass
@@ -188,7 +189,7 @@ async def _run_command(
         error = _read_tail(stderr_path)
         detail = "unsupported, invalid, or undecodable audio"
         if error:
-            detail += f": {error[-1000:]}"
+            logging.getLogger(__name__).warning("Audio decode failed: %s", error[-1000:])
         raise FullTranscriptionError(415, "unsupported_audio", detail)
     return stdout
 

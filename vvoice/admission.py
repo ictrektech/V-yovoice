@@ -125,7 +125,19 @@ def controller(config: dict, path: str, body: dict, key: str = "", operator: str
         if response.status_code == 403:
             raise HTTPException(403, "Scheduler authorization rejected")
         if response.status_code == 429:
-            raise HTTPException(429, "Local compute resources are busy", headers={"Retry-After": "1"})
+            code = ""
+            try:
+                payload = response.json()
+                code = str(payload.get("code") or (payload.get("error") or {}).get("code") or "").strip()
+            except ValueError:
+                code = ""
+            if code == "WAIT_MEMORY_HEADROOM":
+                detail = "Local compute resources are busy (WAIT_MEMORY_HEADROOM: insufficient available memory)"
+            elif code:
+                detail = f"Local compute resources are busy ({code})"
+            else:
+                detail = "Local compute resources are busy"
+            raise HTTPException(429, detail, headers={"Retry-After": "1"})
         if response.status_code != 200:
             raise HTTPException(503, "Scheduler admission rejected")
         value = response.json()

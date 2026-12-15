@@ -1,5 +1,9 @@
 ## V-Voice for VOS
 
+在 VOS「语音转写」中将校对稿和录音导入 HybRAG，支持历史记录多选、失败重试、重复检测和确认更新。点击问答引用的时间范围即可回听。 [使用说明与 API](web/public/voice-import.html)
+
+In VOS, select a reviewed transcript or several history entries in Speech transcription to import recordings and captions into HybRAG. Retry failed items, confirm edits and play cited excerpts in answers. [Workflow and API](web/public/voice-import.en.html)
+
 Open **Manage node deployments** under **Model Management → Speech and speaker models**. Choose a **Target node** and click **Deploy backend**. **Advanced options** shows the target image and optional CPU and memory limits. NFS models register automatically once the target can read the revision verified on the primary. With a separate Model Hub, select a model and click **Download on this node and register**. For copy mode, use **Local models** to check or install the model on the primary, then click **Prepare and register model** for the target. A policy change withdraws old placements from new requests while accepted jobs finish. Use **Execution node** in the speech recognition or synthesis form. Remote recognition is converted to 16 kHz mono on the primary and split by the target model's duration and byte limits before each part is submitted; oversized input returns a readable error instead of being sent as one large file. On the speaker identification page, the selector above the forms applies to enrollment, identification and verification. Use **Workbench execution node** for project generation and sound effects, subtitle cue regeneration, character previews, lyric alignment, melody planning and extraction, and score previews. Prepare every model used by the job on the selected deployment. The result shows the actual node.
 
 在「模型与节点 → 节点部署管理」选择节点、部署后端。节点卡片显示运行状态、硬件 Profile 与权重策略：NFS 节点会登记主节点已核验且目标可读取的同一版本；目标节点自管 Model Hub 时，用「在此节点下载并登记」；复制模式先在下方按需显示的「本机模型」清单准备主节点权重。权重设置切换期间等待已接收任务结束，再按新来源恢复登记。
