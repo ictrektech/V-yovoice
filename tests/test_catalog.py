@@ -9,7 +9,7 @@ from vvoice.runtime import synthesize
 
 
 def test_catalog_covers_every_runtime_interface() -> None:
-    assert len(ASR_FACTORIES) == 21
+    assert len(ASR_FACTORIES) == 22
     assert STREAMING_FACTORIES <= ASR_FACTORIES
     assert SPEAKER_FACTORIES == {"speaker_embedding"}
     assert TTS_FAMILIES == {"vits", "matcha", "kokoro", "zipvoice", "kitten", "pocket", "supertonic", "audio_cpp"}
@@ -73,6 +73,12 @@ def test_qwen3_asr_uses_native_sherpa_onnx_factory() -> None:
     assert item["runtime"]["files"]["encoder"] == "encoder.int8.onnx"
     assert item["modelscope_repo"] == "vivibit/v-voice-qwen3-asr-0.6b-int8"
     assert item["hotwords"] == {"supported": True, "formats": ["text", "file"], "score": False}
+
+    item_17b = next(model for model in catalog() if model["key"] == "qwen3-asr-1.7b")
+    assert item_17b["runtime"]["factory"] == "audio_cpp"
+    assert item_17b["runtime"]["family"] == "qwen3_asr"
+    assert item_17b["backend"] == "audio.cpp"
+    assert item_17b["modelscope_repo"] == "vivibit/v-voice-audiocpp-gguf"
 
 
 def test_zipformer_hotwords_use_bpe_modified_beam_search() -> None:

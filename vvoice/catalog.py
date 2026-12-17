@@ -18,7 +18,7 @@ ASR_FACTORIES = {
     "from_paraformer", "from_telespeech_ctc", "from_dolphin_ctc", "from_fire_red_asr_ctc",
     "from_medasr_ctc", "from_omnilingual_asr_ctc", "from_zipformer_ctc", "from_nemo_ctc",
     "from_nemo_canary", "from_whisper", "from_fire_red_asr", "from_cohere_transcribe",
-    "from_moonshine", "from_moonshine_v2", "from_tdnn_ctc", "from_wenet_ctc", "seaco_onnx",
+    "from_moonshine", "from_moonshine_v2", "from_tdnn_ctc", "from_wenet_ctc", "seaco_onnx", "audio_cpp",
 }
 # Factories valid on OnlineRecognizer for streaming-capable ASR descriptors.
 STREAMING_FACTORIES = {"from_transducer", "from_paraformer"}

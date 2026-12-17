@@ -115,6 +115,9 @@ class RuntimeRegistry:
     def unload(self, key: str | None = None) -> None:
         with self._lock:
             if key is None:
+                for value in self._items.values():
+                    if hasattr(value, "close"):
+                        value.close()
                 self._items.clear()
             else:
                 for cache_key in [
@@ -126,7 +129,9 @@ class RuntimeRegistry:
                     or candidate == f"tts:{key}"
                     or candidate == f"speaker:{key}"
                 ]:
-                    self._items.pop(cache_key, None)
+                    value = self._items.pop(cache_key, None)
+                    if value is not None and hasattr(value, "close"):
+                        value.close()
         _release_cpu_memory()
 
     def is_loaded(self, key: str) -> bool:
@@ -149,7 +154,9 @@ class RuntimeRegistry:
             self._items[key] = value
             evicted = False
             while len(self._items) > settings.max_loaded_models:
-                self._items.popitem(last=False)
+                _, dropped = self._items.popitem(last=False)
+                if hasattr(dropped, "close"):
+                    dropped.close()
                 evicted = True
         if evicted:
             _release_cpu_memory()
@@ -177,6 +184,14 @@ class RuntimeRegistry:
             if factory_name == "seaco_onnx":
                 from .seaco import SeacoRecognizer
                 return SeacoRecognizer(resolve_files(item), settings.num_threads)
+            if factory_name == "audio_cpp":
+                from .audiocpp import AudioCppRecognizer
+                return AudioCppRecognizer(
+                    model_path=resolve_files(item)["model"],
+                    family=item["runtime"]["family"],
+                    provider=_model_provider(key),
+                    num_threads=settings.num_threads,
+                )
             recognizer = _sherpa().OfflineRecognizer
             factory = getattr(recognizer, factory_name)
             values = _kwargs(item)
@@ -278,6 +293,10 @@ def _decode_segment(
             if task != "transcribe":
                 raise ValueError("SeACo supports transcription, not translation")
             result = recognizer.transcribe(samples, sample_rate, phrases)
+        elif factory_name == "audio_cpp":
+            if task != "transcribe":
+                raise ValueError("audio.cpp ASR supports transcription, not translation")
+            result = recognizer.transcribe(samples, sample_rate, language=language, hotwords=phrases)
         else:
             stream = (
                 recognizer.create_stream("/".join(phrases))

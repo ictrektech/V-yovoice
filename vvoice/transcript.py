@@ -5,6 +5,7 @@ import unicodedata
 from typing import Any
 
 _PUNCTUATION = re.compile(r"^[\s\.,!?;:'\"，。！？；：、…—\-]+$")
+_ASR_TEXT_PREFIX = re.compile(r"^\s*(?:language\s+[^\s<]+)?<asr_text>\s*")
 
 
 def _cjk(character: str) -> bool:
@@ -153,7 +154,7 @@ def merge_segment_transcripts(parts: list[dict[str, Any]], offsets: list[float],
 
 
 def normalize_transcript(parsed: dict[str, Any], duration: float) -> dict[str, Any]:
-    text = str(parsed.get("text") or "").strip()
+    text = _ASR_TEXT_PREFIX.sub("", str(parsed.get("text") or "")).strip()
     tokens = [str(value) for value in (parsed.get("tokens") or [])]
     timestamps = list(parsed.get("timestamps") or [])
     words = words_from_tokens(tokens, timestamps, duration)

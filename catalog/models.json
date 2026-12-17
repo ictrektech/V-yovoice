@@ -48,18 +48,27 @@
     },
     {
       "key": "qwen3-asr-1.7b",
-      "name": "Qwen3-ASR 1.7B INT8",
+      "name": "Qwen3-ASR 1.7B Q8",
       "kind": "asr",
       "family": "Qwen3-ASR",
-      "modelscope_repo": "vivibit/v-voice-qwen3-asr-1.7b-int8",
-      "description": "Higher-accuracy multilingual Qwen3-ASR 1.7B int8 export loaded natively by sherpa-onnx.",
+      "backend": "audio.cpp",
+      "modelscope_repo": "vivibit/v-voice-audiocpp-gguf",
+      "description": "Higher-accuracy multilingual Qwen3-ASR 1.7B Q8_0 GGUF model running via audio.cpp.",
       "languages": ["auto", "zh", "en", "yue", "ja", "ko", "de", "fr", "es", "ru", "pt", "it"],
       "hotwords": {"supported": true, "formats": ["text", "file"], "score": false},
       "runtime": {
-        "factory": "from_qwen3_asr",
-        "files": {"conv_frontend": "conv_frontend.onnx", "encoder": "encoder.int8.onnx", "decoder": "decoder.int8.onnx", "tokenizer": "tokenizer"},
-        "options": {"sample_rate": 16000, "feature_dim": 128}
-      }
+        "factory": "audio_cpp",
+        "family": "qwen3_asr",
+        "files": {"model": "Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf"},
+        "options": {"sample_rate": 16000}
+      },
+      "shared_files": [
+        {
+          "path": "Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
+          "size": 2473017600,
+          "sha256": "3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936"
+        }
+      ]
     },
     {
       "key": "paraformer-zh",
