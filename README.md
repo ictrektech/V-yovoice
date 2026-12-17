@@ -1,5 +1,7 @@
 ## V-Voice for VOS
 
+开发评测见[中文语音转写离线快测](docs/asr-quick.md)。在 Linux NVIDIA 构建机上用同一批 100 条样本比较模型，生成可回听的 HTML 报告与 JSON 明细。
+
 在 VOS「语音转写」中将校对稿和录音导入 HybRAG，支持历史记录多选、失败重试、重复检测和确认更新。点击问答引用的时间范围即可回听。 [使用说明与 API](web/public/voice-import.html)
 
 In VOS, select a reviewed transcript or several history entries in Speech transcription to import recordings and captions into HybRAG. Retry failed items, confirm edits and play cited excerpts in answers. [Workflow and API](web/public/voice-import.en.html)
