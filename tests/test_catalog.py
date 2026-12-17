@@ -67,18 +67,14 @@ def test_every_catalog_entry_is_vivibit_modelscope_repo() -> None:
         assert not Path(next(iter(item["runtime"]["files"].values()))).is_absolute()
 
 
-def test_qwen3_asr_uses_native_sherpa_onnx_factory() -> None:
-    item = next(model for model in catalog() if model["key"] == "qwen3-asr-0.6b")
-    assert item["runtime"]["factory"] == "from_qwen3_asr"
-    assert item["runtime"]["files"]["encoder"] == "encoder.int8.onnx"
-    assert item["modelscope_repo"] == "vivibit/v-voice-qwen3-asr-0.6b-int8"
-    assert item["hotwords"] == {"supported": True, "formats": ["text", "file"], "score": False}
-
-    item_17b = next(model for model in catalog() if model["key"] == "qwen3-asr-1.7b")
-    assert item_17b["runtime"]["factory"] == "audio_cpp"
-    assert item_17b["runtime"]["family"] == "qwen3_asr"
-    assert item_17b["backend"] == "audio.cpp"
-    assert item_17b["modelscope_repo"] == "vivibit/v-voice-audiocpp-gguf"
+def test_qwen3_asr_uses_audiocpp_backend() -> None:
+    for key in ("qwen3-asr-0.6b", "qwen3-asr-1.7b"):
+        item = next(model for model in catalog() if model["key"] == key)
+        assert item["runtime"]["factory"] == "audio_cpp"
+        assert item["runtime"]["family"] == "qwen3_asr"
+        assert item["backend"] == "audio.cpp"
+        assert item["modelscope_repo"] == "vivibit/v-voice-audiocpp-gguf"
+        assert item["hotwords"] == {"supported": True, "formats": ["text", "file"], "score": False}
 
 
 def test_zipformer_hotwords_use_bpe_modified_beam_search() -> None:

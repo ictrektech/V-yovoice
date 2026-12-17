@@ -33,18 +33,27 @@
     },
     {
       "key": "qwen3-asr-0.6b",
-      "name": "Qwen3-ASR 0.6B INT8",
+      "name": "Qwen3-ASR 0.6B Q8",
       "kind": "asr",
       "family": "Qwen3-ASR",
-      "modelscope_repo": "vivibit/v-voice-qwen3-asr-0.6b-int8",
-      "description": "Multilingual Qwen3-ASR 0.6B inference through the native sherpa-onnx offline recognizer.",
+      "backend": "audio.cpp",
+      "modelscope_repo": "vivibit/v-voice-audiocpp-gguf",
+      "description": "Multilingual Qwen3-ASR 0.6B Q8_0 GGUF model running via audio.cpp.",
       "languages": ["auto", "zh", "en", "yue", "ja", "ko", "de", "fr", "es", "ru", "pt", "it"],
       "hotwords": {"supported": true, "formats": ["text", "file"], "score": false},
       "runtime": {
-        "factory": "from_qwen3_asr",
-        "files": {"conv_frontend": "conv_frontend.onnx", "encoder": "encoder.int8.onnx", "decoder": "decoder.int8.onnx", "tokenizer": "tokenizer"},
-        "options": {"sample_rate": 16000, "feature_dim": 128}
-      }
+        "factory": "audio_cpp",
+        "family": "qwen3_asr",
+        "files": {"model": "Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-q8_0.gguf"},
+        "options": {"sample_rate": 16000}
+      },
+      "shared_files": [
+        {
+          "path": "Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-q8_0.gguf",
+          "size": 1151279968,
+          "sha256": "5c53bbb9a6b2ade85c16c290c560658ca18b78a23c323378528f1f945683fcbe"
+        }
+      ]
     },
     {
       "key": "qwen3-asr-1.7b",
