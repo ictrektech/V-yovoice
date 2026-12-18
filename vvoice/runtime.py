@@ -119,6 +119,7 @@ class RuntimeRegistry:
                     if hasattr(value, "close"):
                         value.close()
                 self._items.clear()
+                value = None
             else:
                 for cache_key in [
                     candidate
@@ -132,6 +133,7 @@ class RuntimeRegistry:
                     value = self._items.pop(cache_key, None)
                     if value is not None and hasattr(value, "close"):
                         value.close()
+                    value = None
         _release_cpu_memory()
 
     def is_loaded(self, key: str) -> bool:
@@ -157,6 +159,7 @@ class RuntimeRegistry:
                 _, dropped = self._items.popitem(last=False)
                 if hasattr(dropped, "close"):
                     dropped.close()
+                dropped = None
                 evicted = True
         if evicted:
             _release_cpu_memory()
