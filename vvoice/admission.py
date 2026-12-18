@@ -70,7 +70,7 @@ def model_limits(model: str) -> dict | None:
     limits = config["model_limits"].get(model)
     expected = ({"text_characters", "speed_min", "speed_max"} if model == "kokoro-multilang"
                 else {"duration_seconds", "sample_rate", "hotwords_characters", "input_bytes"}
-                if model in {"sensevoice-int8", "qwen3-asr-0.6b", "qwen3-asr-1.7b"} else set())
+                if model in {"sensevoice-int8", "qwen3-asr-0.6b", "qwen3-asr-1.7b", "cohere-transcribe-2.0"} else set())
     if not isinstance(limits, dict) or not expected or set(limits) != expected:
         raise HTTPException(503, "Complete model input calibration required")
     if any(type(value) not in (int, float) or not math.isfinite(value) or value < 0 or (value == 0 and name not in {"hotwords_characters", "negative_prompt_characters"}) for name, value in limits.items()):

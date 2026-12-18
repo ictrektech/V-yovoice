@@ -69,7 +69,7 @@ def test_invalid_or_incomplete_calibration_fails_closed(calibrated):
         admission.model_limits("whisper-tiny")
 
 
-@pytest.mark.parametrize("model", ["qwen3-asr-0.6b", "qwen3-asr-1.7b"])
+@pytest.mark.parametrize("model", ["qwen3-asr-0.6b", "qwen3-asr-1.7b", "cohere-transcribe-2.0"])
 def test_qwen_requires_own_approval_and_complete_limits(calibrated, model):
     client = TestClient(app)
     assert client.get(f"/api/v1/models/{model}/input-limits").status_code == 503

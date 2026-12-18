@@ -38,6 +38,20 @@
 - 桌面端侧栏“我的声音”下面新增“社区音乐”，列出分享到 yovoice 社区的歌。点封套在 3D 唱机上播放：拖唱臂跳到别处，按住唱片可以搓碟，拖空白处转视角。唱机下面的读数显示唱针下正经过的纹路，以及转速、半径、电平和时间。对齐过的歌词逐字跟着走，点一句从那里放。可以按新到或热门排序，按标签和歌名筛选，喜欢一首歌；在“设置 › 社区”登录后可以只看自己的分享。
 - V-Scheduler 中已配置的运行中远端算力节点现在会在「语音生成」与「语音转写」页面直接显示，支持管理员原地一键部署模型、清晰展示部署等待进度，并支持全局错误提示自动消失。
 
+## [0.0.55] - 2026-12-18
+
+### English
+
+- Switch `qwen3-asr-0.6b` and `qwen3-asr-1.7b` offline ASR inference in VOS to `audio.cpp` (GGUF Q8_0), resolving ONNX dynamic INT8 decoding regressions while reducing memory usage and latency.
+- Upgrade bundled `audio.cpp` to `v0.9.8-mr3-acemusic` and add `cohere-transcribe-2.0` (2B Q8_0 GGUF, 14 languages, verbatim transcription) with independent V-Scheduler approval and input calibration; the transcription API contract is unchanged.
+- Update the required V-Scheduler dependency to `>=0.1.13`.
+
+### 简体中文
+
+- 将 VOS 中 `qwen3-asr-0.6b` 与 `qwen3-asr-1.7b` 离线语音转写切换至 `audio.cpp`（GGUF Q8_0）后端，消除 ONNX 动态 INT8 解码崩溃并显著降低延迟与显存占用。
+- 升级内置 `audio.cpp` 至 `v0.9.8-mr3-acemusic`，新增 `cohere-transcribe-2.0`（2B Q8_0 GGUF，支持 14 种语言与默认逐字转写），采用独立的 V-Scheduler 审批与输入校准，转写 API 契约保持不变。
+- 将 V-Scheduler 依赖版本更新至 `>=0.1.13`。
+
 ## [0.0.54] - 2026-12-15
 
 ### English

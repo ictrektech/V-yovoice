@@ -160,7 +160,10 @@ The [versioned plugin download](https://github.com/ictrektech/V-yovoice/releases
 points at the current plugin release; check host compatibility before upgrading.
 The plugin can also dictate speech into the unsent chat draft, with recognition kept separate from message submission.
 Qwen3-ASR 0.6B and 1.7B accept their own approved duration, source sample-rate,
-encoded-byte and hotword limits; they do not inherit SenseVoice approval. The ASR
+encoded-byte and hotword limits; they do not inherit SenseVoice approval.
+`cohere-transcribe-2.0` (2B Q8_0 GGUF via `audio.cpp`, 14 languages, verbatim by
+default, no hotwords) likewise requires its own device-measured calibration and
+V-Scheduler approval, while keeping the transcription API contract unchanged. The ASR
 selector distinguishes downloaded files from inference approval on this device
 and disables models missing approval or a valid input calibration. Resource
 availability is still checked for every request. Calibration values must come

@@ -77,6 +77,16 @@ def test_qwen3_asr_uses_audiocpp_backend() -> None:
         assert item["hotwords"] == {"supported": True, "formats": ["text", "file"], "score": False}
 
 
+def test_cohere_transcribe_uses_audiocpp_backend() -> None:
+    item = next(model for model in catalog() if model["key"] == "cohere-transcribe-2.0")
+    assert item["kind"] == "asr"
+    assert item["runtime"]["factory"] == "audio_cpp"
+    assert item["runtime"]["family"] == "cohere_asr2"
+    assert item["backend"] == "audio.cpp"
+    assert item["modelscope_repo"] == "vivibit/v-voice-audiocpp-gguf"
+    assert not item.get("hotwords", {}).get("supported")
+
+
 def test_zipformer_hotwords_use_bpe_modified_beam_search() -> None:
     item = next(model for model in catalog() if model["key"] == "zipformer-en")
     assert item["hotwords"]["score"] is True

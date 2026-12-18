@@ -125,13 +125,13 @@ if [[ "$prepare" == true && ( "$mode" == prepare || "$mode" == full || "$mode" =
   npm --prefix frontend run build
   mkdir -p "$artifacts/frontend"
   rsync -a --delete frontend/dist/ "$artifacts/frontend/"
-  archive="$build_root/sources/audio.cpp-v0.9.3.tar.gz"
+  archive="$build_root/sources/audio.cpp-v0.9.8-mr3-acemusic.tar.gz"
   if [[ ! -f "$archive" ]]; then
     curl -fL --retry 4 --connect-timeout 15 --max-time 900 \
-      https://codeload.github.com/0xShug0/audio.cpp/tar.gz/refs/tags/v0.9.3 -o "$archive.partial"
+      https://codeload.github.com/0xShug0/audio.cpp/tar.gz/refs/tags/v0.9.8-mr3-acemusic -o "$archive.partial"
     mv "$archive.partial" "$archive"
   fi
-  echo "2a8e0927bf79360b56da84f116bae85bfa0c844da2e16d787f5b1ade0743bce1  $archive" | sha256sum -c -
+  echo "284af6bbbc3498939e726b127cd022f2708ebff4d12af178dc084dd3117a174f  $archive" | sha256sum -c -
   speech_archive="$build_root/sources/speech.cpp-0.11.0.tar.gz"
   ggml_archive="$build_root/sources/ggml-79b50d2.tar.gz"
   if [ ! -f "$speech_archive" ]; then
@@ -152,7 +152,7 @@ if [[ "$mode" == full || "$mode" == build ]]; then
   test -s "$artifacts/linux-${arch}/vvoice-studio"
   test -s "$artifacts/web/index.html"
   test -s "$artifacts/frontend/index.html"
-  echo "2a8e0927bf79360b56da84f116bae85bfa0c844da2e16d787f5b1ade0743bce1  $build_root/sources/audio.cpp-v0.9.3.tar.gz" | sha256sum -c -
+  echo "284af6bbbc3498939e726b127cd022f2708ebff4d12af178dc084dd3117a174f  $build_root/sources/audio.cpp-v0.9.8-mr3-acemusic.tar.gz" | sha256sum -c -
   echo "071aa848c76096bd8124984dbf31ea2dd61791d6f9f5b2baeca1244f62b193d8  $build_root/sources/speech.cpp-0.11.0.tar.gz" | sha256sum -c -
   echo "a2fc9434ab5455f313fd282129a66200b496b61cef12faa7f6d66102db33869b  $build_root/sources/ggml-79b50d2.tar.gz" | sha256sum -c -
   mkdir -p "$build_root/source"

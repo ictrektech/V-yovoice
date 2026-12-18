@@ -80,6 +80,29 @@
       ]
     },
     {
+      "key": "cohere-transcribe-2.0",
+      "name": "Cohere Transcribe 2.0 Q8",
+      "kind": "asr",
+      "family": "Cohere-Transcribe",
+      "backend": "audio.cpp",
+      "modelscope_repo": "vivibit/v-voice-audiocpp-gguf",
+      "description": "Multilingual 2B Cohere Transcribe 2.0 Q8_0 GGUF model running via audio.cpp.",
+      "languages": ["auto", "zh", "en", "ja", "ko", "de", "fr", "es", "it", "pt", "nl", "pl", "el", "vi", "ar"],
+      "runtime": {
+        "factory": "audio_cpp",
+        "family": "cohere_asr2",
+        "files": {"model": "Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf"},
+        "options": {"sample_rate": 16000}
+      },
+      "shared_files": [
+        {
+          "path": "Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf",
+          "size": 2365879904,
+          "sha256": "a06f3d11426cc7bc380d056bb97f6e66dc6d34a0a0bbbca5b0426612ca5c03c4"
+        }
+      ]
+    },
+    {
       "key": "paraformer-zh",
       "name": "Paraformer Chinese INT8",
       "kind": "asr",

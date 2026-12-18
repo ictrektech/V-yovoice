@@ -10,9 +10,9 @@ from vvoice.main import app
 def test_every_legacy_descriptor_is_retained_unchanged():
     source = Path(__file__).resolve().parents[1] / "catalog" / "models.json"
     legacy = json.loads(source.read_text())["models"]
-    legacy = [row for row in legacy if row["key"] != "haru-4b-q8"]
+    legacy = [row for row in legacy if row["key"] not in {"haru-4b-q8", "cohere-transcribe-2.0"}]
     canonical = json.dumps(legacy, ensure_ascii=False, separators=(",", ":")).encode()
-    assert hashlib.sha256(canonical).hexdigest() == "7964b3f9ebacb5828a5b0c1bc34013e5846a0f7f0e3fb8c173ee7ab870d97913"
+    assert hashlib.sha256(canonical).hexdigest() == "2470fcc25401a7bd5cd75e79d8cda995ea866997af865fae6773e1daaef52bbc"
     current = {row["key"]: row for row in catalog()}
     for old in legacy:
         assert current[old["key"]] == old

@@ -145,7 +145,7 @@ func TestBindingPreservesCalibratedInputLimits(t *testing.T) {
 }
 
 func TestQwenBindingRequiresCompletePerModelLimits(t *testing.T) {
-	for _, model := range []string{"qwen3-asr-0.6b", "qwen3-asr-1.7b"} {
+	for _, model := range []string{"qwen3-asr-0.6b", "qwen3-asr-1.7b", "cohere-transcribe-2.0"} {
 		t.Run(model, func(t *testing.T) {
 			server, config := bindingFixture(t)
 			config.Models = map[string]string{model: "voice.infer"}
