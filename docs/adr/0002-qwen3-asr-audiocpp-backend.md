@@ -47,5 +47,6 @@
 - **对齐模型显存开销**：实测在 `audiocpp_server` 会话加载 `forced_aligner` 会额外占用 ~1082 MiB 显存，即使未请求时间戳亦然；因此默认不随 ASR 会话常驻加载。
 - **后续讨论方向**：长音频切分策略、多并发请求调度以及按需外置对齐的衔接方式仍有进一步优化空间，后续单独评估。
 - **Jetson 独立容器复测提示**：在 L4T 主机以 `--runtime nvidia` 启动独立容器运行 `audiocpp_server` 时，需同时注入 `NVIDIA_VISIBLE_DEVICES=all` 与 `NVIDIA_DRIVER_CAPABILITIES=compute,utility` 以挂载 `libcuda.so.1`（VOS 生产容器已默认配置）。
+- **SenseVoice Small 评估结论（不切换）**：在 `tc201` 同套 100 条×3 轮评测中，`audio.cpp`（`sense_asr` Q8，关闭内置 VAD）虽更快（RTF 0.0037 vs 0.029，显存 828 vs 920 MiB），但综合 CER 略差（11.22% vs 10.56%），且 10 条无语音/纯音乐样本仍全部误报，故 `sensevoice-int8` 保留在 `sherpa-onnx` 不做迁移。
 
 相关评测基线与复现步骤见 [asr-quick.md](../asr-quick.md) 与 [asr-audiocpp.md](../asr-audiocpp.md)。

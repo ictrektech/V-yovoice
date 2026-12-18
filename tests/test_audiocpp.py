@@ -73,9 +73,9 @@ def test_audiocpp_recognizer_posts_task_and_closes(tmp_path: Path, monkeypatch) 
         rec = AudioCppRecognizer("/models/qwen3.gguf", "qwen3_asr", "cuda", 4, server_bin=str(fake_bin))
         out = rec.transcribe(np.zeros(1600, dtype=np.float32), 16000, language="Chinese", hotwords=["专名"])
         assert out == {"text": "测试结果", "lang": "Chinese"}
-        assert captured[0]["options"] == {
+        assert captured[0]["request"]["options"] == {
             "audio_chunk_mode": "none",
-            "return_timestamps": False,
+            "return_timestamps": "false",
             "language": "Chinese",
             "context": "专名",
         }

@@ -53,6 +53,7 @@ class AudioCppRecognizer:
         if not Path(binary).is_file():
             raise FileNotFoundError(f"audiocpp_server not found: {binary}")
 
+        self._family = family
         self._tmp_dir = tempfile.TemporaryDirectory(prefix="vvoice-audiocpp-")
         self._port = _free_port()
         self._base_url = f"http://127.0.0.1:{self._port}"
@@ -126,7 +127,9 @@ class AudioCppRecognizer:
                 handle.setframerate(int(sample_rate))
                 handle.writeframes(pcm.tobytes())
 
-            options: dict[str, Any] = {"audio_chunk_mode": "none", "return_timestamps": False}
+            options: dict[str, str] = {"audio_chunk_mode": "none"}
+            if self._family == "qwen3_asr":
+                options["return_timestamps"] = "false"
             if language and language != "auto":
                 options["language"] = language
             if hotwords:
@@ -134,8 +137,7 @@ class AudioCppRecognizer:
 
             payload = {
                 "model": "index",
-                "request": {"audio": str(wav_path), "text": ""},
-                "options": options,
+                "request": {"audio": str(wav_path), "text": "", "options": options},
             }
             req = urllib.request.Request(
                 f"{self._base_url}/v1/tasks/run",
