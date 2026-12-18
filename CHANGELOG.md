@@ -44,13 +44,13 @@
 
 - Switch `qwen3-asr-0.6b` and `qwen3-asr-1.7b` offline ASR inference in VOS to `audio.cpp` (GGUF Q8_0), resolving ONNX dynamic INT8 decoding regressions while reducing memory usage and latency.
 - Upgrade bundled `audio.cpp` to `v0.9.8-mr3-acemusic` and add `cohere-transcribe-2.0` (2B Q8_0 GGUF, 14 languages, verbatim transcription) with independent V-Scheduler approval and input calibration; the transcription API contract is unchanged.
-- Update the required V-Scheduler dependency to `>=0.1.13`.
+- Update the required V-Scheduler dependency to `>=0.1.15`.
 
 ### 简体中文
 
 - 将 VOS 中 `qwen3-asr-0.6b` 与 `qwen3-asr-1.7b` 离线语音转写切换至 `audio.cpp`（GGUF Q8_0）后端，消除 ONNX 动态 INT8 解码崩溃并显著降低延迟与显存占用。
 - 升级内置 `audio.cpp` 至 `v0.9.8-mr3-acemusic`，新增 `cohere-transcribe-2.0`（2B Q8_0 GGUF，支持 14 种语言与默认逐字转写），采用独立的 V-Scheduler 审批与输入校准，转写 API 契约保持不变。
-- 将 V-Scheduler 依赖版本更新至 `>=0.1.13`。
+- 将 V-Scheduler 依赖版本更新至 `>=0.1.15`。
 
 ## [0.0.54] - 2026-12-15
 
