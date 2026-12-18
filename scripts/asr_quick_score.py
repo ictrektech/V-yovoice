@@ -170,8 +170,9 @@ padding:9px;border-bottom:1px solid #dae5eb}th{background:#e9f2f6}section{overfl
 small{color:#45677d}summary{cursor:pointer}h2{margin-top:2em}b{color:#aa4329}</style>
 <h1>V-Voice · 中文转写快测</h1>"""
     ]
+    gpus = " / ".join(dict.fromkeys(d.get("gpu", "").strip() for d in results if d.get("gpu")))
     page.append(
-        f"<p>{escape((folder / 'gpu.txt').read_text())} · 100 条 · {results[0]['summary']['duration']:.1f} 秒 · 3 轮 · 单并发</p>"
+        f"<p>{escape(gpus)} · 100 条 · {results[0]['summary']['duration']:.1f} 秒 · 3 轮 · 单并发</p>"
     )
     page.append(
         "<section><table><tr><th>模型<th>字错率<th>关键命中<th>无声误报<th>热 RTF<th>冷首条秒<th>显存 MiB<th>质量分<th>综合分<th>初筛"
@@ -179,7 +180,8 @@ small{color:#45677d}summary{cursor:pointer}h2{margin-top:2em}b{color:#aa4329}</s
     for d in results:
         s = d["summary"]
         status = s["status"]
-        page.append(f"""<tr><td>{escape(d["model"])}<td>{s["cer"]["all"]:.2%}<td>{s["hits"]}/{s["keys"]}
+        runtime = d.get("engine", "sherpa-onnx " + str(d.get("sherpa", "")))
+        page.append(f"""<tr><td>{escape(d["model"])}<br><small>{escape(runtime)}</small><td>{s["cer"]["all"]:.2%}<td>{s["hits"]}/{s["keys"]}
 <td>{s["false"]}/{s["silent"]}<td>{d["rtf"]:.3f}<td>{d["cold_seconds"]:.2f}<td>{d["vram"] or "未采到"}
 <td>{s["quality"]:.1f}<td>{s["score"]:.1f}<td><b>{status}</b>""")
     page.append(
@@ -256,17 +258,22 @@ def main(folder, names):
         data = json.loads((folder / (name + ".json")).read_text())
         if data["model"] != name or data["manifest"] != manifest:
             raise ValueError("模型或评测清单不一致")
-        data["gpu"] = (folder / "gpu.txt").read_text().strip()
-        data["image"] = (folder / "image.txt").read_text().strip()
+        # 每个结果保留自己真实的运行环境，只有旧结果没有记录时才回退到当前目录。
+        if not data.get("gpu") and (folder / "gpu.txt").is_file():
+            data["gpu"] = (folder / "gpu.txt").read_text().strip()
+        if not data.get("image") and (folder / "image.txt").is_file():
+            data["image"] = (folder / "image.txt").read_text().strip()
         log = folder / (name + ".log")
         if log.is_file():
             content = log.read_text(errors="replace")
-            data["repetition_warnings"] = content.count("repetition loop")
-            data["truncation_warnings"] = content.count("Result is truncated")
+            data.setdefault("repetition_warnings", content.count("repetition loop"))
+            data.setdefault("truncation_warnings", content.count("Result is truncated"))
         data["summary"] = assess(data)
         apply_review(data, review)
         vram = folder / (name + ".vram")
-        data["vram"] = max(map(int, vram.read_text().split()), default=None) if vram.exists() else None
+        if vram.exists():
+            data["vram"] = max(map(int, vram.read_text().split()), default=None)
+        data.setdefault("vram", None)
         results.append(data)
         print(name, data["summary"], data["vram"])
     results.sort(key=lambda d: -d["summary"]["score"])
