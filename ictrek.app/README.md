@@ -60,17 +60,12 @@ Packaging resolves the current published V-Scheduler version, never a guessed
 version. Its built-in shared model repository needs no separate Model Hub app.
 Local packaging uses `GH_TOKEN`, then `GITHUB_TOKEN`, then the existing GitHub CLI
 login (`gh auth login`) to query releases without anonymous API rate limits.
-When the dependency repository is private, the existing
-App Store credentials open the approved loopback SSH tunnel; the packager reads
-the latest App Store record and confirms that its `app.tar.gz` exists and matches
-the recorded size. The protocol minimum is still enforced. No cross-repository
-GitHub token is required.
+CI reads the public V-Scheduler GitHub Release using the runner token and
+checks the dependency lock. Store credentials are only used for publication.
 
-The Actions manual trigger runs a read-only dependency-access preflight without
-building a package or publishing. Use it before a version bump when changing the
-release connection. Only `vos-v-voice-v*` tags run the actual release. The tunnel
-is closed on success and failure. A retry after GitHub publication reuses that
-release's existing package for App Store publication rather than replacing it.
+A manual dispatch without a retry version checks dependency access without
+publishing. The release tag or an explicit retry selects the release path.
+A retry reuses the existing GitHub package when available.
 
 VOS 0.0.22 is a packaging-only endpoint migration: new installations prefer
 `http://v-scheduler:6005` for the model repository and trusted bindings use
@@ -83,3 +78,9 @@ If CI fails before the public version tag exists, commit the correction and use
 `ictrek.app/VERSION`. This retries that unpublished version from the selected
 commit without moving its original trigger tag. The guard refuses an existing
 public version; leaving the input blank keeps the dependency-only preflight.
+
+## Store publication via Console
+
+After the GitHub release, the separate `appstore` job uses V-Scheduler's pinned publisher. Restrict the `vos-appstore` environment to the trusted release branch and this app's trigger tags. Set the direct asset manager origin `VOS_APPSTORE_URL` (scheme, host and port only) and the Console login `VOS_CONSOLE_USERNAME` and `VOS_CONSOLE_PASSWORD` in that environment.
+
+The job verifies the GitHub digest and manifest ID `com.ictrek.v-voice`, publishes to `apps-prod` on `stable` via OIDC, then checks the version and downloaded bytes. If publication fails, check the store before retrying only the failed job. Existing versions are never overwritten.

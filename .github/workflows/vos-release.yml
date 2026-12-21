@@ -22,11 +22,6 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: python -m pip install pyyaml
-      - name: Connect approved App Store tunnel
-        env:
-          APPSTORE_IP: ${{ secrets.APPSTORE_IP }}
-          APPSTORE_TOKEN: ${{ secrets.APPSTORE_TOKEN }}
-        run: bash ictrek.app/scripts/appstore_tunnel.sh open
       - name: Verify live published dependencies without packaging or publishing
         env:
           GH_TOKEN: ${{ github.token }}
@@ -42,13 +37,9 @@ jobs:
               expected=package.load_dependency_lock(),
           )
           PY
-      - name: Close App Store tunnel
-        if: always()
-        env:
-          APPSTORE_IP: ${{ secrets.APPSTORE_IP }}
-        run: bash ictrek.app/scripts/appstore_tunnel.sh close
-
   release:
+    outputs:
+      store_version: ${{ steps.store_version.outputs.version }}
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.retry_version != '')
     runs-on: ubuntu-latest
     steps:
@@ -129,12 +120,6 @@ jobs:
       - name: Verify packaging dependency resolver
         run: python -m unittest discover -s ictrek.app/scripts -p 'test_package_dependencies.py'
 
-      - name: Connect approved App Store tunnel
-        env:
-          APPSTORE_IP: ${{ secrets.APPSTORE_IP }}
-          APPSTORE_TOKEN: ${{ secrets.APPSTORE_TOKEN }}
-        run: bash ictrek.app/scripts/appstore_tunnel.sh open
-
       - name: Build pull package
         env:
           GH_TOKEN: ${{ github.token }}
@@ -194,33 +179,25 @@ jobs:
             gh release create "$PUBLIC_TAG" "ictrek.app/dist/v_voice_${VERSION}_pull.tar" \
               --verify-tag --latest --title "v${VERSION}" --notes-file release-notes.md
           fi
-
-      - name: Publish package to VOS App Store
+      - name: Pass the release version to the store
+        id: store_version
         run: |
-          set -euo pipefail
-          VERSION="$VOS_RELEASE_VERSION"
-          PACKAGE="ictrek.app/dist/v_voice_${VERSION}_pull.tar"
-          response="$(curl -kfsS -F "package=@${PACKAGE}" -F "force=true" -F "channel=stable" "http://127.0.0.1:18899/api/appstore/apps")" \
-            || response="$(curl -kfsS -F "package=@${PACKAGE}" -F "force=true" "http://127.0.0.1:18899/api/appstore/apps")"
-          RESPONSE="$response" python3 - <<'PY'
-          import json, os
-          value = json.loads(os.environ["RESPONSE"])
-          if value.get("code") != 0:
-              raise SystemExit(value)
-          print('PASS: App Store accepted published package')
-          PY
-          curl -fsS --max-time 30 "http://127.0.0.1:18899/api/appstore/apps/com.ictrek.v-voice?version=${VERSION}" > appstore-readback.json
-          VERSION="$VERSION" python - <<'PY'
-          import json, os
-          value = json.load(open('appstore-readback.json'))
-          data = value.get('data') or {}
-          assert value.get('code') == 0 and data.get('id') == 'com.ictrek.v-voice'
-          assert data.get('current_version') == os.environ['VERSION'] and data.get('app_tar_gz', {}).get('size', 0) > 0
-          print('PASS: App Store published version readback', os.environ['VERSION'])
-          PY
+          version="$VOS_RELEASE_VERSION"
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
 
-      - name: Close App Store tunnel
-        if: always()
-        env:
-          APPSTORE_IP: ${{ secrets.APPSTORE_IP }}
-        run: bash ictrek.app/scripts/appstore_tunnel.sh close
+  appstore:
+    needs: release
+    environment: vos-appstore
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Verify and publish the GitHub package to apps-prod
+        uses: ictrektech/V-Scheduler/.github/actions/publish-vos@46f05dea5388406be604d2262d23546bf79807d1
+        with:
+          app-id: com.ictrek.v-voice
+          version: ${{ needs.release.outputs.store_version }}
+          store-url: ${{ secrets.VOS_APPSTORE_URL }}
+          username: ${{ secrets.VOS_CONSOLE_USERNAME }}
+          password: ${{ secrets.VOS_CONSOLE_PASSWORD }}
