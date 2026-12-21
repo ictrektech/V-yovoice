@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
+import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
@@ -32,6 +33,14 @@ export function modelChoices(
   if (!installed.length) return models;
   const selected = models.find(model => model.id === current);
   return selected && !installed.includes(selected) ? [selected, ...installed] : installed;
+}
+
+// 显存装不下的模型：模型文件超过内核报告的显存 85% 时返回显存字节数，否则返回 0。
+// 只比较当前后端与显卡的记录；音色库不占显存。权重之外还有缓存和中间结果，超出后驱动把数据挪到内存，生成会慢到几个小时。
+export function vramShortfall(state: State, model: ModelPackage | undefined) {
+  const gpu = state.gpu, device = state.preferences.engine?.device ?? 0;
+  if (!gpu || !model || model.family === 'soundfont' || gpu.backend !== state.preferences.backend || gpu.device !== device) return 0;
+  return model.size > gpu.bytes * 0.85 ? gpu.bytes : 0;
 }
 
 // 配音、音乐、编曲共用的模型选择器：按“已就绪 / 未下载（或远端节点未登记）”分组并用状态点标示，
@@ -134,6 +143,7 @@ export function ModelSelector({ label, models, state, value, isDisabled, manage,
   ];
 
   const current = groups.find(group => group.some(item => item.id === value));
+  const selected = models.find(model => model.id === value), vram = vramShortfall(state, selected);
   return <VStack gap={2}>
     <Selector label={label} isLabelHidden width="100%" className="model-selector" value={value} isDisabled={isDisabled}
       renderOption={option => {
@@ -203,5 +213,6 @@ export function ModelSelector({ label, models, state, value, isDisabled, manage,
       {failed && hub?.error ? <small role="alert">{hub.error}</small> : null}
       {error ? <small role="alert">{error}</small> : null}
     </VStack> : null}
+    {selected && vram ? <Banner status="warning" title={t('@yovoice.create.vramShortTitle')} description={t('@yovoice.create.vramShort', { model: formatBytes(selected.size), vram: formatBytes(vram) })} /> : null}
   </VStack>;
 }

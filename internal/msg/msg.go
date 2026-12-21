@@ -39,6 +39,8 @@ const (
 	ErrCommunityTooLarge Code = "@yovoice.community.tooLarge"
 	// ErrCommunitySource 表示这个版本不能分享（不是歌曲，或是分轨结果）。
 	ErrCommunitySource Code = "@yovoice.community.sourceInvalid"
+	// ErrCommunityLyrics 表示有歌词的歌还没对齐歌词：必须带着对齐过的歌词才能分享。
+	ErrCommunityLyrics Code = "@yovoice.community.lyricsUnaligned"
 	// 社区服务按原因码拒绝请求时的说明：邮箱未验证、当天次数用完、待审核太多、标签不合规、
 	// 分享包没通过检查、社区暂不可用、作品已不存在。没有对应文案的原因仍用 ErrCommunityRejected。
 	ErrCommunityEmail        Code = "@yovoice.community.reason.emailUnverified"
@@ -86,45 +88,47 @@ const (
 	ActivityResing         Code = "@yovoice.activity.resing"
 	ActivityReplay         Code = "@yovoice.activity.replay"
 
-	ErrBusy                   Code = "@yovoice.error.busy"
-	ErrProxyURL               Code = "@yovoice.error.proxyURL"
-	ErrModelDirAbsolute       Code = "@yovoice.error.modelDirAbsolute"
-	ErrModelDirSpace          Code = "@yovoice.error.modelDirSpace"
-	ErrDownloadHTTP           Code = "@yovoice.error.downloadHTTP"
-	ErrDownloadRange          Code = "@yovoice.error.downloadRange"
-	ErrDownloadSize           Code = "@yovoice.error.downloadSize"
-	ErrDownloadIncomplete     Code = "@yovoice.error.downloadIncomplete"
-	ErrDownloadStale          Code = "@yovoice.error.downloadStale"
-	ErrDownloadChecksum       Code = "@yovoice.error.downloadChecksum"
-	ErrDownloadOversized      Code = "@yovoice.error.downloadOversized"
-	ErrGenerateFailed         Code = "@yovoice.error.generateFailed"
-	ErrParamsOutOfRange       Code = "@yovoice.error.paramsOutOfRange"
-	ErrStateSaveFailed        Code = "@yovoice.error.stateSaveFailed"
-	ErrStateCorrupt           Code = "@yovoice.error.stateCorrupt"
-	ErrAudioPathInvalid       Code = "@yovoice.error.audioPathInvalid"
-	ErrAudioPathSymlink       Code = "@yovoice.error.audioPathSymlink"
-	ErrAudioMissing           Code = "@yovoice.error.audioMissing"
-	ErrAudioKindInvalid       Code = "@yovoice.error.audioKindInvalid"
-	ErrAudioIDInvalid         Code = "@yovoice.error.audioIDInvalid"
-	ErrAudioTooLarge          Code = "@yovoice.error.audioTooLarge"
-	ErrAudioDuration          Code = "@yovoice.error.audioDuration"
-	ErrAudioFormat            Code = "@yovoice.error.audioFormat"
-	ErrAudioDecode            Code = "@yovoice.error.audioDecode"
-	ErrAudioEncode            Code = "@yovoice.error.audioEncode"
-	ErrAudioConverterMissing  Code = "@yovoice.error.audioConverterMissing"
-	ErrNameLength             Code = "@yovoice.error.nameLength"
-	ErrDraftLimits            Code = "@yovoice.error.draftLimits"
-	ErrDraftIDInvalid         Code = "@yovoice.error.draftIDInvalid"
-	ErrTextRequired           Code = "@yovoice.error.textRequired"
-	ErrTitleLength            Code = "@yovoice.error.titleLength"
-	ErrLanguageUnsupported    Code = "@yovoice.error.languageUnsupported"
-	ErrModeInvalid            Code = "@yovoice.error.modeInvalid"
-	ErrEmotionInvalid         Code = "@yovoice.error.emotionInvalid"
-	ErrEmotionStrength        Code = "@yovoice.error.emotionStrength"
-	ErrEmotionTextRequired    Code = "@yovoice.error.emotionTextRequired"
-	ErrEmotionVoiceRequired   Code = "@yovoice.error.emotionVoiceRequired"
-	ErrVoiceRequired          Code = "@yovoice.error.voiceRequired"
-	ErrVoiceBusyDelete        Code = "@yovoice.error.voiceBusyDelete"
+	ErrBusy                  Code = "@yovoice.error.busy"
+	ErrProxyURL              Code = "@yovoice.error.proxyURL"
+	ErrModelDirAbsolute      Code = "@yovoice.error.modelDirAbsolute"
+	ErrModelDirSpace         Code = "@yovoice.error.modelDirSpace"
+	ErrDownloadHTTP          Code = "@yovoice.error.downloadHTTP"
+	ErrDownloadRange         Code = "@yovoice.error.downloadRange"
+	ErrDownloadSize          Code = "@yovoice.error.downloadSize"
+	ErrDownloadIncomplete    Code = "@yovoice.error.downloadIncomplete"
+	ErrDownloadStale         Code = "@yovoice.error.downloadStale"
+	ErrDownloadChecksum      Code = "@yovoice.error.downloadChecksum"
+	ErrDownloadOversized     Code = "@yovoice.error.downloadOversized"
+	ErrDownloadNetwork       Code = "@yovoice.error.downloadNetwork" // 连不上下载源（连接被拒、域名解析失败等），host 是域名，detail 是底层错误
+	ErrGenerateFailed        Code = "@yovoice.error.generateFailed"
+	ErrParamsOutOfRange      Code = "@yovoice.error.paramsOutOfRange"
+	ErrStateSaveFailed       Code = "@yovoice.error.stateSaveFailed"
+	ErrStateCorrupt          Code = "@yovoice.error.stateCorrupt"
+	ErrAudioPathInvalid      Code = "@yovoice.error.audioPathInvalid"
+	ErrAudioPathSymlink      Code = "@yovoice.error.audioPathSymlink"
+	ErrAudioMissing          Code = "@yovoice.error.audioMissing"
+	ErrAudioKindInvalid      Code = "@yovoice.error.audioKindInvalid"
+	ErrAudioIDInvalid        Code = "@yovoice.error.audioIDInvalid"
+	ErrAudioTooLarge         Code = "@yovoice.error.audioTooLarge"
+	ErrAudioDuration         Code = "@yovoice.error.audioDuration"
+	ErrAudioFormat           Code = "@yovoice.error.audioFormat"
+	ErrAudioDecode           Code = "@yovoice.error.audioDecode"
+	ErrAudioEncode           Code = "@yovoice.error.audioEncode"
+	ErrAudioConverterMissing Code = "@yovoice.error.audioConverterMissing"
+	ErrNameLength            Code = "@yovoice.error.nameLength"
+	ErrDraftLimits           Code = "@yovoice.error.draftLimits"
+	ErrDraftIDInvalid        Code = "@yovoice.error.draftIDInvalid"
+	ErrTextRequired          Code = "@yovoice.error.textRequired"
+	ErrTitleLength           Code = "@yovoice.error.titleLength"
+	ErrLanguageUnsupported   Code = "@yovoice.error.languageUnsupported"
+	ErrModeInvalid           Code = "@yovoice.error.modeInvalid"
+	ErrEmotionInvalid        Code = "@yovoice.error.emotionInvalid"
+	ErrEmotionStrength       Code = "@yovoice.error.emotionStrength"
+	ErrEmotionTextRequired   Code = "@yovoice.error.emotionTextRequired"
+	ErrEmotionVoiceRequired  Code = "@yovoice.error.emotionVoiceRequired"
+	ErrVoiceRequired         Code = "@yovoice.error.voiceRequired"
+	ErrVoiceBusyDelete       Code = "@yovoice.error.voiceBusyDelete"
+
 	ErrStreamingRetry         Code = "@yovoice.error.streamingRetry"
 	ErrModelOptionUnsupported Code = "@yovoice.error.modelOptionUnsupported"
 	ErrLocalModelProtected    Code = "@yovoice.error.localModelProtected"
@@ -173,8 +177,10 @@ const (
 	ErrScoreTooLong        Code = "@yovoice.error.scoreTooLong"
 	ErrMidiInvalid         Code = "@yovoice.error.midiInvalid"
 	// 旋律谱：谱面不合方言（参数含小节与声部）、引擎没有写出谱、扒谱模型未下载。
-	ErrMelodyInvalid           Code = "@yovoice.error.melodyInvalid"
-	ErrMelodyEmpty             Code = "@yovoice.error.melodyEmpty"
+	ErrMelodyInvalid Code = "@yovoice.error.melodyInvalid"
+	ErrMelodyEmpty   Code = "@yovoice.error.melodyEmpty"
+	// 用了作曲 LoRA 时模型先写出的谱坏在头部（缺调号、拍号等），没有开始演唱。
+	ErrMelodyGarbled           Code = "@yovoice.error.melodyGarbled"
 	ErrCoverModelRequired      Code = "@yovoice.error.coverModelRequired"
 	ErrMelodySoundFontRequired Code = "@yovoice.error.melodySoundFontRequired"
 	// 歌词逐字对齐：对齐模型未下载、没有可对齐的歌词、模型没有对上任何字。
@@ -192,12 +198,16 @@ const (
 	ErrTranscriptMissing Code = "@yovoice.error.transcriptMissing"
 	ErrAlignText         Code = "@yovoice.error.alignText"
 	ErrAlignTextEmpty    Code = "@yovoice.error.alignTextEmpty"
-	// 分轨与转为 MIDI 的模型未下载、对一首分轨结果再分轨、扒出的 MIDI 没有音符。
+	// 分轨与转为 MIDI 的模型未下载、对一首分轨结果再分轨、扒出的 MIDI 没有音符、改节拍时转出的原样 MIDI 已不在。
 	ErrStemModelRequired Code = "@yovoice.error.stemModelRequired"
 	ErrStemSource        Code = "@yovoice.error.stemSource"
 	ErrStemsMissing      Code = "@yovoice.error.stemsMissing"
 	ErrMidiModelRequired Code = "@yovoice.error.midiModelRequired"
 	ErrMidiEmpty         Code = "@yovoice.error.midiEmpty"
+	ErrMidiSourceMissing Code = "@yovoice.error.midiSourceMissing"
+	// 乐谱 PDF：没装 MuseScore 4（或只有更旧的版本）、MuseScore 没写出要的文件（detail 是它最后几行输出）。
+	ErrMuseScoreMissing Code = "@yovoice.error.museScoreMissing"
+	ErrSheetExport      Code = "@yovoice.error.sheetExport"
 	// LoRA：选中的适配器文件已被删除、导入的文件不是 safetensors。
 	ErrAdapterMissing        Code = "@yovoice.error.adapterMissing"
 	ErrAdapterInvalid        Code = "@yovoice.error.adapterInvalid"
@@ -222,7 +232,8 @@ const (
 	ErrAIResponse        Code = "@yovoice.error.aiResponse"
 	ErrAIModelsPath      Code = "@yovoice.error.aiModelsPath"
 	ErrAIResultInvalid   Code = "@yovoice.error.aiResultInvalid"
-	ErrAITimeout         Code = "@yovoice.error.aiTimeout"
+	// ErrAITimeout 已不再产生（AI 请求不设超时），保留给旧版本写入历史对话的失败消息显示文案。
+	ErrAITimeout Code = "@yovoice.error.aiTimeout"
 	// 内置助手（ocho 运行时）缺失：安装包未随附且未通过 YOVOICE_OCHO_PATH 指定。
 	ErrAssistantMissing Code = "@yovoice.error.assistantMissing"
 	// 当前 AI 服务无法供内置助手使用（如经 Codex CLI 的 ChatGPT 订阅）。
@@ -301,7 +312,7 @@ func All() []Code {
 		ActivityCompleted, ActivityCancelled, ActivityPaused, ActivityFailed, ActivityInterrupted, ActivityRelocate, ActivityPlanMelody, ActivityTranscribe, ActivitySeparateVocals, ActivityAlignLyrics, ActivityRecognize, ActivityTranscribeSpeech, ActivityAlignText, ActivitySeparateStems, ActivityTranscribeMIDI, ActivityResing, ActivityReplay,
 		ErrBusy, ErrProxyURL, ErrModelDirAbsolute, ErrModelDirSpace,
 		ErrDownloadHTTP, ErrDownloadRange, ErrDownloadSize, ErrDownloadIncomplete,
-		ErrDownloadStale, ErrDownloadChecksum, ErrDownloadOversized,
+		ErrDownloadStale, ErrDownloadChecksum, ErrDownloadOversized, ErrDownloadNetwork,
 		ErrGenerateFailed, ErrParamsOutOfRange, ErrStateSaveFailed, ErrStateCorrupt,
 		ErrAudioPathInvalid, ErrAudioPathSymlink, ErrAudioMissing, ErrAudioKindInvalid, ErrAudioIDInvalid,
 		ErrAudioTooLarge, ErrAudioDuration, ErrAudioFormat, ErrAudioDecode, ErrAudioEncode, ErrAudioConverterMissing,
@@ -315,12 +326,12 @@ func All() []Code {
 		ErrCPUBundleInvalid, ErrBackendUnsupported, ErrPlatformArch, ErrMacBackend, ErrMacAppleSilicon,
 		ErrRequestInvalid, ErrMethodUnsupported,
 		ErrVoxModeInvalid, ErrVoxTextLimits, ErrVoxReferenceRequired, ErrVoxParams,
-		ErrMusicStyle, ErrMusicLyrics, ErrMusicParams, ErrMusicLyricsRequired, ErrMusicSourceRequired, ErrEngineUpgradeRequired, ErrScoreInvalid, ErrScoreTooLong, ErrMidiInvalid, ErrMelodyInvalid, ErrMelodyEmpty, ErrCoverModelRequired, ErrMelodySoundFontRequired, ErrAlignModelRequired, ErrAlignLyrics, ErrAlignEmpty, ErrRecognizeModelRequired, ErrRecognizeEmpty, ErrTranscribeVocalModel, ErrTranscribeNoTrack, ErrTranscribeTrackInvalid, ErrTranscribeTrackExpired, ErrTranscribeEmpty, ErrTranscribeTooLarge, ErrTranscribeDuration, ErrTranscriptMissing, ErrAlignText, ErrAlignTextEmpty, ErrStemModelRequired, ErrStemSource, ErrStemsMissing, ErrMidiModelRequired, ErrMidiEmpty, ErrAdapterMissing, ErrAdapterInvalid, ErrAdapterUnsupported, ErrAdapterMixed, ErrAdapterWrongPart, ErrResingSource, ErrResingWhole, ErrResingNoChange, ErrResingAlign, ErrReplaySource, ErrImageInvalid,
+		ErrMusicStyle, ErrMusicLyrics, ErrMusicParams, ErrMusicLyricsRequired, ErrMusicSourceRequired, ErrEngineUpgradeRequired, ErrScoreInvalid, ErrScoreTooLong, ErrMidiInvalid, ErrMelodyInvalid, ErrMelodyEmpty, ErrMelodyGarbled, ErrCoverModelRequired, ErrMelodySoundFontRequired, ErrAlignModelRequired, ErrAlignLyrics, ErrAlignEmpty, ErrRecognizeModelRequired, ErrRecognizeEmpty, ErrTranscribeVocalModel, ErrTranscribeNoTrack, ErrTranscribeTrackInvalid, ErrTranscribeTrackExpired, ErrTranscribeEmpty, ErrTranscribeTooLarge, ErrTranscribeDuration, ErrTranscriptMissing, ErrAlignText, ErrAlignTextEmpty, ErrStemModelRequired, ErrStemSource, ErrStemsMissing, ErrMidiModelRequired, ErrMidiEmpty, ErrMidiSourceMissing, ErrMuseScoreMissing, ErrSheetExport, ErrAdapterMissing, ErrAdapterInvalid, ErrAdapterUnsupported, ErrAdapterMixed, ErrAdapterWrongPart, ErrResingSource, ErrResingWhole, ErrResingNoChange, ErrResingAlign, ErrReplaySource, ErrImageInvalid,
 		ErrAIProviderInvalid, ErrAINotConfigured, ErrAIAuth, ErrAIRateLimit, ErrAINetwork, ErrAIResponse, ErrAIModelsPath, ErrAIResultInvalid, ErrAITimeout, ErrAssistantMissing, ErrAssistantProvider,
 		ErrAIFreeRate, ErrAIFreeBusy, ErrAIFreePromptCap, ErrAIFreeAccess, ErrCodexMissing, ErrCodexLoggedOut, ErrCodexFailed, ErrCodexLimit, ErrCodexNoImage,
 		ErrLocalAPIPort, ErrLocalAPIPortInUse,
 		ErrStorageInsideApp, ErrStorageTargetNotEmpty, ErrStorageSame, ErrStorageInsideData, ErrStorageRestart, ErrDataRootMissing, ErrDiskFull,
-		ErrCommunityLogin, ErrCommunityNetwork, ErrCommunityRejected, ErrCommunityTooLarge, ErrCommunitySource,
+		ErrCommunityLogin, ErrCommunityNetwork, ErrCommunityRejected, ErrCommunityTooLarge, ErrCommunitySource, ErrCommunityLyrics,
 		ErrCommunityEmail, ErrCommunityDailyLimit, ErrCommunityPendingLimit, ErrCommunityTags, ErrCommunityPackInvalid, ErrCommunityUnavailable, ErrCommunityNotFound,
 		ErrLegacyRestore, ErrJobMissing, ErrJobConflict, ErrUnknown,
 	}

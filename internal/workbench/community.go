@@ -34,6 +34,8 @@ type communityState struct {
 	wait        sync.WaitGroup
 	// previews 记着最近列出的作品的试听地址，本机服务按作品 ID 代理播放时取用。
 	previews map[string]string
+	// caching 是正在存进本机缓存的试听，同一首歌同时只下载一次，后来的请求等它下完。
+	caching map[string]*audioFlight
 }
 
 // CommunityShareRequest 是界面填写的分享信息；分享的是一首歌的某个版本。
@@ -44,7 +46,7 @@ type CommunityShareRequest struct {
 	Tags         []string `json:"tags"`
 	License      string   `json:"license"`
 	AcceptTerms  bool     `json:"acceptTerms"`
-	// Lyrics 是界面按这个版本的对齐结果算好的逐行歌词时间；没对齐时为空。
+	// Lyrics 是界面按这个版本的对齐结果算好的逐行歌词时间；有歌词的歌必须带上，纯音乐为空。
 	Lyrics []community.LyricLine `json:"lyrics"`
 }
 
@@ -200,6 +202,10 @@ func (w *Workbench) CommunityShare(r CommunityShareRequest) (schema.CommunitySha
 		return schema.CommunityShare{}, msg.Err(msg.ErrCommunitySource, nil)
 	}
 	g := s.History[i]
+	// 有歌词的歌必须带着对齐过的歌词分享，不能只传音频。
+	if sungLyrics(g.Settings) != "" && !slices.ContainsFunc(r.Lyrics, func(l community.LyricLine) bool { return strings.TrimSpace(l.Text) != "" }) {
+		return schema.CommunityShare{}, msg.Err(msg.ErrCommunityLyrics, nil)
+	}
 	client, e := w.communityClient(true)
 	if e != nil {
 		return schema.CommunityShare{}, e

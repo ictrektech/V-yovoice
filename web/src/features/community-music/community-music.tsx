@@ -16,7 +16,7 @@ import { Readout, type ReadoutUpdate } from './readout';
 import { createScratch, type Sound } from './scratch';
 
 // 社区音乐：上面是唱机和这首歌的说明（封套、作者、喜欢、歌词），下面是唱片架。
-// 歌从社区接口来，试听经本机服务代理（地址在 song.audio）；喜欢和播放计数用本机的访客标识，不需要登录。
+// 歌从社区接口来，试听经本机服务代理（地址在 song.audio），听过的歌存在本机缓存；喜欢和播放计数用本机的访客标识，不需要登录。
 // 「我的分享」只看自己公开的歌，要先在设置里登录社区。
 
 type Sort = 'new' | 'hot';
@@ -128,7 +128,8 @@ export function CommunityMusic({ state, active }: { state: State; active: boolea
     }
   }, [sort, tag, search, mine]);
   useEffect(() => { void load(1); }, [load]);
-  useEffect(() => { void call<string[]>('community.likes').then(ids => setLiked(new Set(ids))).catch(() => undefined); }, []);
+  const loadLikes = useCallback(() => call<string[]>('community.likes').then(ids => setLiked(new Set(ids))).catch(() => undefined), []);
+  useEffect(() => { void loadLikes(); }, [loadLikes]);
   const tags = useMemo(() => [...tagCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 24).map(([name]) => name), [tagCounts]);
 
   // 改一首歌的计数：列表和正在放的那首都要跟着变。
@@ -137,14 +138,57 @@ export function CommunityMusic({ state, active }: { state: State; active: boolea
     setCurrent(song => song?.id === id ? change(song) : song);
   }, []);
 
+  // 悄悄和服务端对一次：重取第一页，新到的歌排到前面，已翻出来的歌换成最新计数，不转圈、失败也不提示。
+  // 期间筛选条件变了就丢掉结果；正在放的那首只换计数，不打断播放和歌词。
+  const refreshed = useRef(0);
+  const refresh = useCallback(async () => {
+    refreshed.current = Date.now();
+    const id = request.current;
+    void loadLikes();
+    try {
+      const result = await call<CommunitySongPage>('community.songs', { sort, tag, search, page: 1, mine });
+      if (id !== request.current) return;
+      setList(previous => {
+        if (previous.page <= 1) return { items: result.items, total: result.total, page: 1 };
+        const fresh = new Map(result.items.map(item => [item.id, item]));
+        return { items: [...result.items, ...previous.items.filter(item => !fresh.has(item.id))], total: result.total, page: previous.page };
+      });
+      setTagCounts(previous => {
+        const next = new Map(previous);
+        for (const item of result.items) for (const name of item.tags ?? []) if (name.trim() && !next.has(name)) next.set(name, 1);
+        return next;
+      });
+      setCurrent(song => {
+        const fresh = song && result.items.find(item => item.id === song.id);
+        return fresh ? { ...song, like_count: fresh.like_count, play_count: fresh.play_count, use_count: fresh.use_count } : song;
+      });
+      setFailed(false);
+    } catch { /* 后台刷新失败不打扰，下次再试。 */ }
+  }, [sort, tag, search, mine, loadLikes]);
+  // 切回这一页时刷新（第一次打开已经在取了）；停在这一页时窗口回到前台也刷新，几秒内不重复取。
+  const shown = useRef(active);
+  useEffect(() => {
+    if (active && !shown.current) void refresh();
+    shown.current = active;
+  }, [active, refresh]);
+  useEffect(() => {
+    if (!active) return;
+    const wake = () => { if (document.visibilityState === 'visible' && Date.now() - refreshed.current > 5000) void refresh(); };
+    window.addEventListener('focus', wake);
+    document.addEventListener('visibilitychange', wake);
+    return () => { window.removeEventListener('focus', wake); document.removeEventListener('visibilitychange', wake); };
+  }, [active, refresh]);
+
   // 声音解码出来以后唱片按真实的响度刻纹，搓碟也要用；只在开始放的时候取，光放上唱机不下载整首。
+  // 这次整首请求同时让本机服务把歌存进缓存，下次再放、拖动都读本机文件；没有唱机或歌太长时只存不解码。
   const decoding = useRef('');
   const decodeSound = useCallback((song: CommunitySong) => {
-    if (noDeck || song.duration > 900 || decoding.current === song.id || sound.current?.id === song.id) return;
+    if (decoding.current === song.id || sound.current?.id === song.id) return;
     decoding.current = song.id;
     void (async () => {
       const response = await fetch(song.audio);
       if (!response.ok) return;
+      if (noDeck || song.duration > 900) { await response.body?.cancel(); return; }
       const decoded = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(await response.arrayBuffer());
       const samples = decoded.getChannelData(0);
       sound.current = { id: song.id, samples, rate: decoded.sampleRate };

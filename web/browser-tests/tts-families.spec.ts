@@ -36,13 +36,14 @@ test('Plapre 在内置音色和克隆之间切换', async ({ page }) => {
   await expect(speaker).toContainText('ida');
 });
 
-test('XTTS 提供 17 种语言且缺少参考音频时先打开选择器', async ({ page }) => {
+test('XTTS 提供 15 种语言（不含日语、韩语）且缺少参考音频时先打开选择器', async ({ page }) => {
   // 从其他模型切换过来时语言为 auto，XTTS 按简体中文显示。
   await openModel(page, 'xtts-v2-q8', { synthesisLanguage: 'auto' });
   const language = page.getByRole('combobox', { name: '语言', exact: true });
   await expect(language).toContainText('简体中文');
   await language.click();
-  await expect(page.getByRole('option')).toHaveCount(17);
+  await expect(page.getByRole('option')).toHaveCount(15);
+  await expect(page.getByRole('option', { name: '日语', exact: true })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '生成语音', exact: true }).click();
   await expect(page.getByRole('dialog').getByRole('heading', { name: '选择参考音频', exact: true })).toBeVisible();
@@ -67,6 +68,16 @@ test('Audio8 TTS 默认音色不带声音描述，克隆原文必填', async ({ 
   await expect(transcript).toHaveAttribute('aria-required', 'true');
   await transcript.fill('逐字参考原文。');
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('voice-workbench-v1') ?? '{}').drafts?.[0]?.referenceText)).toBe('逐字参考原文。');
+});
+
+test('Fish Audio S2 Pro 提示方括号语气指令，高级设置用自己的参数，克隆原文必填', async ({ page }) => {
+  await openModel(page, 'fish-s2-pro-q8');
+  await expect(page.getByRole('radio', { name: '默认音色', exact: true })).toBeChecked();
+  await expect(page.getByText('正文里可以用方括号写语气')).toBeVisible();
+  await page.locator('summary').filter({ hasText: '高级设置' }).click();
+  await expect(page.getByRole('spinbutton', { name: '长文分段字数（0 为模型默认）', exact: true })).toHaveValue('120');
+  await page.getByRole('radio', { name: '音色克隆', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: '参考音频原文 必填', exact: true })).toHaveAttribute('aria-required', 'true');
 });
 
 test('CosyVoice 3 填写演绎指令后停用参考原文', async ({ page }) => {

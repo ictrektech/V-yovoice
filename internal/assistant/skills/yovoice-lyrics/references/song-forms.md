@@ -34,7 +34,7 @@ Other habits from the official prompts:
 - End with the tempo, e.g. `4/4, 96 BPM`. Vary it between songs: the official demos run from 68 to 196 BPM, around 120 in the middle, while a slow ballad at 70 is what YuE2 drifts to when nothing is said. The score writer usually follows the number but sometimes reads it at half or double time; check `Q:` in the planned score and fix it with `transform_melody` {"op":"tempo"} if needed.
 - The score writer writes 4/4 (sometimes 2/4). Do not ask for 3/4 or 6/8 in the style; a waltz or a brief 3/4 bar is a score edit, and then the style says so (`brief 3/4 transitions as written`).
 - Add `clear Mandarin diction` (or the sung language) for intelligible words, and `complete every written lyric phrase` when lines tend to get skipped.
-- Say what is absent or resting as well as what plays: `no guitars`, `the singer rests during the saxophone solo`. When the score has a solo or a sung motif, the style should describe the same thing.
+- Name who plays rather than who does not: `voice accompanied only by piano, double bass and drums` instead of a tail of `no guitars, no synths, without strings`. A single short exclusion after a positive list is fine; a pile of `no …` / `without …` / `avoid …` words does not keep the instrument out and, in community listening tests, choked the singing and slurred the diction. Saying who rests is different and works: `the singer rests during the saxophone solo`. When the score has a solo or a sung motif, the style should describe the same thing.
 - Point at the words to hold: `let stressed words such as dawn and home ring clearly`, `sustain vowels through melismas`.
 
 More patterns, with the real demo prompts and their scores, are in [yue2-examples.md](yue2-examples.md). Examples in the spirit of the official demos (do not reuse them verbatim):
@@ -69,7 +69,7 @@ ACE-Step has a set duration instead: fit the lyrics to it.
 - Keep a steady syllable count within a section so the melody can repeat; vary it between sections for contrast (short punchy chorus lines after longer verse lines, or the reverse).
 - Put stressed syllables and important words where the beat falls; end lines on open vowels when they will be held.
 - Avoid clusters of consonants on fast lines. Leave breathing room: not every line needs to be full.
-- Chinese: rhyme the line endings (押韵) in each section, keep tones natural, 7–10 characters per line is typical for pop, shorter for rap hooks.
+- Chinese: rhyme the line endings (押韵) in each section, keep tones natural, 7–10 characters per line is typical for pop, shorter for rap hooks. When the words go onto an existing score, fit the tones of key words to the melody (倒字); the rules are in the yovoice-music skill's `references/theory.md`, and 2000s Mandopop craft is in its `references/mandopop.md`.
 - English: use concrete images and one central metaphor; avoid filler words added only to fit the meter.
 
 ## Keep songs different from each other

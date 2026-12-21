@@ -5,7 +5,7 @@ import { Divider } from '@astryxdesign/core/Divider';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
 import { useTranslator } from '@astryxdesign/core/i18n';
 import { AudioLines, BookOpen, Captions, ChevronRight, Disc3, Library, MessagesSquare, Mic, Music, Pencil, Settings2, Trash2 } from 'lucide-react';
-import { featureHidden, projectKind, type Draft, type ModelPackage, type State } from '../shared/workbench';
+import { communityMusicHidden, featureHidden, projectKind, type Draft, type ModelPackage, type State } from '../shared/workbench';
 import { overflowTitle } from '../shared/ui/overflow-title';
 import { UpdateSidebarCard } from '../features/update/update-notice';
 import { ModelUpdateSidebarCard } from '../features/settings/model-update-card';
@@ -51,7 +51,7 @@ export function SidebarNav(props: {
       })}
       {runtimeCapabilities.hasServiceTools && dialogueAvailable && featureHidden(state.preferences, 'transcribe') ? <Button data-testid="nav-dialogue" label={t('@vvoice.nav.dialogue')} variant="ghost" icon={<MessagesSquare />} className={`nav-item ${page === 'dialogue' ? 'selected' : ''}`} aria-current={page === 'dialogue' ? 'page' : undefined} onClick={() => setPage('dialogue')} /> : null}
       <Button data-testid="nav-characters" label={t('@yovoice.nav.characters')} variant="ghost" icon={<AudioLines />} className={`nav-item ${page === 'characters' || page === 'voices' ? 'selected' : ''}`} aria-current={page === 'characters' || page === 'voices' ? 'page' : undefined} onClick={() => setPage('characters')} />
-      {runtimeCapabilities.hasCommunityMusic && !featureHidden(state.preferences, 'music') ? <Button data-testid="nav-community-music" label={t('@yovoice.nav.communityMusic')} variant="ghost" icon={<Disc3 />} className={`nav-item ${page === 'community-music' ? 'selected' : ''}`} aria-current={page === 'community-music' ? 'page' : undefined} onClick={() => setPage('community-music')} /> : null}
+      {runtimeCapabilities.hasCommunityMusic && !communityMusicHidden(state.preferences) ? <Button data-testid="nav-community-music" label={t('@yovoice.nav.communityMusic')} variant="ghost" icon={<Disc3 />} className={`nav-item ${page === 'community-music' ? 'selected' : ''}`} aria-current={page === 'community-music' ? 'page' : undefined} onClick={() => setPage('community-music')} /> : null}
       {runtimeCapabilities.hasServiceTools ? <>
         <Divider />
         <VStack gap={1} data-testid="nav-vos-group">
