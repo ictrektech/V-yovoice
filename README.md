@@ -465,3 +465,9 @@ Import timed subtitles into **Story dubbing**, then choose **Translate dubbing l
 In **Timeline → Export → MP4 with multiple audio tracks**, supply the original MP4 and pick the default audio track. The export preserves the video and original audio when present, adds the rendered dub and timed subtitles, and can mix an optional isolated background WAV under the dub. The source video can be up to one hour and all inputs combined can be up to 200 MiB. See **API documentation → Video dubbing and model updates** for the VOS contracts.
 
 When an installed shared model is updating, **Prepare models** shows the download or verification progress while the current weights are still available.
+
+### VAI build notifications
+
+GitHub Actions reports completed builds to the VAI Feishu group using repository secrets `FEISHU_APP_ID`, `FEISHU_APP_SECRET` and `VAI_FEISHU_CHAT_ID`. Failures include job and step details when available, plus a link to the run. VOS store publication is reported separately by vos-publisher.
+
+For image builds, sync `.github/vai_notify.py` with the source and install Python 3. The build host uses `~/.feishu.json` and resolves the unique VAI group unless `VAI_FEISHU_CHAT_ID` is set. Notification failures preserve the build exit code. Covered scripts: `docker/build_image.sh`.
