@@ -634,3 +634,49 @@ def test_speech_output_is_bound_to_selected_node_and_verified(monkeypatch):
         actual[0] = "spark-other"
         assert client.post("/api/v1/compute/speech", json=body).status_code == 502
     assert reads == ["0"]
+
+
+@pytest.mark.parametrize("model_id", ["qwen3-asr-0.6b", "qwen3-asr-1.7b"])
+def test_qwen3_asr_worker_supports_shared_prepare(monkeypatch, tmp_path, model_id):
+    from vvoice import compute
+    from vvoice.catalog import catalog, model_root
+    from vvoice.worker_models import TRANSCRIBE, model_ids, model_spec
+    from vvoice.worker_weights import WeightStore
+
+    assert model_id in model_ids()
+    task_type, files, limits = model_spec(model_id)
+    assert task_type == TRANSCRIBE
+    assert set(files) == {"model"}
+    assert limits == SENSEVOICE_LIMITS
+
+    item = next(item for item in catalog() if item["key"] == model_id)
+    share = tmp_path / "share"
+    root = model_root(item, share)
+    for rel in item["runtime"]["files"].values():
+        target = root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(rel.encode())
+
+    original_init = WeightStore.__init__
+    monkeypatch.setattr(WeightStore, "__init__", lambda self, _root, _share: original_init(self, tmp_path / "worker", share))
+    monkeypatch.setattr(WeightStore, "shared_scope", lambda self: share / "export")
+    monkeypatch.setattr(compute, "source_files", lambda _: pytest.fail("主节点不应读取权重"))
+    token = "b" * 64
+    monkeypatch.setenv("V_SCHEDULER_BACKEND_CHANNEL_TOKEN", token)
+    worker = build_worker(base64.b64encode(json.dumps({"mode": "application-backend-v1", "profile": "amd-cuda"}).encode()).decode())
+    with TestClient(worker, headers={"Authorization": "Bearer " + token}) as client:
+        async def request(_client, method, path, **kwargs):
+            assert method != "PUT"
+            suffix = path.removeprefix("deployment")
+            if suffix == "/models":
+                return {"model_id": model_id, **kwargs["json"]}
+            response = client.request(method, "/scheduler" + suffix, json=kwargs.get("json"))
+            assert response.status_code == 200, response.text
+            data = response.json()
+            return {**data, "weight_transport": "local"} if suffix == "/model-hub" else data
+
+        monkeypatch.setattr(compute, "scheduler", request)
+        result = asyncio.run(compute.prepare(None, "deployment", "shared", model_id=model_id))
+    assert result["model_id"] == model_id
+    assert (tmp_path / "worker" / result["transfer_id"] / "verified.json").is_file()
+    assert not (tmp_path / "worker" / result["transfer_id"] / "files").exists()

@@ -348,7 +348,7 @@ class ComputeWorker:
 def execute_operation(operation: Path):
     from .audio import decode_calibrated_audio, encode_audio
     from .catalog import worker_files
-    from .runtime import extract_embedding, synthesize, transcribe
+    from .runtime import extract_embedding, registry, synthesize, transcribe
 
     descriptor = json.loads(operation.read_bytes())
     model_id = descriptor["model_id"]
@@ -396,7 +396,10 @@ def execute_operation(operation: Path):
         data = reference.read_bytes()
         decoded, rate = decode_calibrated_audio(data, "input." + parameters.format, descriptor["limits"])
         if task == TRANSCRIBE:
-            result = transcribe(model_id, decoded, rate, language=parameters.language)
+            try:
+                result = transcribe(model_id, decoded, rate, language=parameters.language)
+            finally:
+                registry.unload()
             write_json(operation.parent / "transcription.json", result)
             reference.unlink(missing_ok=True)
             return

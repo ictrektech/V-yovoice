@@ -20,6 +20,8 @@ CHINESE_RULES = {"fst-phone": "phone.fst", "fst-date": "date.fst", "fst-number":
 
 MODELS = {
     SENSEVOICE: (TRANSCRIBE, SENSEVOICE_FILES, SENSEVOICE_LIMITS),
+    "qwen3-asr-0.6b": (TRANSCRIBE, {"model": "qwen3-asr-0.6b-q8_0.gguf"}, SENSEVOICE_LIMITS),
+    "qwen3-asr-1.7b": (TRANSCRIBE, {"model": "qwen3-asr-1.7b-q8_0.gguf"}, SENSEVOICE_LIMITS),
     "vits-zh": (SYNTHESIZE, {"model": "model.onnx", "tokens": "tokens.txt", "lexicon": "lexicon.txt", **CHINESE_RULES},
                 {"text_characters": 500}),
     "matcha-zh": (SYNTHESIZE, {"acoustic_model": "model-steps-3.onnx", "vocoder": "vocos-22khz-univ.onnx",
