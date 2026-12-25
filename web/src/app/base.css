@@ -159,7 +159,13 @@
     :root { --app-nav: calc(var(--spacing-8) * 2); --app-title-font: var(--font-size-3xl); --app-editor-font: var(--font-size-lg); }
   }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    /* 保留动画结束事件，同时避免进度条和加载图标按极短周期无限闪烁。 */
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
   @media (forced-colors: active) {
     .astryx-button { border: var(--border-width) solid ButtonText; }
