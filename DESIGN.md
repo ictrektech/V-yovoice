@@ -28,7 +28,7 @@
 | 细分割线 / 边框 | `var(--app-line)` | 沿用 | 表格边框、端点卡片边框、Tab 下划线 |
 | 强调色 / 焦点环 | `var(--color-accent)` / `var(--app-wave)` | 沿用 | 激活 Tab 下划线、链接、键盘焦点环 |
 | 字体族 | `var(--app-font)` / `var(--app-mono)` | 沿用 | 正文用无衬线，路径/参数/示例用等宽字体 |
-| 字号层级 | `h1: var(--font-size-2xl)`；`h2: var(--font-size-lg)`；正文 `var(--app-ui-font)`；辅助/表格 `var(--app-small-font)` | 沿用 | 对齐 `.settings-page` 与 `.library-page` |
+| 字号层级 | `h1: var(--font-size-2xl)`；`h2: var(--font-size-lg)`；正文 `var(--app-ui-font)`；辅助/表格 `var(--app-small-font)` | 修改 | 根节点保持 16px，仅在 `body` 应用 14px 正文，避免内嵌页的 `rem` 令牌按 14px 再次缩小 |
 | 间距与圆角 | 页内留白 `var(--spacing-5) var(--spacing-10) var(--spacing-10)`；卡片圆角 `var(--radius-container)`；控件圆角 `var(--radius-element)` | 修改 | 宿主 `<header>` 与 iframe 内 `main` 统一对齐工作台边距，去掉 `.api-guide` 重复外框 |
 | 主题极性 | 继承宿主 `color-scheme`（同步 `data-theme` 或计算 `color-scheme`） | 修改 | 取消 `workbench-theme.css` 硬编码 `color-scheme: light`，兼容暗色主题 |
 | HTTP Method 语义色 | 基于工作台 `--color-info` / `--color-success` / `--color-warning` / `--color-error`（或 `color-mix` 低饱和底色 + 高对比前景色） | 新增 | 恢复 `GET` / `POST` / `PATCH` / `DELETE` 语义区分，替代统一灰底 |
@@ -37,7 +37,7 @@
 
 ### 3.1 布局与响应式
 - **单层壳**：嵌入工作台（`html[data-workbench-theme]`）时隐藏 iframe 内部 `<header>`（不再显示重复语言选择栏，语言由工作台统一传入 `locale`），移除 `.api-guide` 外层边框与重复内边距。
-- **居中阅读宽度**：对齐 `.settings-page`（`max-width: calc(var(--spacing-10) * 24)`，桌面端水平内边距 `var(--spacing-10)`，宽 ≤ `900px` 收缩为 `var(--spacing-6)`，≤ `600px` 为 `var(--spacing-5)`）。
+- **宽屏内容宽度**：宿主头部与 iframe 内 `main` 均使用 `max-width: calc(var(--spacing-10) * 36)`，桌面端水平内边距 `var(--spacing-10)`，宽 ≤ `900px` 收缩为 `var(--spacing-6)`，≤ `600px` 为 `var(--spacing-5)`；API 表格在宽屏下不再被压缩在窄列内。
 - **服务地址条（`.api-addresses`）**：桌面端 3 列网格（宿主机 / 容器网络 / 鉴权），窄屏（≤ `768px`）自动折为单列；使用 `--app-paper` 底色 + `1px solid var(--app-line)`。
 
 ### 3.2 关键组件与状态

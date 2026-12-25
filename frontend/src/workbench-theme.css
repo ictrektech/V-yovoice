@@ -1,8 +1,8 @@
 /* 嵌入工作台时使用宿主传入的同一组主题令牌；独立服务页保持兼容。 */
-html[data-workbench-theme] { color: var(--app-ink); background: var(--app-white); font-family: var(--app-font); font-size: var(--app-ui-font); }
-html[data-workbench-theme] body { background: var(--app-white); color: var(--app-ink); }
+html[data-workbench-theme] { color: var(--app-ink); background: var(--app-white); font-family: var(--app-font); }
+html[data-workbench-theme] body { background: var(--app-white); color: var(--app-ink); font-size: var(--app-ui-font); }
 html[data-workbench-theme] header { background: var(--app-white); border-color: var(--app-line); backdrop-filter: none; padding: var(--spacing-3) var(--spacing-6); }
-html[data-workbench-theme] main { max-width: calc(var(--spacing-10) * 24); padding: var(--spacing-3) var(--spacing-10) var(--spacing-10); }
+html[data-workbench-theme] main { max-width: calc(var(--spacing-10) * 36); padding: var(--spacing-3) var(--spacing-10) var(--spacing-10); }
 html[data-workbench-theme] h1 { font-size: var(--font-size-2xl); line-height: 1.35; }
 html[data-workbench-theme] h2 { font-size: var(--font-size-lg); }
 html[data-workbench-theme] :is(button,input,select,textarea) { font-family: var(--app-font); font-size: var(--app-ui-font); border-radius: var(--radius-element); }
@@ -10,7 +10,7 @@ html[data-workbench-theme] :is(input,select,textarea,.model-details dd,.field-no
 html[data-workbench-theme] :is(.model-card,.playground,.endpoint,.summary-strip,.catalog-tabs,nav,.runtime-note,.hotword-card,.hotword-form,.loading-card) { background: var(--app-white); color: var(--app-ink); border-color: var(--app-line); box-shadow: none; border-radius: var(--radius-container); }
 html[data-workbench-theme] .api-guide { max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--app-ink); box-shadow: none; }
 html[data-workbench-theme] .api-tabs { gap: var(--spacing-1); margin: var(--spacing-4) 0; padding: 0; border: 0; border-bottom: var(--border-width, 1px) solid var(--app-line); border-radius: 0; background: transparent; }
-html[data-workbench-theme] .api-tabs button { flex: 0 0 auto; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--app-muted); padding: var(--spacing-2) var(--spacing-3); }
+html[data-workbench-theme] .api-tabs button { flex: 0 0 auto; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--app-muted); padding: var(--spacing-2) var(--spacing-3); font-size: var(--app-small-font); }
 html[data-workbench-theme] .api-tabs button:hover { color: var(--app-ink); }
 html[data-workbench-theme] .api-tabs button.active { background: transparent; color: var(--app-ink); font-weight: 600; border-bottom-color: var(--color-accent); }
 html[data-workbench-theme] :is(.description,.intro,.section-heading p,.model-details dt,.model-title code,.api-addresses span,.endpoint p,.endpoint-title strong,.error-list,.runtime-note p,.summary-strip span,.playground label,.field-note,.playground label small) { color: var(--app-muted); }
@@ -45,6 +45,8 @@ html[data-workbench-theme][data-vvoice-docs] header { display: none; }
 html[data-workbench-theme] .api-guide > :is(h1,.eyebrow) { display: none; }
 html[data-workbench-theme] :is(.description,.model-details dd,.endpoint p,.runtime-note p,.hotword-forms label,.speaker-execution-node,.verify-form label,.hotword-edit label,.speaker-result p) { font-size: var(--app-ui-font); line-height: 1.6; }
 html[data-workbench-theme] :is(.model-details dt,.model-title code,.endpoint-title strong) { font-size: var(--app-small-font); }
+html[data-workbench-theme] :is(table,.eyebrow,.api-addresses span,.api-addresses code,.kind,.status,.recommended,.streaming-badge,.catalog-tabs b,.endpoint-title span,.method) { font-size: var(--app-small-font); }
+html[data-workbench-theme] :is(th,td) { line-height: 1.55; }
 @media (max-width: 900px) {
   html[data-workbench-theme] main { padding: var(--spacing-3) var(--spacing-6) var(--spacing-6); }
 }

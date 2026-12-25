@@ -14,7 +14,7 @@ export function ApiDocumentation() {
       paddingInline={10}
       paddingBlockStart={5}
       paddingBlockEnd={3}
-      style={{ width: '100%', maxWidth: 'calc(var(--spacing-10) * 24)', marginInline: 'auto', flexShrink: 0 }}
+      style={{ width: '100%', maxWidth: 'calc(var(--spacing-10) * 36)', marginInline: 'auto', flexShrink: 0 }}
     >
       <h1 style={{ fontSize: 'var(--font-size-2xl)' }}>{t('@vvoice.nav.api')}</h1>
       <p className="muted">{t('@vvoice.api.hint')}</p>

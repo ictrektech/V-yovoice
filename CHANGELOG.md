@@ -6,6 +6,7 @@
 
 ### English
 
+- VOS Model Management and API Documentation: embedded pages now keep the normal root font scale and a wider content column, so card metadata, endpoint tables, and method badges are easier to read.
 - YuE2 with a composition LoRA: the score is written and checked before singing. If the LoRA made YuE2 write a broken score (no key or meter), generation stops before spending minutes singing it and asks you to lower the LoRA strength. A good score is sung as before.
 - Lyric meter: lines much longer than the other lines of the same section are listed under the lyrics with their syllable count, because they tend to sound rushed. Click one to select it.
 - YuE2: the style field warns when the style piles up `no …` / `without …` / `avoid …` words, which don't keep instruments out and can make the singing sound choked. Ocho and the yovoice skill now name the instruments that play instead.
@@ -53,6 +54,7 @@
 - New optional speech recognizer *MOSS-Transcribe-Diarize* (Settings › Models › Speech recognition, 2.26 GB): transcribes 50+ languages and tells speakers apart. The whole recording is recognized in one pass, so the labels (S01, S02, …) stay consistent; each subtitle line in the transcript editor shows its speaker, and SRT / WebVTT export, copy and `yovoice transcribe` include it. Lines start a new subtitle where the speaker changes (#284).
 
 ### 简体中文
+- VOS 工作台的模型管理与 API 文档内嵌页现在保持正常根字号并放宽内容列，卡片信息、接口表格和方法徽章更易阅读。
 - 新增可选语音识别模型 *MOSS-Transcribe-Diarize*（设置 › 模型 › 语音识别，2.26 GB）：50 多种语言，能区分说话人。整段录音一次识别，说话人编号（S01、S02……）前后一致；转写编辑页每行字幕标出说话人，导出 SRT / WebVTT、复制文字和 `yovoice transcribe` 都会带上。说话人切换处另起一行字幕（#284）。
 
 - YuE2 用作曲 LoRA 时，先写谱并检查再演唱。LoRA 让 YuE2 写出坏掉的谱（缺调号或拍号）时，在演唱前停下，不再花几分钟把乱谱唱出来，并提示调低 LoRA 强度；谱面正常时和以前一样。
