@@ -234,6 +234,7 @@
       radial-gradient(circle at 72% 72%, var(--orb-c2) 0%, transparent 62%),
       radial-gradient(circle at 68% 24%, var(--orb-c4) 0%, transparent 52%);
     animation: dialogue-orb-drift-a 14s ease-in-out infinite alternate;
+    animation-play-state: paused;
   }
 
   .dialogue-orb-layer-b {
@@ -242,19 +243,17 @@
       radial-gradient(circle at 76% 42%, var(--orb-c2) 0%, transparent 54%);
     mix-blend-mode: soft-light;
     animation: dialogue-orb-drift-b 18s ease-in-out infinite alternate;
+    animation-play-state: paused;
   }
 
   .dialogue-orb-wrap[data-phase="active"] .dialogue-orb-layer-a {
     animation-duration: 7.5s;
+    animation-play-state: running;
   }
 
   .dialogue-orb-wrap[data-phase="active"] .dialogue-orb-layer-b {
     animation-duration: 9.5s;
-  }
-
-  .dialogue-orb-wrap[data-phase="unavailable"] .dialogue-orb-layer,
-  .dialogue-orb-wrap[data-phase="error"] .dialogue-orb-layer {
-    animation-play-state: paused;
+    animation-play-state: running;
   }
 
   .dialogue-orb-highlight {
@@ -530,6 +529,14 @@
   @keyframes dialogue-dot-pulse {
     0%, 100% { opacity: 0.35; }
     50% { opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dialogue-orb-layer,
+    .dialogue-orb-ring,
+    .dialogue-status-dot {
+      animation: none !important;
+    }
   }
 
   @media (max-width: 720px) {
