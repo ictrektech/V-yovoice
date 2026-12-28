@@ -6,6 +6,9 @@
 
 ### English
 
+- VOS now lists speech and creative models together under Models and Nodes, with category filters and search. Settings no longer duplicates the list.
+- VOS model management now shows Qwen3 Forced Aligner as a reusable auxiliary model. ASR models list it as a dependency, duplicate ASR rows are merged, and a missing dependency is shown separately from the installed main model.
+
 - With reduced motion enabled, progress bars and loading icons no longer flicker during transcription, model downloads, or other background tasks.
 - Real-time Dialogue: the orb now stays still when idle and only moves during an active call; reduced-motion mode no longer makes the orb or status indicators flicker.
 - VOS Model Management and API Documentation: embedded pages now keep the normal root font scale and a wider content column, so card metadata, endpoint tables, and method badges are easier to read.
@@ -56,6 +59,9 @@
 - New optional speech recognizer *MOSS-Transcribe-Diarize* (Settings › Models › Speech recognition, 2.26 GB): transcribes 50+ languages and tells speakers apart. The whole recording is recognized in one pass, so the labels (S01, S02, …) stay consistent; each subtitle line in the transcript editor shows its speaker, and SRT / WebVTT export, copy and `yovoice transcribe` include it. Lines start a new subtitle where the speaker changes (#284).
 
 ### 简体中文
+
+- VOS「模型与节点」统一管理语音和创作模型，支持分类筛选和搜索，设置页不再重复展示模型列表。
+- VOS 模型管理把 Qwen3 Forced Aligner 作为可复用的辅助模型单独管理；语音识别模型会列出依赖，重复的 ASR 行会合并，缺少依赖时与已安装的主模型分开提示。
 - 修复启用“减少动态效果”后，语音转写、模型下载等任务的进度条和加载图标持续闪烁的问题。
 - 实时对话：圆球在空闲时保持静止，仅在通话进行中随语音变化；启用“减少动态效果”后，圆球和状态指示不再闪烁。
 - VOS 工作台的模型管理与 API 文档内嵌页现在保持正常根字号并放宽内容列，卡片信息、接口表格和方法徽章更易阅读。

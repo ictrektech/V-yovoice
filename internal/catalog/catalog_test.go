@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -100,10 +101,39 @@ func TestPackageFileURL(t *testing.T) {
 		t.Fatal(err)
 	}
 	main, _ := m.URL("modelscope")
-	aligner, _ := m.PackageFileURL("modelscope", m.Files[len(m.Files)-1])
+	var alignerFile ModelFile
+	for _, file := range m.PackageFiles() {
+		if strings.Contains(file.Path, "Qwen3-ForcedAligner") {
+			alignerFile = file
+			break
+		}
+	}
+	aligner, _ := m.PackageFileURL("modelscope", alignerFile)
 	if main != "https://hf-mirror.com/davidxifeng/Confucius4-R2T2-gguf/resolve/a8e6b385d7df7eae9519363e07034a209004797a/r2t2-q8_0.gguf" ||
 		aligner != "https://modelscope.cn/models/HereIsMark/audio.cpp-gguf/resolve/"+ModelScopeRevision+"/Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-q8_0.gguf" {
 		t.Fatal(main, aligner)
+	}
+}
+
+func TestModelDependenciesExpandSharedAligner(t *testing.T) {
+	aligner, err := Lookup("qwen3-forced-aligner-0.6b-q8")
+	if err != nil || !aligner.Auxiliary || aligner.Family != "qwen3_forced_aligner" {
+		t.Fatal(err, aligner)
+	}
+	for _, id := range []string{"qwen3-asr-0.6b-q8", "qwen3-asr-1.7b-q8", "confucius4-r2t2-q8", "moss-transcribe-diarize-q8", "lyric-align-q8"} {
+		model, err := Lookup(id)
+		if err != nil || !slices.Contains(model.Dependencies, aligner.ID) {
+			t.Fatal(id, err, model.Dependencies)
+		}
+		var count int
+		for _, file := range model.PackageFiles() {
+			if file.Path == aligner.RemotePath && file.SHA256 == aligner.SHA256 && file.Size == aligner.Size {
+				count++
+			}
+		}
+		if count != 1 {
+			t.Fatalf("%s 应只展开一次对齐权重，实际 %d", id, count)
+		}
 	}
 }
 

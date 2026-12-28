@@ -812,6 +812,9 @@
   "@yovoice.settings.licenseBlurb": {
     "defaultMessage": "OmniVoice: 비상업적 용도로만 사용 가능"
   },
+  "@yovoice.settings.licenseInfo": {
+    "defaultMessage": "모델 라이선스 정보"
+  },
   "@yovoice.settings.licenseButton": {
     "defaultMessage": "IndexTTS 라이선스"
   },
@@ -3134,6 +3137,9 @@
   "@yovoice.settings.modelDesc.lyricAlign": {
     "defaultMessage": "가사를 노래에 단어 단위로 맞춰 가라오케 가사와 LRC에 사용 · 11개 언어"
   },
+  "@yovoice.settings.modelDesc.forcedAligner": {
+    "defaultMessage": "단어 타임스탬프와 가사 정렬에 사용하는 Qwen3 강제 정렬 모델입니다."
+  },
   "@yovoice.settings.modelDesc.recognize": {
     "defaultMessage": "음성 인식: 받아쓰기, 자막, 참조 텍스트 · 30개 언어"
   },
@@ -4430,17 +4436,44 @@
   "@vvoice.music.status.failed": {
     "defaultMessage": "Failed"
   },
-  "@vvoice.models.speechNav": {
-    "defaultMessage": "Speech models"
+  "@vvoice.models.manage": {
+    "defaultMessage": "모델 관리"
   },
-  "@vvoice.models.creativeNav": {
-    "defaultMessage": "Creator models"
+  "@vvoice.models.auxiliary": {
+    "defaultMessage": "보조 모델"
   },
-  "@vvoice.models.speechTab": {
-    "defaultMessage": "ASR, TTS and speaker models"
+  "@vvoice.models.dependencies": {
+    "defaultMessage": "종속성"
   },
-  "@vvoice.models.creativeTab": {
-    "defaultMessage": "Creator models and soundfonts"
+  "@vvoice.models.partialReady": {
+    "defaultMessage": "기본 모델은 준비되었지만 종속 모델이 없습니다"
+  },
+  "@vvoice.models.unloadService": {
+    "defaultMessage": "음성 서비스 인스턴스 해제"
+  },
+  "@vvoice.models.streaming": {
+    "defaultMessage": "스트리밍"
+  },
+  "@vvoice.models.recommended": {
+    "defaultMessage": "추천"
+  },
+  "@vvoice.models.voices": {
+    "defaultMessage": "기본 음성"
+  },
+  "@vvoice.models.hotwords": {
+    "defaultMessage": "핫워드"
+  },
+  "@vvoice.models.translation": {
+    "defaultMessage": "번역"
+  },
+  "@vvoice.models.redownload": {
+    "defaultMessage": "다시 다운로드"
+  },
+  "@vvoice.models.onDemand": {
+    "defaultMessage": "요청 시 로드"
+  },
+  "@vvoice.models.speakerOps": {
+    "defaultMessage": "등록 / 식별 / 검증"
   },
   "@vvoice.models.importRequired": {
     "defaultMessage": "Administrator-provided weights required in V-Scheduler"

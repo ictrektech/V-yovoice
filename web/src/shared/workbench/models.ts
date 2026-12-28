@@ -11,6 +11,8 @@ export const modelUpdateAvailable = (state: Pick<State, 'models' | 'modelDownloa
 export const modelVersionDigest = (model: ModelPackage, version: ModelVersion) => version.files?.find(file => file.path === model.remotePath)?.sha256 ?? version.sha256 ?? '';
 
 export const isKokoroModel = (id: string) => id.startsWith('kokoro-');
+/** 共享辅助权重，不属于可独立用于作品生成的模型。 */
+export const isAuxiliaryModel = (id: string) => id.startsWith('qwen3-forced-aligner-');
 /** Stable Audio 3 用英文描述生成纯音乐或音效，不唱歌词；可在作品已有的版本上改编或局部重绘。 */
 export const isStableAudio = (id: string) => id.startsWith('stable-audio-');
 /** MiniMax-Music3 只能演唱，必须有歌词；ACE Music 歌词留空即纯音乐；MOSS-SoundEffect 只生成音效。 */
@@ -47,7 +49,7 @@ export const isRecognizer = (id: string) => id.startsWith('qwen3-asr-') || id.st
 // 分轨模型把一个版本分成六轨，转为 MIDI 模型把版本转成编曲作品，都是可选下载的工具。
 export const isStemModel = (id: string) => id.startsWith('htdemucs-');
 export const isMidiModel = (id: string) => id.startsWith('muscriptor-');
-export const isVoiceModel = (id: string) => !isMusicModel(id) && !isSoundFont(id) && !isTranscriber(id) && !isAligner(id) && !isRecognizer(id) && !isStemModel(id) && !isMidiModel(id);
+export const isVoiceModel = (id: string) => !isMusicModel(id) && !isSoundFont(id) && !isTranscriber(id) && !isAligner(id) && !isRecognizer(id) && !isStemModel(id) && !isMidiModel(id) && !isAuxiliaryModel(id);
 // 同名模型的不同量化归为一组，保持目录顺序。
 export function groupModels(models: ModelPackage[]) {
   const groups = new Map<string, ModelPackage[]>();

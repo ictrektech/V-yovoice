@@ -15,14 +15,16 @@ const data = mkdtempSync(path.join(build, 'browser-'));
 const require = createRequire(path.join(root, 'web/package.json'));
 const { chromium } = require('@playwright/test');
 const prefix = '/app/com.ictrek.v-voice';
-const modelCount = JSON.parse(readFileSync(path.join(root, 'internal/catalog/catalog.json'))).models.length;
+const creativeCatalog = JSON.parse(readFileSync(path.join(root, 'internal/catalog/catalog.json'))).models;
+const modelCount = creativeCatalog.length;
+const creativePaths = new Set(creativeCatalog.flatMap(model => (model.files || [{ path: model.remotePath }]).map(file => file.path)));
 const legacyModels = JSON.parse(readFileSync(path.join(root, 'catalog/models.json'))).models.map(model => ({ ...model, status: 'ready' }));
 // 补充真实目录中的仅导入变体，验证旧模型页也不能显示不存在的下载。
-for (const model of JSON.parse(readFileSync(path.join(root, 'internal/catalog/catalog.json'))).models.filter(model => !model.remotePath)) {
+for (const model of creativeCatalog.filter(model => !model.remotePath)) {
   legacyModels.push({ key: `audiocpp-${model.id}`, name: `${model.name} ${model.precision}`, kind: 'tts', family: model.family,
     description: 'Import-only model', languages: [], modelscope_repo: 'vivibit/v-voice-audiocpp-gguf', status: 'not_installed', import_required: true });
 }
-const creativeModels = JSON.parse(readFileSync(path.join(root, 'internal/catalog/catalog.json'))).models.map(model => ({ key: `audiocpp-${model.id}`, status: 'not_installed' }));
+const creativeModels = creativeCatalog.map(model => ({ key: `audiocpp-${model.id}`, status: 'not_installed' }));
 let identities = 0;
 const identity = createServer((req, res) => {
   assert.equal(req.headers.authorization, 'Bearer isolated-browser-user');
@@ -96,35 +98,28 @@ try {
   await page.goto(base + '/');
   await page.waitForSelector('.document-title');
   await page.waitForFunction(() => document.documentElement.lang === 'en');
-  for (const [destination, selector] of [['models', '.model-grid article'], ['asr', 'main select[aria-label]'], ['tts', 'main select[aria-label]'], ['speaker', '.hotword-forms'], ['hotwords', '.hotword-forms']]) {
+  await page.getByTestId('nav-models').click();
+  const panel = page.locator('#models-panel');
+  await panel.locator('[data-service-key]').first().waitFor();
+  const visibleLegacyModels = legacyModels.filter(model => !model.key.startsWith('audiocpp-')
+    && !(model.shared_files || []).some(file => creativePaths.has(file.path)));
+  const legacyKeys = visibleLegacyModels.map(model => model.key);
+  assert.deepEqual(await panel.locator('[data-service-key]').evaluateAll(rows => rows.map(row => row.dataset.serviceKey)), legacyKeys);
+  assert.equal(await panel.locator('[data-model-ids]').evaluateAll(rows => rows.flatMap(row => row.dataset.modelIds.split(' ')).length), modelCount);
+  await panel.getByText('Administrator-provided weights required in V-Scheduler', { exact: true }).first().waitFor();
+  assert(!/[\u3400-\u9fff]/.test(await panel.innerText()), 'Chinese remained in English model manager');
+  await page.screenshot({ path: path.join(build, 'v-voice-models-integrated.png'), fullPage: true });
+  await panel.getByRole('button', { name: /ASR/ }).click();
+  assert.equal(await panel.locator('[data-service-key]').count(), visibleLegacyModels.filter(model => model.kind === 'asr').length);
+  for (const [destination, selector] of [['asr', 'main select[aria-label]'], ['tts', 'main select[aria-label]'], ['speaker', '.hotword-forms'], ['hotwords', '.hotword-forms']]) {
     await page.getByTestId(`nav-${destination}`).click();
     const service = page.frameLocator(`[data-testid="speech-service-${destination}"] iframe`);
     await service.locator(selector).first().waitFor();
     await service.locator('html[data-workbench-theme="true"]').waitFor();
     assert.equal(await service.locator('html').evaluate(element => getComputedStyle(element).getPropertyValue('--app-white').trim()), await page.locator('html').evaluate(element => getComputedStyle(element).getPropertyValue('--app-white').trim()), 'embedded page does not inherit the workbench theme');
     assert.notEqual(await service.locator('body').evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(7, 11, 20)', 'old dark service background remained');
-    if (destination === 'models') {
-      assert.equal(await service.locator('.model-grid article').count(), legacyModels.length, 'legacy model cards missing');
-      for (const model of legacyModels.filter(model => model.import_required)) {
-        const card = service.locator('.model-card').filter({ has: service.getByText(model.key, { exact: true }) });
-        assert.equal(await card.getByRole('button').count(), 0, 'import-only card offers an unavailable download');
-        assert((await card.innerText()).includes('Administrator-provided weights required in V-Scheduler'));
-      }
-      await service.getByRole('tab').filter({ hasText: 'ASR' }).click();
-      assert.equal(await service.locator('.model-grid article').count(), legacyModels.filter(model => model.kind === 'asr').length);
-      await page.screenshot({ path: path.join(build, 'v-voice-models-integrated.png'), fullPage: true });
-    }
     const untranslated = (await service.locator('main').innerText()).split('\n').filter(line => /[\u3400-\u9fff]/.test(line));
     assert.deepEqual(untranslated, [], `Chinese remained in English ${destination}: ${untranslated.join('; ')}`);
-    if (destination === 'models') {
-      await page.getByTestId('nav-models-creative-category').click();
-      assert.equal(await page.getByTestId('nav-models-creative-category').getAttribute('aria-current'), 'page');
-      assert.equal(await page.locator('[data-testid="model-management"] [role="tablist"]').count(), 0, 'duplicate top model tabs remained');
-      assert.equal(await page.locator('#creative-models-panel [data-model-ids]').evaluateAll(rows => rows.flatMap(row => row.dataset.modelIds.split(' ')).length), modelCount);
-      await page.getByText('Administrator-provided weights required in V-Scheduler', { exact: true }).first().waitFor();
-      assert(!/[\u3400-\u9fff]/.test(await page.locator('#creative-models-panel').innerText()), 'Chinese remained in English creative model manager');
-      await page.screenshot({ path: path.join(build, 'v-voice-creative-models-integrated.png'), fullPage: true });
-    }
   }
   assert.equal(await page.getByTestId('nav-background-music').count(), 0);
   await page.getByTestId('nav-music').click();
@@ -181,24 +176,19 @@ try {
   await page.waitForFunction(() => document.documentElement.lang === 'en');
   assert.equal(state.result.catalog.length, modelCount, 'upstream model catalog was truncated');
   await page.getByTestId('nav-settings').click();
-  await page.waitForSelector('[data-model-id]');
-  await page.getByTestId('settings-open-models').click();
-  await page.getByTestId('speech-service-models').waitFor();
+  assert.equal(await page.locator('[data-model-id]').count(), 0, 'settings duplicated the model list');
+  assert.equal(await page.getByTestId('settings-open-models').count(), 0, 'settings retained the old model link');
   assert.equal(await page.getByTestId('sidebar').count(), 1, 'settings link escaped the workbench');
   assert.equal(new URL(page.url()).pathname, `${prefix}/`);
-  await page.getByTestId('nav-settings').click();
   const settings = page.getByTestId('vos-settings');
   await settings.evaluate(element => { element.scrollTop = element.scrollHeight; });
   assert(await settings.evaluate(element => element.scrollTop > 0), 'VOS settings cannot scroll');
   await page.screenshot({ path: path.join(build, 'v-voice-settings-bottom.png'), fullPage: true });
   await page.getByTestId('nav-models').click();
-  assert.equal(await page.getByTestId('nav-models').getAttribute('aria-expanded'), 'true');
-  await page.getByTestId('nav-models').click();
-  assert.equal(await page.getByTestId('nav-models-category').count(), 0);
-  await page.getByTestId('nav-models').click();
-  await page.getByTestId('nav-models-category').click();
+  await page.locator('#models-panel').waitFor();
+  assert.equal(await page.locator('#models-panel [data-model-ids]').evaluateAll(rows => rows.flatMap(row => row.dataset.modelIds.split(' ')).length), modelCount);
   await page.getByTestId('nav-settings').click();
-  assert.equal(await page.locator('[data-model-ids]').evaluateAll(rows => rows.flatMap(row => row.dataset.modelIds.split(' ')).length), modelCount);
+  assert.equal(await page.locator('[data-model-ids]').count(), 0);
   assert.equal(await page.getByTestId('nav-models').count(), 1);
   await page.screenshot({ path: path.join(build, 'v-voice-settings.png'), fullPage: true });
   await page.reload();

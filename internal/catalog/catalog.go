@@ -41,6 +41,8 @@ type ModelPackage struct {
 	// Files 不为空时是多文件模型包：各文件按相对路径下载到 Directory，登记的模型路径是该目录。
 	// RemotePath 仍指向主模型文件，用于导入时识别。
 	Files              []ModelFile    `json:"files,omitempty"`
+	Dependencies       []string       `json:"dependencies,omitempty"`
+	Auxiliary          bool           `json:"auxiliary,omitempty"`
 	Directory          string         `json:"directory,omitempty"`
 	StripPrefix        string         `json:"stripPrefix,omitempty"`
 	Task               string         `json:"task,omitempty"`
@@ -308,7 +310,7 @@ func IsMusic(family string) bool {
 // IsTool 判断模型家族是否只作辅助工具：扒谱（SheetSage2）、歌词对齐、语音识别、分轨（HTDemucs）和转为 MIDI（MuScriptor），
 // 不能作为作品的生成模型。
 func IsTool(family string) bool {
-	return family == "sheetsage2" || family == "lyric_align" || IsRecognizer(family) || family == "htdemucs_6stems" || family == "bs_roformer" || family == "muscriptor"
+	return family == "sheetsage2" || family == "lyric_align" || family == "qwen3_forced_aligner" || IsRecognizer(family) || family == "htdemucs_6stems" || family == "bs_roformer" || family == "muscriptor"
 }
 
 // RecognizerFamilies 是语音识别模型家族，按默认优先顺序排列：Qwen3 ASR 覆盖中文等 30 种语言并带对齐模型，
@@ -320,7 +322,7 @@ var RecognizerFamilies = []string{"qwen3_asr", "parakeet_tdt", "confucius4_r2t2"
 // IsRecognizer 判断模型家族是否为语音识别模型。
 func IsRecognizer(family string) bool { return slices.Contains(RecognizerFamilies, family) }
 
-// AlignsSeparately 判断识别模型是否自己不给逐词时间、要在识别后用包内的 Qwen3 Forced Aligner 另行对齐。
+// AlignsSeparately 判断识别模型是否自己不给逐词时间、要在识别后依赖 Qwen3 Forced Aligner 另行对齐。
 func AlignsSeparately(family string) bool {
 	return family == "confucius4_r2t2" || family == "moss_transcribe_diarize"
 }
@@ -328,12 +330,38 @@ func AlignsSeparately(family string) bool {
 // Diarizes 判断识别模型是否区分说话人：整段一次识别（说话人编号才能前后一致），按带说话人的分句给出结果。
 func Diarizes(family string) bool { return family == "moss_transcribe_diarize" }
 
-// PackageFiles 返回需要下载的文件；单文件模型只有主模型一项。
+// PackageFiles 返回需要下载的文件；单文件模型只有主模型一项，依赖模型的文件会递归展开并按路径去重。
 func (m ModelPackage) PackageFiles() []ModelFile {
-	if len(m.Files) > 0 {
-		return m.Files
+	files := []ModelFile{}
+	seen := map[string]bool{}
+	visited := map[string]bool{}
+	var add func(ModelPackage)
+	add = func(model ModelPackage) {
+		if model.ID != "" {
+			if visited[model.ID] {
+				return
+			}
+			visited[model.ID] = true
+		}
+		own := model.Files
+		if len(own) == 0 {
+			own = []ModelFile{{Path: model.RemotePath, Size: model.Size, SHA256: model.SHA256}}
+		}
+		for _, file := range own {
+			if seen[file.Path] {
+				continue
+			}
+			seen[file.Path] = true
+			files = append(files, file)
+		}
+		for _, id := range model.Dependencies {
+			if dependency, err := Lookup(id); err == nil {
+				add(dependency)
+			}
+		}
 	}
-	return []ModelFile{{Path: m.RemotePath, Size: m.Size, SHA256: m.SHA256}}
+	add(m)
+	return files
 }
 
 // LocalPath 返回包内文件在本地的相对路径；远程下载地址仍使用原始路径。

@@ -36,9 +36,10 @@ export function useWorkbenchNavigation({ draft, catalog, preferences, overlay, s
     }
     if (isVos) {
       const saved = readLocal('yovoice-active-page');
+      if (saved === 'models-creative') return 'models';
       if (saved === 'asr') return 'transcribe';
       if (saved === 'tts' || saved === 'speaker' || saved === 'hotwords' || saved === 'service-tools') return 'api-docs';
-      const vosPages = ['create', 'text', 'transcribe', 'story', 'music', 'score', 'sfx', 'characters', 'models', 'models-creative', 'models-nodes', 'dialogue', 'api-docs', 'settings'];
+      const vosPages = ['create', 'text', 'transcribe', 'story', 'music', 'score', 'sfx', 'characters', 'models', 'models-nodes', 'dialogue', 'api-docs', 'settings'];
       return saved && vosPages.includes(saved) ? saved : 'create';
     }
     return 'create';

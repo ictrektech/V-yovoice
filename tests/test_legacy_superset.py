@@ -53,3 +53,29 @@ def test_creator_management_also_includes_music_and_soundfonts():
     }
     assert {"tts", "music", "soundfont"} <= {row["kind"] for row in rows}
     assert sum(row["import_required"] for row in rows) == 2
+
+
+def test_forced_aligner_is_a_shared_dependency():
+    from vvoice.creative import models
+    rows = {row["key"]: row for row in models(include_non_speech=True)}
+    aligner = rows["audiocpp-qwen3-forced-aligner-0.6b-q8"]
+    assert aligner["auxiliary"] is True
+    assert aligner["kind"] == "align"
+    assert [file["path"] for file in aligner["shared_files"]] == [
+        "Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-q8_0.gguf"
+    ]
+    for model_id in (
+        "lyric-align-q8",
+        "qwen3-asr-0.6b-q8",
+        "qwen3-asr-1.7b-q8",
+        "confucius4-r2t2-q8",
+        "moss-transcribe-diarize-q8",
+    ):
+        model = rows["audiocpp-" + model_id]
+        assert model["dependencies"] == ["qwen3-forced-aligner-0.6b-q8"]
+        assert [file["path"] for file in model["primary_shared_files"]].count(
+            "Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-q8_0.gguf"
+        ) == 0
+        assert [file["path"] for file in model["shared_files"]].count(
+            "Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-q8_0.gguf"
+        ) == 1

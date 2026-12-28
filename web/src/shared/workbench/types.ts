@@ -61,7 +61,7 @@ export interface Voice { referenceText?: string; source?: string; sourceGenerati
 export interface VoiceExcerpt { start: number; end: number; total: number }
 export interface ModelFile { path: string; size: number; sha256: string }
 export interface ModelVersion { replaced: string; revision: string; modelScopeRevision: string; size: number; sha256?: string; files?: ModelFile[] }
-export interface ModelPackage { history?: ModelVersion[]; importRequired?: boolean; voices?: string[]; variant?: string; maxDuration?: number; loadOptions?: Record<string, string>; sessionOptions?: Record<string, string>; files?: ModelFile[]; directory?: string; stripPrefix?: string; task?: string; engineMinimum?: string; family: string; id: string; name: string; version: string; precision: string; remotePath: string; size: number; sha256: string }
+export interface ModelPackage { history?: ModelVersion[]; importRequired?: boolean; voices?: string[]; variant?: string; maxDuration?: number; loadOptions?: Record<string, string>; sessionOptions?: Record<string, string>; files?: ModelFile[]; dependencies?: string[]; auxiliary?: boolean; directory?: string; stripPrefix?: string; task?: string; engineMinimum?: string; family: string; id: string; name: string; version: string; precision: string; remotePath: string; size: number; sha256: string }
 /** pinned：用户主动换到了旧版本，不再提示更新；converted：本机转换产生的托管成品。 */
 export interface InstalledModel { id: string; path: string; managed: boolean; sha256?: string; pinned?: boolean; converted?: boolean }
 export interface GenerationSegment { cueId: string; speakerId: string; speakerName: string; batchId: string; index: number; targetClipId?: string; placement?: 'ripple' | 'preserve' }

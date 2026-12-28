@@ -812,6 +812,9 @@
   "@yovoice.settings.licenseBlurb": {
     "defaultMessage": "OmniVoice 僅限非商業用途"
   },
+  "@yovoice.settings.licenseInfo": {
+    "defaultMessage": "模型許可說明"
+  },
   "@yovoice.settings.licenseButton": {
     "defaultMessage": "IndexTTS 授權條款"
   },
@@ -3134,6 +3137,9 @@
   "@yovoice.settings.modelDesc.lyricAlign": {
     "defaultMessage": "把歌詞逐字對齊到演唱，用於逐字歌詞和 LRC 匯出 · 11 種語言"
   },
+  "@yovoice.settings.modelDesc.forcedAligner": {
+    "defaultMessage": "Qwen3 強制對齊模型，用於產生逐字時間戳和歌詞對齊。"
+  },
   "@yovoice.settings.modelDesc.recognize": {
     "defaultMessage": "語音辨識：轉寫音訊、產生字幕、辨識參考文字 · 30 種語言"
   },
@@ -4430,17 +4436,44 @@
   "@vvoice.music.status.failed": {
     "defaultMessage": "失敗"
   },
-  "@vvoice.models.speechNav": {
-    "defaultMessage": "語音與聲紋模型"
+  "@vvoice.models.manage": {
+    "defaultMessage": "模型管理"
   },
-  "@vvoice.models.creativeNav": {
-    "defaultMessage": "創作模型與音色庫"
+  "@vvoice.models.auxiliary": {
+    "defaultMessage": "輔助模型"
   },
-  "@vvoice.models.speechTab": {
-    "defaultMessage": "ASR、TTS 與聲紋模型"
+  "@vvoice.models.dependencies": {
+    "defaultMessage": "依賴"
   },
-  "@vvoice.models.creativeTab": {
-    "defaultMessage": "創作模型與音色庫"
+  "@vvoice.models.partialReady": {
+    "defaultMessage": "主模型已就緒，缺少依賴模型"
+  },
+  "@vvoice.models.unloadService": {
+    "defaultMessage": "卸載語音服務執行個體"
+  },
+  "@vvoice.models.streaming": {
+    "defaultMessage": "串流"
+  },
+  "@vvoice.models.recommended": {
+    "defaultMessage": "推薦"
+  },
+  "@vvoice.models.voices": {
+    "defaultMessage": "預設音色"
+  },
+  "@vvoice.models.hotwords": {
+    "defaultMessage": "熱詞"
+  },
+  "@vvoice.models.translation": {
+    "defaultMessage": "翻譯"
+  },
+  "@vvoice.models.redownload": {
+    "defaultMessage": "重新下載"
+  },
+  "@vvoice.models.onDemand": {
+    "defaultMessage": "按需載入"
+  },
+  "@vvoice.models.speakerOps": {
+    "defaultMessage": "註冊 / 辨識 / 驗證"
   },
   "@vvoice.models.importRequired": {
     "defaultMessage": "需管理員在 V-Scheduler 提供原始權重"

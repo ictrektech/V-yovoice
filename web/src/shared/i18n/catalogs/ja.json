@@ -812,6 +812,9 @@
   "@yovoice.settings.licenseBlurb": {
     "defaultMessage": "OmniVoice：非商用利用のみ"
   },
+  "@yovoice.settings.licenseInfo": {
+    "defaultMessage": "モデルのライセンス情報"
+  },
   "@yovoice.settings.licenseButton": {
     "defaultMessage": "IndexTTS ライセンス"
   },
@@ -3134,6 +3137,9 @@
   "@yovoice.settings.modelDesc.lyricAlign": {
     "defaultMessage": "歌詞を歌声に一語ずつ合わせ、カラオケ歌詞と LRC に · 11 言語"
   },
+  "@yovoice.settings.modelDesc.forcedAligner": {
+    "defaultMessage": "単語タイムスタンプと歌詞の位置合わせに使う Qwen3 強制アラインメントモデル。"
+  },
   "@yovoice.settings.modelDesc.recognize": {
     "defaultMessage": "音声認識：文字起こし、字幕、参照テキスト · 30 言語"
   },
@@ -4430,17 +4436,44 @@
   "@vvoice.music.status.failed": {
     "defaultMessage": "Failed"
   },
-  "@vvoice.models.speechNav": {
-    "defaultMessage": "Speech models"
+  "@vvoice.models.manage": {
+    "defaultMessage": "モデル管理"
   },
-  "@vvoice.models.creativeNav": {
-    "defaultMessage": "Creator models"
+  "@vvoice.models.auxiliary": {
+    "defaultMessage": "補助モデル"
   },
-  "@vvoice.models.speechTab": {
-    "defaultMessage": "ASR, TTS and speaker models"
+  "@vvoice.models.dependencies": {
+    "defaultMessage": "依存関係"
   },
-  "@vvoice.models.creativeTab": {
-    "defaultMessage": "Creator models and soundfonts"
+  "@vvoice.models.partialReady": {
+    "defaultMessage": "メインモデルは準備完了、依存モデルが不足しています"
+  },
+  "@vvoice.models.unloadService": {
+    "defaultMessage": "音声サービスのインスタンスを解放"
+  },
+  "@vvoice.models.streaming": {
+    "defaultMessage": "ストリーミング"
+  },
+  "@vvoice.models.recommended": {
+    "defaultMessage": "おすすめ"
+  },
+  "@vvoice.models.voices": {
+    "defaultMessage": "プリセット音声"
+  },
+  "@vvoice.models.hotwords": {
+    "defaultMessage": "ホットワード"
+  },
+  "@vvoice.models.translation": {
+    "defaultMessage": "翻訳"
+  },
+  "@vvoice.models.redownload": {
+    "defaultMessage": "再ダウンロード"
+  },
+  "@vvoice.models.onDemand": {
+    "defaultMessage": "オンデマンドで読み込み"
+  },
+  "@vvoice.models.speakerOps": {
+    "defaultMessage": "登録 / 識別 / 検証"
   },
   "@vvoice.models.importRequired": {
     "defaultMessage": "Administrator-provided weights required in V-Scheduler"

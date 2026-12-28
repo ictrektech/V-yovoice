@@ -38,7 +38,7 @@ import { HotkeySettings } from './hotkey-settings';
 const AssetsPage = lazy(() => import('../library/assets-page').then(module => ({ default: module.AssetsPage })));
 
 type SettingsProps = {
-  openModels: () => void; openAbout?: () => void; focus?: { tab: string; modelId: string; request: number }; state: State; catalog: ModelPackage[]; engine: EngineInfo; draft: Draft; run: (task: () => Promise<unknown>) => void;
+  openAbout?: () => void; focus?: { tab: string; modelId: string; request: number }; state: State; catalog: ModelPackage[]; engine: EngineInfo; draft: Draft; run: (task: () => Promise<unknown>) => void;
   active: boolean; onError: (error: string) => void; openProject: (id: string) => void;
 };
 export function Settings(props: SettingsProps) {
@@ -145,7 +145,7 @@ function DesktopSettings({ state, catalog, engine, draft, run, focus, active, on
       <VStack gap={6} id={`${shownKind}-panel`} role="tabpanel" aria-label={kindLabel[shownKind]}>
         {shownKind === 'default-models' ? <DefaultModels state={state} catalog={catalog} musicHidden={musicHidden} run={run} open={setKind} />
           : shownKind === 'lora-models' ? <LoraLibrary state={state} />
-          : <ModelGroups key={shownKind} models={catalog.filter(model => modelTab(model.family) === shownKind)} state={state} draft={draft} run={run} focus={focus?.modelId} />}
+          : <ModelGroups key={shownKind} models={catalog.filter(model => !model.auxiliary && modelTab(model.family) === shownKind)} state={state} draft={draft} run={run} focus={focus?.modelId} />}
       </VStack>
       {shownKind === 'soundfonts' || shownKind === 'default-models' || shownKind === 'lora-models' ? null : <HStack className="settings-footnote" gap={3} vAlign="center" wrap="wrap"><small>{t('@yovoice.settings.licenseBlurb')}</small><Button size="sm" label={t('@yovoice.settings.licenseButton')} variant="ghost" onClick={() => run(async () => { const response = await fetch('./model-license.txt'); if (!response.ok) throw new CallError('@yovoice.error.licenseReadFailed'); setLicense(await response.text()); })} /></HStack>}
     </VStack> : tab === 'hotkeys' ? <HotkeySettings state={state} run={run} active={active} /> : tab === 'ai' ? <AISettings state={state} run={run} focus={focus} /> : tab === 'assistant' ? <AssistantSettings state={state} run={run} /> : tab === 'community' ? <CommunitySettings state={state} run={run} /> : tab === 'assets'

@@ -812,6 +812,9 @@
   "@yovoice.settings.licenseBlurb": {
     "defaultMessage": "OmniVoice: nur nicht-kommerzielle Nutzung"
   },
+  "@yovoice.settings.licenseInfo": {
+    "defaultMessage": "Informationen zu Modelllizenzen"
+  },
   "@yovoice.settings.licenseButton": {
     "defaultMessage": "IndexTTS-Lizenz"
   },
@@ -3134,6 +3137,9 @@
   "@yovoice.settings.modelDesc.lyricAlign": {
     "defaultMessage": "Richtet Liedtexte Wort für Wort am Gesang aus, für Karaoke und LRC · 11 Sprachen"
   },
+  "@yovoice.settings.modelDesc.forcedAligner": {
+    "defaultMessage": "Qwen3-Zwangsausrichtungsmodell für Wortzeitstempel und Textausrichtung."
+  },
   "@yovoice.settings.modelDesc.recognize": {
     "defaultMessage": "Spracherkennung für Transkripte, Untertitel und Referenztext · 30 Sprachen"
   },
@@ -4430,17 +4436,44 @@
   "@vvoice.music.status.failed": {
     "defaultMessage": "Failed"
   },
-  "@vvoice.models.speechNav": {
-    "defaultMessage": "Speech models"
+  "@vvoice.models.manage": {
+    "defaultMessage": "Modellverwaltung"
   },
-  "@vvoice.models.creativeNav": {
-    "defaultMessage": "Creator models"
+  "@vvoice.models.auxiliary": {
+    "defaultMessage": "Hilfsmodelle"
   },
-  "@vvoice.models.speechTab": {
-    "defaultMessage": "ASR, TTS and speaker models"
+  "@vvoice.models.dependencies": {
+    "defaultMessage": "Abhängigkeiten"
   },
-  "@vvoice.models.creativeTab": {
-    "defaultMessage": "Creator models and soundfonts"
+  "@vvoice.models.partialReady": {
+    "defaultMessage": "Hauptmodell bereit; Abhängigkeit fehlt"
+  },
+  "@vvoice.models.unloadService": {
+    "defaultMessage": "Sprachdienstinstanz entladen"
+  },
+  "@vvoice.models.streaming": {
+    "defaultMessage": "Streaming"
+  },
+  "@vvoice.models.recommended": {
+    "defaultMessage": "Empfohlen"
+  },
+  "@vvoice.models.voices": {
+    "defaultMessage": "Voreingestellte Stimmen"
+  },
+  "@vvoice.models.hotwords": {
+    "defaultMessage": "Schlüsselwörter"
+  },
+  "@vvoice.models.translation": {
+    "defaultMessage": "Übersetzung"
+  },
+  "@vvoice.models.redownload": {
+    "defaultMessage": "Erneut herunterladen"
+  },
+  "@vvoice.models.onDemand": {
+    "defaultMessage": "Bei Bedarf geladen"
+  },
+  "@vvoice.models.speakerOps": {
+    "defaultMessage": "Registrieren / identifizieren / verifizieren"
   },
   "@vvoice.models.importRequired": {
     "defaultMessage": "Administrator-provided weights required in V-Scheduler"

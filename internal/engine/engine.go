@@ -706,7 +706,7 @@ func packageStage(ctx context.Context, m schema.InstalledModel, prefix, family, 
 	if definition.Family != "lyric_align" && definition.Family != "qwen3_asr" && definition.Family != "confucius4_r2t2" && definition.Family != "moss_transcribe_diarize" {
 		return "", definition, msg.Err(msg.ErrModelUnsupported, nil)
 	}
-	for _, f := range definition.Files {
+	for _, f := range definition.PackageFiles() {
 		if strings.HasPrefix(f.Path, prefix) {
 			if os.Getenv("VVOICE_SHARED_MODELS") == "true" {
 				resolved, err := filepath.EvalSymlinks(m.Path)

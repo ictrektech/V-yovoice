@@ -1777,6 +1777,20 @@
       "sha256": "d858bfdf5ac7be16261ac6ee38754d6fca502149131b44a5262b4039fb72876e"
     },
     {
+      "id": "qwen3-forced-aligner-0.6b-q8",
+      "name": "Qwen3 Forced Aligner 0.6B",
+      "family": "qwen3_forced_aligner",
+      "task": "align",
+      "engineMinimum": "v0.9.1",
+      "version": "1",
+      "precision": "Q8",
+      "directory": "Qwen3-ForcedAligner-0.6B-GGUF",
+      "remotePath": "Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-q8_0.gguf",
+      "size": 1129969856,
+      "sha256": "bf4fec616f77a20d89a649cd1c97bda269644eeb3cf906d1f7488a52d71f7cb2",
+      "auxiliary": true
+    },
+    {
       "id": "lyric-align-q8",
       "name": "Lyric Aligner",
       "family": "lyric_align",
@@ -1792,13 +1806,9 @@
           "path": "BS-RoFormer-ep368-GGUF/bs-roformer-ep368-q8_0.gguf",
           "size": 172533760,
           "sha256": "c3d3fc0ebf20a21f6dec38df66f919c892efed680dd006de367ec462611200bc"
-        },
-        {
-          "path": "Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-q8_0.gguf",
-          "size": 1129969856,
-          "sha256": "bf4fec616f77a20d89a649cd1c97bda269644eeb3cf906d1f7488a52d71f7cb2"
         }
       ],
+      "dependencies": ["qwen3-forced-aligner-0.6b-q8"],
       "history": [
         {
           "replaced": "2026-10-27",
@@ -1828,13 +1838,9 @@
           "path": "Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-q8_0.gguf",
           "size": 1151279968,
           "sha256": "5c53bbb9a6b2ade85c16c290c560658ca18b78a23c323378528f1f945683fcbe"
-        },
-        {
-          "path": "Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-q8_0.gguf",
-          "size": 1129969856,
-          "sha256": "bf4fec616f77a20d89a649cd1c97bda269644eeb3cf906d1f7488a52d71f7cb2"
         }
-      ]
+      ],
+      "dependencies": ["qwen3-forced-aligner-0.6b-q8"]
     },
     {
       "id": "qwen3-asr-1.7b-q8",
@@ -1852,13 +1858,9 @@
           "path": "Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
           "size": 2473017600,
           "sha256": "3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936"
-        },
-        {
-          "path": "Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-q8_0.gguf",
-          "size": 1129969856,
-          "sha256": "bf4fec616f77a20d89a649cd1c97bda269644eeb3cf906d1f7488a52d71f7cb2"
         }
-      ]
+      ],
+      "dependencies": ["qwen3-forced-aligner-0.6b-q8"]
     },
     {
       "id": "confucius4-r2t2-q8",
@@ -1899,13 +1901,9 @@
           "path": "NOTICE",
           "size": 2378,
           "sha256": "445e7e903547cfcd503cba61f258f4378209b4ba9989b1a5b0b6518a3eeb6157"
-        },
-        {
-          "path": "Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-q8_0.gguf",
-          "size": 1129969856,
-          "sha256": "bf4fec616f77a20d89a649cd1c97bda269644eeb3cf906d1f7488a52d71f7cb2"
         }
-      ]
+      ],
+      "dependencies": ["qwen3-forced-aligner-0.6b-q8"]
     },
     {
       "id": "moss-transcribe-diarize-q8",
@@ -1925,13 +1923,9 @@
           "path": "MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q8_0.gguf",
           "size": 1132110560,
           "sha256": "93eea5865615e270b827752945f2dfd0f522ed673f4f551675e9013170173679"
-        },
-        {
-          "path": "Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-q8_0.gguf",
-          "size": 1129969856,
-          "sha256": "bf4fec616f77a20d89a649cd1c97bda269644eeb3cf906d1f7488a52d71f7cb2"
         }
-      ]
+      ],
+      "dependencies": ["qwen3-forced-aligner-0.6b-q8"]
     },
     {
       "id": "parakeet-tdt-0.6b-v3-q8",

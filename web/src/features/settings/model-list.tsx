@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
@@ -25,7 +25,7 @@ function downloadStatusLabel(t: (key: string) => string, downloading: boolean, r
   return t('@yovoice.settings.download.paused');
 }
 
-function modelDescription(t: (key: string) => string, model: ModelPackage) {
+export function modelDescription(t: (key: string) => string, model: ModelPackage) {
   if (model.family === 'soundfont') return t(({ 'generaluser-gs-sf2': '@yovoice.settings.modelDesc.soundfontGeneralUser', 'sgm-v2-sf2': '@yovoice.settings.modelDesc.soundfontSgm' } as Record<string, string>)[model.id] ?? '@yovoice.settings.modelDesc.soundfont');
   if (model.family === 'ace_step') return t('@yovoice.settings.modelDesc.music');
   if (model.family === 'ace_music') return t('@yovoice.settings.modelDesc.aceMusic');
@@ -35,6 +35,7 @@ function modelDescription(t: (key: string) => string, model: ModelPackage) {
   if (model.family === 'stable_audio') return t(`@yovoice.settings.modelDesc.stableAudio.${model.variant || 'music'}`);
   if (model.family === 'sheetsage2') return t('@yovoice.settings.modelDesc.sheetsage2');
   if (model.family === 'lyric_align') return t('@yovoice.settings.modelDesc.lyricAlign');
+  if (model.family === 'qwen3_forced_aligner') return t('@yovoice.settings.modelDesc.forcedAligner');
   if (model.family === 'qwen3_asr') return t('@yovoice.settings.modelDesc.recognize');
   if (model.family === 'parakeet_tdt') return t('@yovoice.settings.modelDesc.parakeet');
   if (model.family === 'confucius4_r2t2') return t('@yovoice.settings.modelDesc.confucius');
@@ -60,7 +61,7 @@ function modelDescription(t: (key: string) => string, model: ModelPackage) {
 }
 
 // 模型与音色库共用：同一模型的各种量化合并为一行，用精度切换；有任一精度已下载的排在“已下载”组，其余放在“可下载”组。
-export function ModelGroups({ models, state, draft, run, focus, shared }: { models: ModelPackage[]; state: State; draft: Draft; run: (task: () => Promise<unknown>) => void; focus?: string; shared?: Record<string, SharedModelStatus> }) {
+export function ModelGroups({ models, state, draft, run, focus, shared, extra }: { extra?: { installed: ReactNode[]; available: ReactNode[]; details: (model: ModelPackage) => ReactNode }; models: ModelPackage[]; state: State; draft: Draft; run: (task: () => Promise<unknown>) => void; focus?: string; shared?: Record<string, SharedModelStatus> }) {
   const t = useTranslator();
   // 生成等主操作与模型下载、导入互不阻塞：下载按钮只看模型安装是否空闲。
   const busy = state.activity?.status === 'running';
@@ -149,6 +150,7 @@ export function ModelGroups({ models, state, draft, run, focus, shared }: { mode
           : <Button size="sm" label={download ? t('@yovoice.settings.resumeDownload') : t('@yovoice.settings.downloadModel')} icon={<Download size={16} />} isDisabled={(isVos ? modelBusy : queueBlocked) || verifying} onClick={() => run(() => call('model.download', { id: model.id }))} />}
         </HStack>
       </HStack>
+      {extra?.details(model)}
       {ready && (!managed || record?.converted) && !isVos ? <small className="model-path" title={state.models.find(m => m.id === model.id)?.path}>{state.models.find(m => m.id === model.id)?.path}</small> : null}
       {group.length > 1 ? <HStack className="model-precisions" gap={3} vAlign="center" wrap="wrap">
         <SegmentedControl size="sm" label={t('@yovoice.settings.precisionOf', { name: model.name })} value={model.id} onChange={id => setPicks(current => ({ ...current, [model.name]: id }))}>
@@ -169,12 +171,14 @@ export function ModelGroups({ models, state, draft, run, focus, shared }: { mode
       {download?.status === 'failed' && (hub?.task?.error || hub?.error) ? <p role="alert">{hub?.task?.error || hub?.error}</p> : null}
     </VStack>;
   };
+  const installedCount = installed.length + (extra?.installed.length ?? 0);
   return <>
     {!isVos ? <small className="settings-intro">{t('@yovoice.settings.localModelHint')}</small> : null}
-    {installed.length ? <SettingsGroup title={`${t('@yovoice.settings.downloaded')} · ${installed.length}`} className="model-list">{installed.map(row)}</SettingsGroup> : null}
-    {available.length ? <SettingsGroup title={t('@yovoice.settings.available')} className="model-list available"
-      actions={available.length > 5 ? <TextInput size="sm" className="model-search" label={t('@yovoice.settings.searchModels')} isLabelHidden startIcon={<Search />} placeholder={t('@yovoice.settings.searchModels')} value={query} onChange={setQuery} width="calc(var(--spacing-10) * 6)" /> : undefined}>
-      {matches.length ? matches.map(row) : <p className="settings-row model-search-empty">{t('@yovoice.settings.noModelMatch')}</p>}
+    {installedCount ? <SettingsGroup title={`${t('@yovoice.settings.downloaded')} · ${installedCount}`} className="model-list">{extra?.installed}{installed.map(row)}</SettingsGroup> : null}
+    {available.length || extra?.available.length ? <SettingsGroup title={t('@yovoice.settings.available')} className="model-list available"
+      actions={!extra && available.length > 5 ? <TextInput size="sm" className="model-search" label={t('@yovoice.settings.searchModels')} isLabelHidden startIcon={<Search />} placeholder={t('@yovoice.settings.searchModels')} value={query} onChange={setQuery} width="calc(var(--spacing-10) * 6)" /> : undefined}>
+      {extra?.available}
+      {matches.length || extra?.available.length ? matches.map(row) : <p className="settings-row model-search-empty">{t('@yovoice.settings.noModelMatch')}</p>}
     </SettingsGroup> : null}
   </>;
 }

@@ -112,15 +112,16 @@ func (w *Workbench) verifyLocalModel(ctx context.Context, model catalog.ModelPac
 		if err != nil {
 			return result, msg.Err(msg.ErrLocalModelIncomplete, nil)
 		}
+		files := model.PackageFiles()
 		total = 0
-		for _, file := range model.Files {
+		for _, file := range files {
 			total += file.Size
 		}
 		root = filepath.Dir(path)
 		for range strings.Count(model.LocalPath(model.RemotePath), "/") {
 			root = filepath.Dir(root)
 		}
-		for _, file := range model.Files {
+		for _, file := range files {
 			local := filepath.Join(root, filepath.FromSlash(model.LocalPath(file.Path)))
 			if download.FileSize(local) != file.Size {
 				return result, msg.Err(msg.ErrLocalModelIncomplete, nil)

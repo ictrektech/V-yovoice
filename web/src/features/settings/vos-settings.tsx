@@ -3,19 +3,16 @@ import { Button } from '@astryxdesign/core/Button';
 import { useEffect, useState } from 'react';
 import { useTranslator } from '@astryxdesign/core/i18n';
 import { call } from '../../shared/lib/client';
-import type { Draft, ModelPackage, State, UiLocale } from '../../shared/workbench';
-import { useSharedModelInventory } from '../../shared/lib/model-inventory';
+import type { State, UiLocale } from '../../shared/workbench';
 import { uiLocales } from '../../shared/i18n/locale';
 import { Selector } from '../../shared/selector';
 import { SettingsGroup, SettingsRow } from '../../shared/ui/settings-group';
-import { ModelGroups } from './model-list';
 import { setVosLocalePreference, vosLocalePreference, type VosLocalePreference } from '../../shared/lib/vos-locale';
 import { vosFetch } from '../../shared/lib/vos';
 
 // VOS 的模型及内核由共享服务管理，不显示桌面路径、HF 来源或内核下载安装。
-export function VosSettings({ openModels, openAbout, state, catalog, draft, run }: { openModels: () => void; openAbout?: () => void; state: State; catalog: ModelPackage[]; draft: Draft; run: (task: () => Promise<unknown>) => void }) {
+export function VosSettings({ openAbout, state, run }: { openAbout?: () => void; state: State; run: (task: () => Promise<unknown>) => void }) {
   const t = useTranslator();
-  const shared = useSharedModelInventory(true);
   const [localePreference, setLocalePreference] = useState(vosLocalePreference);
   const [idleSeconds, setIdleSeconds] = useState(120);
   const [dialogueMessage, setDialogueMessage] = useState('');
@@ -51,9 +48,6 @@ export function VosSettings({ openModels, openAbout, state, catalog, draft, run 
             if (value !== 'auto') run(() => call('preferences.save', { uiLocale: value as UiLocale }));
           }} />
       </SettingsRow>
-      <SettingsRow label="ModelScope · V-Scheduler" hint={t('@vvoice.models.sharedHint')}>
-        <Button data-testid="settings-open-models" variant="ghost" label={t('@vvoice.nav.models')} onClick={openModels} />
-      </SettingsRow>
       <SettingsRow label="audio.cpp" hint={state.runtimeVersion ?? ''}>
         <p>{t('@vvoice.runtime.updates')}</p>
       </SettingsRow>
@@ -67,7 +61,5 @@ export function VosSettings({ openModels, openAbout, state, catalog, draft, run 
         </VStack>
       </SettingsRow>
     </SettingsGroup>
-    <ModelGroups shared={shared.models} models={catalog} state={state} draft={draft} run={run} />
-    <p>{t('@yovoice.settings.licenseBlurb')} <a href="./model-license.txt" target="_blank" rel="noreferrer">{t('@yovoice.settings.licenseButton')}</a></p>
   </VStack>;
 }

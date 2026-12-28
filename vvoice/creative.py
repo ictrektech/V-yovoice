@@ -50,6 +50,37 @@ def synthesize(item: dict, text: str, voice: str, speed: float, language: str = 
     return samples, int(rate)
 
 
+def _own_files(row: dict) -> list[dict]:
+    files = [dict(file) for file in row.get("files") or [{
+        "path": row["remotePath"] or f"imports/{row['id']}.gguf",
+        "size": row["size"],
+        "sha256": row["sha256"],
+    }]]
+    if row.get("repo"):
+        files = [{**file, "path": f"mirrors/{row['repo']}/{file['path']}"} for file in files]
+    return files
+
+
+def _package_files(row: dict, by_id: dict[str, dict], seen: set[str] | None = None) -> list[dict]:
+    seen = set() if seen is None else set(seen)
+    if row["id"] in seen:
+        return []
+    seen.add(row["id"])
+    files = _own_files(row)
+    for dependency in row.get("dependencies", []):
+        target = by_id.get(dependency)
+        if target is None:
+            raise ValueError(f"unknown model dependency: {dependency}")
+        files.extend(_package_files(target, by_id, seen))
+    result, paths = [], set()
+    for file in files:
+        if file["path"] in paths:
+            continue
+        paths.add(file["path"])
+        result.append(file)
+    return result
+
+
 def models(include_non_speech: bool = False) -> list[dict]:
     root = Path(__file__).resolve().parents[1]
     source = root / "internal" / "catalog" / "catalog.json"
@@ -63,8 +94,10 @@ def models(include_non_speech: bool = False) -> list[dict]:
     selection = json.loads(selection_path.read_text())
     previous_path = source.with_name("previous-model-files.json")
     previous = {row["id"]: row for row in json.loads(previous_path.read_text())} if previous_path.is_file() else {}
+    rows = json.loads(source.read_text())["models"]
+    by_id = {row["id"]: row for row in rows}
     result = []
-    for row in json.loads(source.read_text())["models"]:
+    for row in rows:
         kind = {
             "gen": "music", "instrument": "soundfont", "midi": "midi",
             "align": "align", "asr": "asr", "sep": "separation",
@@ -73,9 +106,8 @@ def models(include_non_speech: bool = False) -> list[dict]:
         if non_speech and not include_non_speech:
             continue
         # 仅导入模型由管理员校验原文件后发布到同一 ModelScope 仓库，不能伪造下载来源。
-        files = row.get("files") or [{"path": row["remotePath"] or f"imports/{row['id']}.gguf", "size": row["size"], "sha256": row["sha256"]}]
-        if row.get("repo"):
-            files = [{**f, "path": f"mirrors/{row['repo']}/{f['path']}"} for f in files]
+        primary_files = _own_files(row)
+        files = _package_files(row, by_id)
         old = previous.get(row["id"])
         old_files = []
         if old:
@@ -92,6 +124,8 @@ def models(include_non_speech: bool = False) -> list[dict]:
             "languages": [], "modelscope_repo": selection["modelscope_repo"],
             "runtime": {"family": "audio_cpp", "model_id": row["id"],
                         "files": {f"file_{i}": f["path"] for i, f in enumerate(files)}},
-            "shared_files": files, "previous_shared_files": old_files, "voices": {v: {"language": "", "sid": i} for i, v in enumerate(voices or ["default"])},
+            "primary_shared_files": primary_files, "shared_files": files, "previous_shared_files": old_files,
+            "dependencies": row.get("dependencies", []), "auxiliary": bool(row.get("auxiliary")),
+            "voices": {v: {"language": "", "sid": i} for i, v in enumerate(voices or ["default"])},
         })
     return result

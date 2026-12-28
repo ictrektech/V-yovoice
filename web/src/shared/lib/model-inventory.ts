@@ -1,12 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { isVos } from './vos';
 
 export type SharedModelStatus = { status: string; downloaded_bytes?: number; total_bytes?: number; error?: string; task?: { phase: string; progress: number; error: string } | null };
 type InventoryRow = SharedModelStatus & { key: string };
 
 // VOS 的共享模型由 Model Hub 下载，本地状态没有下载活动；进度只能从服务端目录拉取。
-export function useSharedModelInventory(active: boolean) {
-  const [models, setModels] = useState<Record<string, SharedModelStatus>>({});
+export function useSharedModelInventory(active: boolean, revision = 0) {
+  const { rows, failed } = useModelInventory<InventoryRow>('creative-models', active, revision);
+  const models = useMemo(() => Object.fromEntries(rows.map(row => [row.key.replace(/^audiocpp-/, ''), row])), [rows]);
+  return { models, failed };
+}
+
+export function useModelInventory<T>(directory: 'models' | 'creative-models', active: boolean, revision = 0) {
+  const [rows, setRows] = useState<T[]>([]);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!isVos || !active) return;
@@ -17,15 +23,16 @@ export function useSharedModelInventory(active: boolean) {
       if (running) return;
       running = true;
       try {
-        const response = await fetch('./api/v1/creative-models', { signal: controller.signal, cache: 'no-store' });
+        const response = await fetch('./api/v1/' + directory, { signal: controller.signal, cache: 'no-store' });
         if (!response.ok) throw new Error('Shared inventory unavailable');
-        const rows = await response.json() as InventoryRow[];
-        if (!controller.signal.aborted) { setModels(Object.fromEntries(rows.map(row => [row.key.replace(/^audiocpp-/, ''), row]))); setFailed(false); }
+        const data = await response.json();
+        if (!Array.isArray(data)) throw new Error('Invalid model inventory');
+        if (!controller.signal.aborted) { setRows(data); setFailed(false); }
       } catch { if (!controller.signal.aborted) setFailed(true); }
       finally { running = false; if (!controller.signal.aborted) timer = setTimeout(() => void update(), 3000); }
     }
     void update();
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [active]);
-  return { models, failed };
+  }, [active, directory, revision]);
+  return { rows, failed };
 }

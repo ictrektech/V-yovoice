@@ -111,10 +111,19 @@ def main():
         specs = [f for f in specs if not f["import_only"]]
     if args.model:
         rows = json.loads((ROOT / "internal/catalog/catalog.json").read_text())["models"]
-        requested = {row["id"]: row for row in rows if row["id"] in args.model}
-        if set(requested) != set(args.model):
+        by_id = {row["id"]: row for row in rows}
+        if not set(args.model) <= set(by_id):
             raise SystemExit("Unknown model ID")
-        hashes = {f["sha256"] for row in requested.values() for f in row.get("files") or [row]}
+        hashes = set()
+
+        def add_model(model_id):
+            row = by_id[model_id]
+            hashes.update(file["sha256"] for file in row.get("files") or [row])
+            for dependency in row.get("dependencies", []):
+                add_model(dependency)
+
+        for model_id in args.model:
+            add_model(model_id)
         specs = [f for f in specs if f["sha256"] in hashes]
     if args.plan:
         print(json.dumps({"files": specs, "total_bytes": sum(f["size"] for f in specs)}, indent=2))
