@@ -151,6 +151,9 @@ def write_dependency_lock(manifest: dict, path: Path = LOCK_PATH) -> dict[str, s
 
 
 def resolve_dependencies(manifest: dict, expected: dict[str, str] | None = None) -> None:
+    scripts_dir = str(Path(__file__).resolve().parent)
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
     from verified_release import verified_release
     for dependency in manifest.get("dependencies", {}).get("apps", []):
         repository, minimum = DEPENDENCIES[dependency["id"]]

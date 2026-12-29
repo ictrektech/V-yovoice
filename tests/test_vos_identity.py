@@ -20,4 +20,4 @@ def test_release_identity_and_canonical_hardware_profiles():
     workflow = (ROOT / ".github/workflows/vos-release.yml").read_text()
     assert '"vos-v-voice-v*"' in workflow
     assert "v_voice_${VERSION}_pull.tar" in workflow
-    assert "Publish package to VOS App Store" in workflow
+    assert "Request central VOS publication" in workflow

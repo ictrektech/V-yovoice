@@ -20,8 +20,23 @@ def manifest():
 
 
 def published(version="0.0.26", **changes):
-    return {"tag_name": "v" + version, "published_at": "2026-10-15T00:00:00Z",
-            "assets": [{"name": f"v_scheduler_{version}_pull.tar"}], **changes}
+    return {
+        "id": "com.ictrek.v-scheduler",
+        "repository": "ictrektech/V-Scheduler",
+        "channel": "stable",
+        "version": version,
+        "tag_name": "v" + version,
+        "published_at": "2026-10-15T00:00:00Z",
+        "assets": [
+            {
+                "name": f"v_scheduler_{version}_pull.tar",
+                "size": 100,
+                "state": "uploaded",
+                "digest": "sha256:" + "a" * 64,
+            }
+        ],
+        **changes,
+    }
 
 
 def test_dependency_uses_actual_published_package():
@@ -38,7 +53,7 @@ def test_unpublished_or_incompatible_dependency_fails_closed(release):
     with patch(
         "urllib.request.urlopen",
         return_value=io.BytesIO(json.dumps(release).encode()),
-    ), pytest.raises(RuntimeError):
+    ), pytest.raises((RuntimeError, ValueError)):
         package.resolve_dependencies(value)
     assert value["dependencies"]["apps"][0]["version"] == "latest"
 
