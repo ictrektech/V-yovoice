@@ -58,10 +58,8 @@ the usual `--publish-only --version X.Y.Z` step. Use the normal full build for b
 
 Packaging resolves the current published V-Scheduler version, never a guessed
 version. Its built-in shared model repository needs no separate Model Hub app.
-Local packaging uses `GH_TOKEN`, then `GITHUB_TOKEN`, then the existing GitHub CLI
-login (`gh auth login`) to query releases without anonymous API rate limits.
-CI reads the public V-Scheduler GitHub Release using the runner token and
-checks the dependency lock. Store credentials are only used for publication.
+Local packaging and CI read the verified stable catalog anonymously and check
+the dependency lock. Store credentials are only used for publication.
 
 A manual dispatch without a retry version checks dependency access without
 publishing. The release tag or an explicit retry selects the release path.
@@ -84,3 +82,9 @@ public version; leaving the input blank keeps the dependency-only preflight.
 The release administrator configures `VOS_DISPATCH_TOKEN` in the restricted `vos-appstore` environment. Store credentials stay exclusively in `ictrektech/vos-publisher`.
 
 The release workflow submits the release digest to the central publisher and waits for the stable download to match the packaged bytes. Check the appstore job for the delivery link. If it fails, retry the failed job for the same release. Developers need no local dispatch credentials or central repository access.
+
+### VOS dependency lookup
+
+Packaging reads [verified stable versions](https://github.com/ictrektech/vos-publisher/tree/catalog/versions)
+without a source repository token. If a record is missing or invalid, check the
+publisher's delivery result and run `catalog-sync` before retrying.

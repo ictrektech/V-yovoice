@@ -28,7 +28,8 @@ jobs:
         run: |
           python -m unittest discover -s ictrek.app/scripts -p 'test_package_dependencies.py'
           python - <<'PY'
-          import importlib.util, pathlib, yaml
+          import importlib.util, pathlib, sys, yaml
+          sys.path.insert(0, "ictrek.app/scripts")
           spec = importlib.util.spec_from_file_location('package', 'ictrek.app/scripts/package.py')
           package = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(package)
@@ -194,7 +195,7 @@ jobs:
       contents: write
     steps:
       - name: Request central VOS publication
-        uses: ictrektech/V-Scheduler/.github/actions/request-vos@62133121320bc05c9b04842dad76c9c96a9b8a86
+        uses: ictrektech/vos-actions/.github/actions/request-vos@19e192ffaeeb5043b6b1b70e793552d4966d90bd
         with:
           dispatch-token: ${{ secrets.VOS_DISPATCH_TOKEN }}
           app-id: com.ictrek.v-voice

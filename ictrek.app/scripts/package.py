@@ -7,7 +7,6 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import tarfile
 import urllib.error
 import urllib.parse
@@ -152,45 +151,18 @@ def write_dependency_lock(manifest: dict, path: Path = LOCK_PATH) -> dict[str, s
 
 
 def resolve_dependencies(manifest: dict, expected: dict[str, str] | None = None) -> None:
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "V-Voice VOS packaging"}
-    token = os.getenv("GH_TOKEN") or os.getenv("GITHUB_TOKEN")
-    if not token and shutil.which("gh"):
-        # 本机复用已有登录，不要求用户把凭据复制到命令行或配置文件。
-        try:
-            login = subprocess.run(
-                ["gh", "auth", "token", "--hostname", "github.com"],
-                check=False,
-                capture_output=True,
-                text=True,
-                timeout=10,
-            )
-            if login.returncode == 0:
-                token = login.stdout.strip()
-        except (OSError, subprocess.TimeoutExpired):
-            pass
-    if token:
-        headers["Authorization"] = "Bearer " + token
+    from verified_release import verified_release
     for dependency in manifest.get("dependencies", {}).get("apps", []):
         repository, minimum = DEPENDENCIES[dependency["id"]]
-        url = f"https://api.github.com/repos/{repository}/releases/latest"
-        source = "GitHub Release"
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as response:
-                release = json.load(response)
-        except urllib.error.HTTPError as exc:
-            base = os.getenv("VVOICE_APPSTORE_API_URL", "")
-            if exc.code not in {401, 403, 404} or not base:
-                raise RuntimeError(f"{repository}: cannot verify published dependency (GitHub HTTP {exc.code}); "
-                                   "use gh auth login, GH_TOKEN/GITHUB_TOKEN, or configure VVOICE_APPSTORE_API_URL through the approved App Store tunnel") from exc
+        base = os.getenv("VVOICE_APPSTORE_API_URL", "")
+        if base:
             version = appstore_version(dependency["id"], base)
             source = "VOS App Store"
         else:
-            match = re.fullmatch(r"v?(\d+\.\d+\.\d+)", release.get("tag_name", ""))
-            if (not match or not release.get("published_at") or release.get("draft")
-                    or release.get("prerelease") or not any(
-                        asset.get("name", "").endswith("_pull.tar") for asset in release.get("assets", []))):
-                raise RuntimeError(f"{repository}: no verified published VOS package")
-            version = match.group(1)
+            version = verified_release(dependency["id"], repository)["version"]
+            if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+                raise RuntimeError(f"{repository}: unsupported stable version")
+            source = "VOS verified catalog"
         # 已发布版本不能替代本应用实际需要的协议下限；不足时明确阻止打包。
         if tuple(map(int, version.split("."))) < tuple(map(int, minimum.split("."))):
             raise RuntimeError(f"{repository}: published {version} lacks required contract >= {minimum}")
