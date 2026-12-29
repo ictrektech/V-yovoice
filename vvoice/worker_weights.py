@@ -63,14 +63,18 @@ def safe_path(value: str) -> bool:
 
 
 def write_json(path: Path, value: dict) -> None:
-    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as stream:
-        temporary = Path(stream.name)
-        try:
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False, encoding="utf-8") as stream:
+            temporary = Path(stream.name)
             json.dump(value, stream, separators=(",", ":"))
             stream.flush()
             os.fsync(stream.fileno())
-            temporary.replace(path)
-        finally:
+        # 先关闭文件句柄再原子替换；Windows 不允许在未关闭句柄上重命名文件。
+        os.replace(temporary, path)
+        temporary = None
+    finally:
+        if temporary is not None:
             temporary.unlink(missing_ok=True)
 
 

@@ -5,6 +5,7 @@ import contextlib
 import dataclasses
 import json
 import os
+import subprocess
 import tempfile
 from pathlib import Path
 from typing import Literal
@@ -41,6 +42,7 @@ from .admission import (
     AdmissionMiddleware,
     Execution,
     admit_model,
+    admission_key,
     model_limits,
     run_blocking,
     validate_inputs,
@@ -55,6 +57,7 @@ from .audio import (
     decode_calibrated_audio,
     encode_audio,
 )
+from .admission import MOSS_MAX_DURATION_SECONDS, MOSS_MAX_INPUT_BYTES, MOSS_MODEL_KEY
 from .catalog import catalog, find_model
 from .config import settings
 from .dialogue import manager as dialogue_manager
@@ -77,7 +80,7 @@ from .hotwords import (
     parse_hotwords,
     render_hotword_format,
 )
-from .modelhub import ImportRequiredError, cancel_model, list_models, pull_model
+from .modelhub import ImportRequiredError, cancel_model, dismiss_model_task, list_models, pull_model
 from .runtime import (
     detect_provider,
     extract_embedding,
@@ -347,7 +350,7 @@ async def managed_models():
 @app.get("/api/v1/models/{key}/input-limits")
 async def input_limits(key: str):
     try:
-        find_model(key, "asr")
+        find_model(_asr_model_key(key), "asr")
     except KeyError:
         raise HTTPException(404, "ASR model not found") from None
     return {
@@ -386,9 +389,19 @@ async def stop(key: str, request: Request):
         raise HTTPException(status_code=502, detail="V-Scheduler model download cancellation failed") from exc
 
 
+@app.post("/api/v1/models/{key}/dismiss")
+async def dismiss(key: str, request: Request):
+    try:
+        return await dismiss_model_task(key)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="model not found") from None
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="V-Scheduler model task cleanup failed") from exc
+
+
 @app.post("/api/v1/models/{key}/unload")
 async def unload(key: str, request: Request):
-    registry.unload(key)
+    registry.unload(_asr_model_key(key))
     return {"status": "unloaded", "model": key}
 
 
@@ -480,6 +493,11 @@ async def openai_models():
     }
 
 
+def _asr_model_key(model: str) -> str:
+    """MOSS 的裸目录 ID 与带 audiocpp- 前缀的兼容 key 指向同一 ASR 模型；其余模型原样返回。"""
+    return MOSS_MODEL_KEY if model == "moss-transcribe-diarize-q8" else model
+
+
 async def _transcription(
     file: UploadFile,
     model: str,
@@ -496,10 +514,21 @@ async def _transcription(
 ):
     if file.size is not None and file.size > settings.max_upload_mb * 1024 * 1024:
         raise HTTPException(status_code=413, detail="audio file is too large")
+    is_moss = False
     try:
-        item = find_model(model, "asr")
+        item = find_model(_asr_model_key(model), "asr")
+        is_moss = item.get("family") == "moss_transcribe_diarize"
+        if is_moss and speaker_model:
+            raise HTTPException(422, "MOSS diarization cannot be combined with speaker_model")
+        if is_moss and task != "transcribe":
+            raise HTTPException(422, "MOSS diarization supports transcription only, not translation")
+        response_format = response_format.strip().lower() if isinstance(response_format, str) else ""
+        if response_format not in {"json", "verbose_json", "text", "srt", "vtt"}:
+            raise HTTPException(422, f"unsupported response_format: {response_format}")
         limits = model_limits(model)
         maximum_bytes = min(settings.max_upload_mb * 1024 * 1024, int(limits["input_bytes"])) if limits else settings.max_upload_mb * 1024 * 1024
+        if is_moss and not limits:
+            maximum_bytes = min(maximum_bytes, MOSS_MAX_INPUT_BYTES)
         data = await file.read(maximum_bytes + 1)
         if len(data) > maximum_bytes:
             raise HTTPException(status_code=413, detail="audio file is too large")
@@ -533,10 +562,31 @@ async def _transcription(
                 raise HTTPException(422, "Combined or modified ASR is not calibrated")
             samples, rate = await run_blocking(decode_calibrated_audio, data, file.filename or "audio", limits)
         else:
-            samples, rate = await run_blocking(decode_audio, data, file.filename or "audio")
-        await admit_model(model)
+            if is_moss:
+                samples, rate = await run_blocking(
+                    decode_audio, data, file.filename or "audio",
+                    max_seconds=MOSS_MAX_DURATION_SECONDS,
+                )
+            else:
+                samples, rate = await run_blocking(decode_audio, data, file.filename or "audio")
+        if not len(samples):
+            raise ValueError("audio has no decodable samples")
+        if limits:
+            validate_inputs(
+                admission_key(model),
+                duration_seconds=len(samples) / rate if rate else float("nan"),
+                sample_rate=rate,
+                hotwords_characters=sum(len(phrase) for phrase in phrases),
+            )
+        if is_moss:
+            from .catalog import model_files_ready, worker_files
+            if worker_files.get() is None:
+                ready, reason = await asyncio.to_thread(model_files_ready, item)
+                if not ready:
+                    raise FileNotFoundError(f"MOSS model or aligner unavailable. Verify or download it in model settings first: {reason}")
+        await admit_model(admission_key(model))
         result = await run_blocking(
-            transcribe, model, samples, rate, language, task, phrases, effective_score
+            transcribe, item["key"], samples, rate, language, task, phrases, effective_score
         )
         result["hotwords"] = {
             "requested": hotwords_requested,
@@ -553,18 +603,23 @@ async def _transcription(
         raise HTTPException(status_code=404, detail="ASR model not found") from None
     except FileNotFoundError as exc:
         raise HTTPException(status_code=409, detail=f"model is not ready: {exc}") from exc
+    except StreamingAudioLimitExceeded as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
+    except subprocess.CalledProcessError as exc:
+        if is_moss:
+            raise HTTPException(status_code=415, detail="unsupported or undecodable audio") from exc
+        raise HTTPException(status_code=422, detail="audio decoding failed") from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except HTTPException:
         raise
     except Exception as exc:
-        if isinstance(exc, HTTPException):
-            raise
         raise HTTPException(status_code=500, detail=f"transcription failed: {exc}") from exc
     if response_format == "text":
         return PlainTextResponse(result["text"])
     if response_format in {"srt", "vtt"}:
-        return PlainTextResponse(subtitle(result, response_format))
+        return PlainTextResponse(subtitle(result, response_format),
+                                 media_type="text/vtt" if response_format == "vtt" else "text/plain")
     if response_format == "json":
         return {"text": result["text"]}
     return JSONResponse(result)
@@ -721,7 +776,7 @@ def _partial_payload(run: FullTranscriptionRun) -> dict | None:
     if run.decoded is None or not run.results:
         return None
     merged = _merged_full_result(run)
-    return {
+    payload = {
         "complete": False,
         "text": merged.get("text", ""),
         "duration": round(run.decoded.duration, 3),
@@ -729,6 +784,9 @@ def _partial_payload(run: FullTranscriptionRun) -> dict | None:
         "parts_total": run.parts_total,
         "parts": _part_rows(run),
     }
+    if any(seg.get("speaker") for seg in merged.get("segments") or []):
+        payload["segments"] = merged.get("segments") or []
+    return payload
 
 
 def _full_error_response(
@@ -888,6 +946,19 @@ async def full_transcriptions(
     """
     run = FullTranscriptionRun(language=language)
     try:
+        form = await request.form()
+        unsupported_fields = [
+            name for name in ("speaker_model", "hotwords", "hotwords_file", "hotwords_score", "hotwords_set", "timestamp_granularities")
+            if form.get(name) not in (None, "")
+        ]
+        if form.get("timestamp_granularities[]") not in (None, "") or "timestamp_granularities[]" in form:
+            unsupported_fields.append("timestamp_granularities[]")
+        if unsupported_fields:
+            raise FullTranscriptionError(
+                422,
+                "invalid_request",
+                "full transcription does not accept: " + ", ".join(sorted(set(unsupported_fields))),
+            )
         if response_format not in RESPONSE_FORMATS:
             raise FullTranscriptionError(
                 422,
@@ -899,11 +970,21 @@ async def full_transcriptions(
             raise FullTranscriptionError(413, "audio_file_too_large", "audio file is too large")
         headers = _full_segment_headers(request)
         try:
-            item = find_model(model, "asr")
+            item = find_model(_asr_model_key(model), "asr")
             run.limits = model_limits(model)
         except KeyError:
             raise HTTPException(status_code=404, detail="ASR model not found") from None
         policy = segment_policy(run.limits)
+        if item.get("family") == "moss_transcribe_diarize":
+            from .catalog import model_files_ready, worker_files
+            if worker_files.get() is None:
+                ready, reason = await asyncio.to_thread(model_files_ready, item)
+                if not ready:
+                    raise FullTranscriptionError(
+                        409,
+                        "model_not_ready",
+                        f"MOSS model or aligner is not ready; verify or download it in model settings first: {reason}",
+                    )
 
         cancel = asyncio.Event()
         watcher = asyncio.create_task(_watch_disconnect(request, cancel))
@@ -911,7 +992,10 @@ async def full_transcriptions(
         async def process():
             with tempfile.TemporaryDirectory(prefix="vvoice-full-") as directory:
                 run.decoded = await decode_upload(file, Path(directory), cancel)
-                parts = await asyncio.to_thread(split_parts, run.decoded.samples, policy)
+                if item.get("family") == "moss_transcribe_diarize":
+                    parts = await asyncio.to_thread(split_parts, run.decoded.samples, policy, diarize=True)
+                else:
+                    parts = await asyncio.to_thread(split_parts, run.decoded.samples, policy)
                 run.parts_total = len(parts)
                 for part in parts:
                     if cancel.is_set():
@@ -920,20 +1004,21 @@ async def full_transcriptions(
                         raise FullTranscriptionError(
                             503,
                             "invalid_model_calibration",
-                            "planned audio part exceeds calibrated input bytes",
+                            f"part {part.index + 1}: planned audio part exceeds calibrated input bytes",
+                            part_number=part.index + 1,
                         )
                     try:
                         async with _segment_execution(headers) as execution:
                             validate_inputs(
-                                model,
+                                admission_key(model),
                                 duration_seconds=part.duration,
                                 sample_rate=16000,
                                 hotwords_characters=0,
                             )
-                            await admit_model(model)
+                            await admit_model(admission_key(model))
                             result = await run_blocking(
                                 transcribe,
-                                model,
+                                item["key"],
                                 part.samples,
                                 16000,
                                 language,
@@ -949,6 +1034,8 @@ async def full_transcriptions(
                                 retryable=True,
                                 part_number=part.index + 1,
                             )
+                    except FullTranscriptionError:
+                        raise
                     except HTTPException as exc:
                         raise _full_http_error(exc, part.index + 1) from None
                     except FileNotFoundError as exc:
@@ -963,6 +1050,14 @@ async def full_transcriptions(
                             422,
                             "invalid_input",
                             f"part {part.index + 1}: {exc}",
+                            part_number=part.index + 1,
+                        ) from None
+                    except Exception as exc:
+                        raise FullTranscriptionError(
+                            500,
+                            "transcription_failed",
+                            f"part {part.index + 1}: {exc}",
+                            retryable=True,
                             part_number=part.index + 1,
                         ) from None
                     cleaned = dict(result)
@@ -992,7 +1087,8 @@ async def full_transcriptions(
     except FullTranscriptionError as exc:
         return _full_error_response(exc, run, exc.part_number)
     except HTTPException as exc:
-        return _full_error_response(_full_http_error(exc), run)
+        mapped = _full_http_error(exc)
+        return _full_error_response(mapped, run, mapped.part_number)
     except asyncio.CancelledError:
         raise
     except Exception as exc:
@@ -1485,14 +1581,20 @@ async def legacy_transcribe(
     lang: str = Query(""),
 ):
     try:
-        find_model(model, "asr")
+        item = find_model(_asr_model_key(model), "asr")
         limits = model_limits(model)
         if limits:
             samples, rate = await run_blocking(decode_calibrated_audio, audio, "audio.bin", limits)
+            validate_inputs(
+                admission_key(model),
+                duration_seconds=len(samples) / rate if rate else float("nan"),
+                sample_rate=rate,
+                hotwords_characters=0,
+            )
         else:
             samples, rate = await run_blocking(decode_audio, audio, "audio.bin")
-        await admit_model(model)
-        result = await run_blocking(transcribe, model, samples, rate, lang, "transcribe")
+        await admit_model(admission_key(model))
+        result = await run_blocking(transcribe, item["key"], samples, rate, lang, "transcribe")
         return {"text": result["text"]}
     except KeyError:
         raise HTTPException(status_code=404, detail="ASR model not found") from None

@@ -15,7 +15,8 @@ def build_openapi(app):
     spec=get_openapi(title=app.title,version=app.version,routes=app.routes,servers=[{"url":"."}],description="VOS speech, shared model management and private workbench. See api-guide#en or api-guide#zh for identity, scheduling, errors, WebSocket and full workflows. Desktop/CLI APIs have a separate contract.")
     schemas=spec.setdefault('components',{}).setdefault('schemas',{})
     download_task = obj({
-        "phase": {"type": "string", "enum": ["pending", "downloading", "verifying", "failed"]},
+        "id": S,
+        "phase": {"type": "string", "enum": ["pending", "downloading", "verifying", "failed", "paused"]},
         "progress": {"type": "number", "minimum": 0, "maximum": 1},
         "error": S,
     })
@@ -24,7 +25,7 @@ def build_openapi(app):
     hotword=obj({"id":S,"name":S,"phrases":arr(S),"phrase_count":I,"created_at":S,"updated_at":S,"formats":arr(obj({"format":S,"file":S,"bytes":I}))})
     speaker=obj({"id":S,"name":S,"model":S,"created_at":S,"dimension":I})
     ranked=obj({"id":S,"name":S,"score":N})
-    transcript=obj({"text":S,"language":S,"duration":N,"words":arr(obj({"word":S,"start":N,"end":N})),"segments":arr(obj({"id":I,"text":S,"start":N,"end":N},["text","start","end"])),"tokens":arr(S),"timestamps":arr(N),"emotion":S,"event":S,"streaming":B,"hotwords":obj({"requested":B,"supported":B,"applied":B,"sets":arr(obj({"id":S,"name":S})),"score_applied":null(N),"ignored":B}),"speaker":obj({"model":S,"threshold":N,"identified":B,"speaker":null(ranked),"score":N,"ranked":arr(ranked)},[])},["text"])
+    transcript=obj({"text":S,"language":S,"duration":N,"words":arr(obj({"word":S,"start":N,"end":N})),"segments":arr(obj({"id":I,"speaker":S,"text":S,"start":N,"end":N},["text","start","end"])),"tokens":arr(S),"timestamps":arr(N),"emotion":S,"event":S,"streaming":B,"hotwords":obj({"requested":B,"supported":B,"applied":B,"sets":arr(obj({"id":S,"name":S})),"score_applied":null(N),"ignored":B}),"speaker":obj({"model":S,"threshold":N,"identified":B,"speaker":null(ranked),"score":N,"ranked":arr(ranked)},[])},["text"])
     scheduler=obj({"protocol_version":I,"input_limits_version":I,"mixed_input_limits_version":I,"app_id":S,"binding_endpoint":S,"lifecycle_protocol_version":I,"executor_base_url":S,"upstream_url":S,"sync_models":arr(obj({"id":S,"kind":S,"task_type":S})),"async_models":arr(obj({"id":S,"family":S,"task_type":S,"weight_bytes":I})),"dialogue_models":arr(obj({"id":S,"task_type":S})),"dialogue_limits":obj({},[]),"num_threads":I,"max_concurrent_inference":I,"cpu_models":arr(S),"provider":S})
     schemas.update(VoiceManagedModel=model,VoicePublicModel=public,VoiceHotwordSet=hotword,VoiceSpeaker=speaker,VoiceTranscript=transcript,VoiceSchedulerContract=scheduler)
     discovery=obj({"service_id":S,"name":S,"protocol":S,"visibility":S,"multi_tenant":B,"authentication":S,"base_url":S,"health_path":S,"models":arr(ref('VoicePublicModel')),"scheduler":ref('VoiceSchedulerContract')})
@@ -36,7 +37,7 @@ def build_openapi(app):
       'creative_model_inventory':arr(ref('VoiceManagedModel')),
       'input_limits':obj({"limits":null(obj({"duration_seconds":N,"sample_rate":N,"hotwords_characters":N,"input_bytes":N})),"max_upload_bytes":I}),
       'scheduler_binding_status':obj({'protocol_version':I,'binding_revision':I,'configured':B,'approved_model_count':I}),'scheduler_binding_update':obj({'protocol_version':I,'binding_revision':I,'configured':B,'approved_model_count':I}),
-      'stop':obj({"status":S,"tasks":arr(S)}),'unload':obj({"status":S,"model":S}),
+      'stop':obj({"status":S,"tasks":arr(S)}),'dismiss':obj({"status":S,"tasks":arr(S)}),'unload':obj({"status":S,"model":S}),
       'list_hotword_sets':arr(ref('VoiceHotwordSet')),'create_hotword_set':ref('VoiceHotwordSet'),'import_hotword_set':ref('VoiceHotwordSet'),'get_hotword_set':ref('VoiceHotwordSet'),'update_hotword_set':ref('VoiceHotwordSet'),
       'delete_hotword_set':obj({"status":S,"id":S}),'openai_models':obj({"object":S,"data":arr(ref('VoicePublicModel'))}),
       'managed_speakers':arr(ref('VoiceSpeaker')),'enroll_speaker':ref('VoiceSpeaker'),'delete_speaker':obj({"status":S,"id":S}),
@@ -55,7 +56,7 @@ def build_openapi(app):
             if name in shapes:
                 op['responses'][code]={"description":"Native JSON response; extension catalog fields remain available.","content":{"application/json":{"schema":shapes[name]}}}
             elif name in {'transcriptions','translations','streaming_transcriptions','legacy_transcribe'}:
-                op['responses'][code]={"description":"json returns text only; verbose_json keeps native model metadata, available word/segment timestamps and optional hotword/speaker blocks. Times are seconds. text/srt/vtt return text; supported formats depend on this operation. HTTP chunked upload returns one final response, not SSE.","content":{"application/json":{"schema":ref('VoiceTranscript')},"text/plain":{"schema":S}}}
+                op['responses'][code]={"description":"json returns text only; verbose_json keeps native model metadata, available word/segment timestamps and optional hotword/speaker blocks. MOSS returns segments[].speaker in verbose_json and labels in SRT/VTT. Combining MOSS with speaker_model returns 422. Times are seconds. text/srt/vtt return text; supported formats depend on this operation. HTTP chunked upload returns one final response, not SSE.","content":{"application/json":{"schema":ref('VoiceTranscript')},"text/plain":{"schema":S}}}
             elif name=='speech':
                 op['responses'][code]={"description":"Binary audio in response_format; raw pcm is not a WAV container.","content":{media:{"schema":{"type":"string","format":"binary"}} for media in ('audio/mpeg','audio/wav','audio/ogg','audio/aac','audio/flac','application/octet-stream')}}
             elif name=='export_hotword_set':

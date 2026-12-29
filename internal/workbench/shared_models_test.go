@@ -77,7 +77,7 @@ func TestSharedModelCancellationOnlyTargetsMatchingActiveFiles(t *testing.T) {
 			_, _ = w.Write([]byte(`[{"task_id":"mine","model_id":"ms://` + SharedRepository + `","phase":"DOWNLOADING","files":["selected.gguf"]},{"task_id":"other-file","model_id":"` + SharedRepository + `","phase":"DOWNLOADING","files":["other.gguf"]},{"task_id":"finished","model_id":"` + SharedRepository + `","phase":"READY","files":["selected.gguf"]},{"task_id":"other-repo","model_id":"other/repo","phase":"DOWNLOADING","files":["selected.gguf"]}]`))
 			return
 		}
-		cancelled = append(cancelled, r.URL.Path)
+		cancelled = append(cancelled, r.Method+" "+r.URL.Path)
 		w.WriteHeader(200)
 	}))
 	defer hub.Close()
@@ -85,7 +85,7 @@ func TestSharedModelCancellationOnlyTargetsMatchingActiveFiles(t *testing.T) {
 	if err := CancelSharedModel(context.Background(), "selected"); err != nil {
 		t.Fatal(err)
 	}
-	if len(cancelled) != 1 || cancelled[0] != "/api/v1/tasks/mine/cancel" {
+	if len(cancelled) != 1 || cancelled[0] != "DELETE /api/v1/tasks/mine" {
 		t.Fatalf("cancelled unrelated tasks: %v", cancelled)
 	}
 }

@@ -226,7 +226,7 @@ func CancelSharedModel(ctx context.Context, id string) error {
 		if !relevant || task.ID == "" || strings.ContainsAny(task.ID, "/?#") {
 			continue
 		}
-		cancel, err := http.NewRequestWithContext(ctx, "POST", base+"/api/v1/tasks/"+task.ID+"/cancel", nil)
+		cancel, err := http.NewRequestWithContext(ctx, "DELETE", base+"/api/v1/tasks/"+task.ID, nil)
 		if err != nil {
 			return err
 		}

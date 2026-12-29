@@ -283,11 +283,14 @@ export async function fetchDialogueSupported(signal?: AbortSignal): Promise<bool
   }
 }
 
+export const mossModel = 'audiocpp-moss-transcribe-diarize-q8';
+
 type RawTranscriptionPayload = {
   text?: string;
   language?: string;
   duration?: number;
-  segments?: Array<{ start?: number; end?: number; text?: string }>;
+  complete?: boolean;
+  segments?: Array<{ start?: number; end?: number; text?: string; speaker?: string }>;
   words?: Array<{ word?: string; text?: string; start?: number; end?: number }>;
 };
 
@@ -295,12 +298,31 @@ async function readResponseError(response: Response): Promise<string> {
   if (response.status === 415) return '@yovoice.error.unreadableRecording';
   const text = await response.text().catch(() => '');
   if (!text) return `HTTP ${response.status}`;
+  const detailText = (value: unknown): string => {
+    if (typeof value === 'string' && value.trim()) return value.trim();
+    if (value && typeof value === 'object' && 'message' in value && typeof (value as { message: unknown }).message === 'string') {
+      return String((value as { message: string }).message).trim();
+    }
+    return '';
+  };
   try {
     const parsed = JSON.parse(text) as { detail?: unknown; message?: unknown; error?: unknown };
-    const candidate = parsed.detail ?? parsed.message ?? parsed.error;
-    if (typeof candidate === 'string' && candidate.trim()) return candidate;
+    for (const candidate of [parsed.detail, parsed.message, parsed.error]) {
+      const message = detailText(candidate);
+      if (message) return message;
+    }
   } catch { /* 非 JSON 错误体直接截取文本 */ }
   return text.slice(0, 300);
+}
+
+async function parseTranscriptionResponse(response: Response): Promise<RawTranscriptionPayload> {
+  if (!response.ok) throw new Error(await readResponseError(response));
+  const completeHeader = response.headers.get('X-VVoice-Transcription-Complete');
+  const raw = await response.json() as RawTranscriptionPayload & { detail?: unknown };
+  if (completeHeader === 'false' || raw.complete === false) {
+    throw new Error(typeof raw.detail === 'string' && raw.detail.trim() ? raw.detail.trim() : '@yovoice.error.unknown');
+  }
+  return raw;
 }
 
 function normalizeTranscription(raw: RawTranscriptionPayload): {
@@ -327,6 +349,7 @@ function normalizeTranscription(raw: RawTranscriptionPayload): {
         start: Number(seg.start) || 0,
         end: Number(seg.end) || 0,
         text: typeof seg.text === 'string' ? seg.text.trim() : '',
+        ...(seg.speaker ? { speaker: seg.speaker } : {}),
       }))
       .filter(seg => seg.text.length > 0)
     : [];
@@ -368,7 +391,7 @@ function joinTranscriptText(parts: string[]): string {
   }, '');
 }
 
-async function transcribePrimaryFile(file: File, model: string, signal: AbortSignal): Promise<RawTranscriptionPayload> {
+async function transcribePrimaryFile(file: File, model: string, signal: AbortSignal, maxMinutes: number): Promise<RawTranscriptionPayload> {
   const { limits, max_upload_bytes: maxUploadBytes } = await fetchModelInputLimits(model, signal);
   signal.throwIfAborted();
 
@@ -380,8 +403,10 @@ async function transcribePrimaryFile(file: File, model: string, signal: AbortSig
       const audio = await decodeAudio(file, rate).catch(() => null);
       signal.throwIfAborted();
       if (audio && audio.length > 0) {
+        if (model === mossModel && audio.duration > maxMinutes * 60) throw new Error('@yovoice.error.transcribeDuration');
+        let nextSpeaker = 1;
         const textParts: string[] = [];
-        const mergedSegments: Array<{ start: number; end: number; text: string }> = [];
+        const mergedSegments: TranscriptCaption[] = [];
         const mergedWords: Array<{ word: string; start: number; end: number }> = [];
         let language = '';
         for (let offset = 0; offset < audio.length; offset += frames) {
@@ -394,19 +419,22 @@ async function transcribePrimaryFile(file: File, model: string, signal: AbortSig
           form.append('model', model);
           form.append('response_format', 'verbose_json');
           const response = await vosFetch('/v1/audio/transcriptions', { method: 'POST', body: form, signal });
-          if (!response.ok) throw new Error(await readResponseError(response));
-          const part = await response.json() as RawTranscriptionPayload;
+          const part = await parseTranscriptionResponse(response);
           const partText = typeof part.text === 'string' ? part.text.trim() : '';
           if (partText) textParts.push(partText);
           if (!language && typeof part.language === 'string') language = part.language;
           if (Array.isArray(part.segments) && part.segments.length > 0) {
+            const labels = new Map<string, string>();
+            const partLength = Number(part.duration) > 0 ? Number(part.duration) : chunkDuration;
             for (const seg of part.segments) {
+              if (seg.speaker && !labels.has(seg.speaker)) labels.set(seg.speaker, 'S' + String(nextSpeaker++).padStart(2, '0'));
               const segText = typeof seg.text === 'string' ? seg.text.trim() : '';
               if (!segText) continue;
               mergedSegments.push({
                 start: offsetSeconds + (Number(seg.start) || 0),
-                end: offsetSeconds + (Number(seg.end) || chunkDuration),
+                end: offsetSeconds + (Number(seg.end) > 0 ? Number(seg.end) : partLength),
                 text: segText,
+                ...(seg.speaker ? { speaker: labels.get(seg.speaker) } : {}),
               });
             }
           } else if (partText) {
@@ -438,8 +466,7 @@ async function transcribePrimaryFile(file: File, model: string, signal: AbortSig
       fullForm.append('model', model);
       fullForm.append('response_format', 'verbose_json');
       const fullResponse = await vosFetch('/v1/audio/transcriptions/full', { method: 'POST', body: fullForm, signal });
-      if (!fullResponse.ok) throw new Error(await readResponseError(fullResponse));
-      return await fullResponse.json() as RawTranscriptionPayload;
+      return await parseTranscriptionResponse(fullResponse);
     }
   }
 
@@ -448,13 +475,12 @@ async function transcribePrimaryFile(file: File, model: string, signal: AbortSig
   form.append('model', model);
   form.append('response_format', 'verbose_json');
   const response = await vosFetch('/v1/audio/transcriptions', { method: 'POST', body: form, signal });
-  if (!response.ok) throw new Error(await readResponseError(response));
-  return await response.json() as RawTranscriptionPayload;
+  return await parseTranscriptionResponse(response);
 }
 
 export async function transcribeOnVos(
   file: File,
-  options: { model?: string; placement?: TranscribePlacement; forceAdmission?: boolean },
+  options: { model?: string; placement?: TranscribePlacement; forceAdmission?: boolean; maxMinutes?: number },
   signal: AbortSignal,
 ): Promise<{ transcript: Transcript; actualNode?: string }> {
   let raw: RawTranscriptionPayload;
@@ -485,10 +511,15 @@ export async function transcribeOnVos(
     raw = receipt.transcription ?? {};
   } else {
     if (!options.model) throw new Error('ASR model is required');
-    raw = await transcribePrimaryFile(file, options.model, signal);
+    raw = await transcribePrimaryFile(file, options.model, signal, options.maxMinutes ?? 60);
   }
 
+  signal.throwIfAborted();
   const normalized = normalizeTranscription(raw);
+  if (!normalized.text && !normalized.captions.length) throw new Error('@yovoice.error.transcribeEmpty');
+  if (!options.placement && options.model === mossModel && normalized.duration > (options.maxMinutes ?? 60) * 60) {
+    throw new Error('@yovoice.error.transcribeDuration');
+  }
   const name = file.name.replace(/\.[^.]+$/, '').slice(0, 120);
 
   const transcript = await vosCall<Transcript>('transcript.create', {

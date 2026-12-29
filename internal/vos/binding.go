@@ -125,7 +125,7 @@ func validateBinding(config SchedulerConfig) error {
 		}
 		for model, limits := range config.ModelLimits {
 			fields := []string{"text_characters", "speed_min", "speed_max"}
-			if model == "sensevoice-int8" || model == "qwen3-asr-0.6b" || model == "qwen3-asr-1.7b" || model == "cohere-transcribe-2.0" {
+			if model == "sensevoice-int8" || model == "qwen3-asr-0.6b" || model == "qwen3-asr-1.7b" || model == "cohere-transcribe-2.0" || model == "audiocpp-moss-transcribe-diarize-q8" || model == "moss-transcribe-diarize-q8" {
 				fields = []string{"duration_seconds", "sample_rate", "hotwords_characters", "input_bytes"}
 			} else if model != "kokoro-multilang" {
 				return fmt.Errorf("unsupported calibrated model")
@@ -212,7 +212,11 @@ func (s *Server) verifyBinding(r *http.Request, config SchedulerConfig) error {
 	for model, executor := range config.Models {
 		taskType := "model.infer"
 		if _, err := catalog.Lookup(model); err == nil {
-			taskType = "voice.generate"
+			// 输入上限按 ASR 时长校准的模型走 model.infer（如 MOSS 的裸键别名），只有语音生成参数校准才走 voice.generate。
+			_, asrLimits := config.ModelLimits[model]["duration_seconds"]
+			if !asrLimits {
+				taskType = "voice.generate"
+			}
 		}
 		if approved[executor] != taskType {
 			return fmt.Errorf("executor not approved for V-Voice")

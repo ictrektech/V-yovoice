@@ -1,4 +1,82 @@
 {
+  "@vvoice.speakers.lineTooLong": {
+    "defaultMessage": "合併後超過單行 {limit} 字限制，請先縮短字幕。"
+  },
+  "@vvoice.speakers.diarize": {
+    "defaultMessage": "區分說話人"
+  },
+  "@vvoice.speakers.manage": {
+    "defaultMessage": "管理說話人"
+  },
+  "@vvoice.speakers.assign": {
+    "defaultMessage": "指定本行說話人"
+  },
+  "@vvoice.speakers.invalid": {
+    "defaultMessage": "請輸入單行名稱，最多 64 個 UTF-8 位元組。"
+  },
+  "@vvoice.speakers.exists": {
+    "defaultMessage": "說話人已存在，請從清單選擇。"
+  },
+  "@vvoice.speakers.done": {
+    "defaultMessage": "完成"
+  },
+  "@vvoice.speakers.confirm": {
+    "defaultMessage": "確認合併"
+  },
+  "@vvoice.speakers.reset": {
+    "defaultMessage": "復原原始說話人"
+  },
+  "@vvoice.speakers.merge": {
+    "defaultMessage": "合併說話人"
+  },
+  "@vvoice.speakers.save": {
+    "defaultMessage": "儲存"
+  },
+  "@vvoice.speakers.parts": {
+    "defaultMessage": "長錄音可能分段辨識。若同一人在不同段獲得不同編號，可手動合併。"
+  },
+  "@vvoice.speakers.count": {
+    "defaultMessage": "{count} 條字幕"
+  },
+  "@vvoice.speakers.rename": {
+    "defaultMessage": "重新命名"
+  },
+  "@vvoice.speakers.clear": {
+    "defaultMessage": "清除本行歸屬"
+  },
+  "@vvoice.speakers.add": {
+    "defaultMessage": "新增說話人"
+  },
+  "@vvoice.speakers.name": {
+    "defaultMessage": "說話人名稱"
+  },
+  "@vvoice.speakers.target": {
+    "defaultMessage": "合併至"
+  },
+  "@vvoice.speakers.confirmText": {
+    "defaultMessage": "將「{source}」合併至「{target}」？共影響 {count} 條字幕，正文和時間不變。"
+  },
+  "@vvoice.speakers.resetText": {
+    "defaultMessage": "復原原始編號和歸屬？所有說話人修改將被取代，字幕正文和時間不變。"
+  },
+  "@vvoice.speakers.none": {
+    "defaultMessage": "未分配"
+  },
+  "@vvoice.speakers.join": {
+    "defaultMessage": "兩行歸屬不同。合併字幕後將沿用前一行的歸屬「{name}」，是否繼續？"
+  },
+  "@vvoice.speakers.unsaved": {
+    "defaultMessage": "修改尚未儲存"
+  },
+  "@vvoice.speakers.leave": {
+    "defaultMessage": "離開將遺失未儲存的修改。可取消並重試儲存，或匯出目前字幕。"
+  },
+  "@vvoice.speakers.discard": {
+    "defaultMessage": "放棄修改並離開"
+  },
+  "@vvoice.speakers.retry": {
+    "defaultMessage": "儲存失敗，重試"
+  },
   "@yovoice.settings.proxy": {
     "defaultMessage": "網路代理伺服器"
   },
@@ -4472,6 +4550,12 @@
   "@vvoice.models.onDemand": {
     "defaultMessage": "按需載入"
   },
+  "@vvoice.models.downloadPaused": {
+    "defaultMessage": "已暫停"
+  },
+  "@vvoice.models.updateIncomplete": {
+    "defaultMessage": "更新未完成"
+  },
   "@vvoice.models.speakerOps": {
     "defaultMessage": "註冊 / 辨識 / 驗證"
   },
@@ -4639,6 +4723,9 @@
   },
   "@vvoice.runtime.unloadHint": {
     "defaultMessage": "停止此使用者的執行階段；共享檔案仍由 V-Scheduler 管理。"
+  },
+  "@vvoice.runtime.unloaded": {
+    "defaultMessage": "執行階段已卸載"
   },
   "@yovoice.action.apply": {
     "defaultMessage": "應用"

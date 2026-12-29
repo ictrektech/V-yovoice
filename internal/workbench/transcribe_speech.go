@@ -2,6 +2,7 @@ package workbench
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -141,12 +142,18 @@ func (w *Workbench) startTranscribeSpeech(original, upload, converter string, tr
 				language = result.Language
 			}
 		}
+		nextSpeaker := 1
 		for j, c := range chunks {
 			result := heard[j]
 			offset := float64(c[0]) / recognizeRate
 			if catalog.Diarizes(family) {
+				// 独立推理段的相同编号可能属于不同的人：按段顺序分配互不冲突的 S01、S02……
+				result.Turns = renumberChunkSpeakers(result.Turns, &nextSpeaker)
 				for _, t := range result.Turns {
 					turns = append(turns, schema.TranscriptTurn{Speaker: t.Speaker, Start: round3(offset + t.Start), End: round3(offset + max(t.Start, t.End))})
+				}
+				if alignerWeightsMissing(model) {
+					return msg.Err(msg.ErrLocalModelIncomplete, nil)
 				}
 				// 对齐排在全部识别之后，进度条从一半处走到头；对齐模型启动时报告的“正在启动引擎”等消息照常显示。
 				progress := func(code msg.Code, params msg.Params, done, total int) {
@@ -253,6 +260,85 @@ func (w *Workbench) transcribeVocals(ctx context.Context, s schema.State, model 
 // alignWindow 是区分说话人的识别结果逐词对齐时每组的最长秒数：相邻几句合成一组对齐，一句本身更长时单独成组。
 const alignWindow = 30.0
 
+func speakerLabel(n int) string {
+	return fmt.Sprintf("S%02d", n)
+}
+
+// renumberChunkSpeakers 为一段独立识别结果的说话人按首次出现顺序分配全局不冲突的编号，
+// 返回带新编号的副本；*next 是下一段可用的起始序号。空白编号保持空白。
+func renumberChunkSpeakers(turns []engine.SpeakerTurn, next *int) []engine.SpeakerTurn {
+	names := make(map[string]string)
+	renumbered := slices.Clone(turns)
+	for k := range renumbered {
+		label := strings.TrimSpace(renumbered[k].Speaker)
+		if label == "" {
+			renumbered[k].Speaker = ""
+			continue
+		}
+		if names[label] == "" {
+			names[label] = speakerLabel(*next)
+			*next++
+		}
+		renumbered[k].Speaker = names[label]
+	}
+	return renumbered
+}
+
+// alignSupportedLanguage 判断文字是否只用 Qwen3 Forced Aligner 支持的文字系统（汉字、假名、谚文、拉丁、西里尔字母）。
+// 含泰文、阿拉伯文、天城文等其他文字系统的句子直接沿用分句时间，不调用对齐器。
+func alignSupportedLanguage(text string) bool {
+	hasLetter := false
+	for _, r := range text {
+		if unicode.IsLetter(r) {
+			hasLetter = true
+			if !unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul, unicode.Latin, unicode.Cyrillic) {
+				return false
+			}
+		}
+	}
+	return hasLetter
+}
+
+// alignerWeightsMissing 在对齐前检查包内对齐权重是否就位，缺失时返回明确的模型不完整错误，
+// 而不是等引擎启动失败或误判成“语言不支持”。
+func alignerWeightsMissing(model schema.InstalledModel) bool {
+	definition, err := catalog.Lookup(model.ID)
+	if err != nil {
+		return false
+	}
+	definition = definition.InstalledVersion(model.SHA256)
+	for _, file := range definition.PackageFiles() {
+		if !strings.HasPrefix(file.Path, "Qwen3-ForcedAligner") {
+			continue
+		}
+		local := filepath.Join(model.Path, filepath.FromSlash(definition.LocalPath(file.Path)))
+		info, err := os.Stat(local)
+		if err != nil || !info.Mode().IsRegular() {
+			return true
+		}
+	}
+	return false
+}
+
+// alignerInferenceFailed 判断对齐请求失败是否属于对齐器无法处理该段文本或语言（可回退到分句时间），
+// 而内存/显存不足等资源问题不回退，继续把明确错误交给用户。
+func alignerInferenceFailed(root string, err error) bool {
+	var ce *msg.CallError
+	if !errors.As(err, &ce) || ce.Code != msg.ErrGenerateFailed {
+		return false
+	}
+	body, readErr := os.ReadFile(filepath.Join(root, "logs", "last-inference-error.txt"))
+	if readErr == nil {
+		lower := strings.ToLower(string(body))
+		for _, mark := range []string{"out of memory", "cuda_error_memory_allocation", "failed to allocate", "cannot allocate memory", "insufficient memory"} {
+			if strings.Contains(lower, mark) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 // alignTurns 用识别包里的对齐模型给区分说话人的分句补上逐词时间，返回的时间相对于 speech 开头。
 // 一组对不出词（对齐模型不支持这种语言等）时，每句整句作为一个“词”，字幕仍按句分行。
 func (w *Workbench) alignTurns(ctx context.Context, s schema.State, model schema.InstalledModel, speech []float32, dir string, turns []engine.SpeakerTurn, progress func(code msg.Code, params msg.Params, done, total int)) ([]engine.AlignedWord, error) {
@@ -266,6 +352,11 @@ func (w *Workbench) alignTurns(ctx context.Context, s schema.State, model schema
 	}
 	var words []engine.AlignedWord
 	part := filepath.Join(dir, "align.wav")
+	fallback := func(group []engine.SpeakerTurn) {
+		for _, t := range group {
+			words = append(words, engine.AlignedWord{Word: t.Text, Start: t.Start, End: t.End})
+		}
+	}
 	for i, group := range groups {
 		progress(msg.ActivityAlignText, msg.Params{"done": i + 1, "total": len(groups)}, i, len(groups))
 		// 前后各多留 0.2 秒，免得句子时间略窄时切掉字头字尾。
@@ -276,14 +367,27 @@ func (w *Workbench) alignTurns(ctx context.Context, s schema.State, model schema
 			text = joinSpeech(text, t.Text)
 		}
 		var aligned []engine.AlignedWord
+		lang := ""
 		if to-from >= recognizeRate/10 {
 			if e := audio.WriteMono(part, speech[from:to], recognizeRate); e != nil {
 				return nil, e
 			}
-			var e error
-			aligned, e = w.engine.AlignWords(ctx, *s.RuntimePath, model, s.Preferences.Backend, part, text, alignLanguage(text), func(code msg.Code, params msg.Params) { progress(code, params, i, len(groups)) })
-			if e != nil {
-				return nil, e
+			lang = alignLanguage(text)
+			if alignSupportedLanguage(text) {
+				var e error
+				aligned, e = w.engine.AlignWords(ctx, *s.RuntimePath, model, s.Preferences.Backend, part, alignText(text, lang), lang, func(code msg.Code, params msg.Params) { progress(code, params, i, len(groups)) })
+				if e != nil {
+					if ctx.Err() != nil {
+						return nil, ctx.Err()
+					}
+					if alignerInferenceFailed(w.Store.Root, e) {
+						// 对齐器不支持这组文本的语言或无法对齐：这组保留分句时间与说话人，其他组照常对齐。
+						diag.Log(w.Store.Root, "transcribe.align_fallback", "group", i, "language", lang, "error", diag.Error(e))
+						fallback(group)
+						continue
+					}
+					return nil, e
+				}
 			}
 		}
 		// 字幕断句靠词与词之间的标点，对齐结果里和识别模型一样只留词本身。

@@ -276,12 +276,46 @@ func (s *Server) ServeHTTP(out http.ResponseWriter, r *http.Request) {
 		case "preferences.save":
 			// 浏览器只能保存语言等个人偏好，不能修改共享目录、代理及推理后端。
 			var p struct {
-				UiLocale schema.UiLocale `json:"uiLocale"`
+				Transcribe *schema.TranscribeSettings `json:"transcribe"`
+				UiLocale   schema.UiLocale            `json:"uiLocale"`
 			}
 			if err = json.Unmarshal(call.Data, &p); err == nil {
-				if _, err = schema.ParseUiLocale(string(p.UiLocale)); err == nil {
-					err = w.Store.Update(func(state *schema.State) { state.Preferences.UiLocale = p.UiLocale }, true)
+				locale := p.UiLocale
+				if locale == "" {
+					locale = w.Store.Read().Preferences.UiLocale
+					if locale == "" {
+						locale = schema.UiLocaleZhCN
+					}
 				}
+				if _, parseErr := schema.ParseUiLocale(string(locale)); parseErr != nil {
+					err = msg.Err(msg.ErrRequestInvalid, nil)
+				} else {
+					if p.Transcribe != nil {
+						// 浏览器只能调整转写时长上限（0 或 1–180），断句、文件大小、分轨与响度仍用本地默认。
+						if p.Transcribe.MaxMinutes != 0 && (p.Transcribe.MaxMinutes < schema.TranscribeMinutesMin || p.Transcribe.MaxMinutes > schema.TranscribeMinutesMax) {
+							err = msg.Err(msg.ErrRequestInvalid, nil)
+							break
+						}
+						if p.Transcribe.MaxFileMB != 0 || p.Transcribe.LineChars != 0 || p.Transcribe.LineSeconds != 0 || p.Transcribe.LinePause != 0 || p.Transcribe.NormalizeLoudness || p.Transcribe.IsolateVocals {
+							err = msg.Err(msg.ErrRequestInvalid, nil)
+							break
+						}
+					}
+					err = w.Store.Update(func(state *schema.State) {
+						state.Preferences.UiLocale = locale
+						if p.Transcribe != nil {
+							if state.Preferences.Transcribe == nil {
+								state.Preferences.Transcribe = &schema.TranscribeSettings{}
+							}
+							state.Preferences.Transcribe.MaxMinutes = p.Transcribe.MaxMinutes
+							if state.Preferences.Transcribe.Empty() {
+								state.Preferences.Transcribe = nil
+							}
+						}
+					}, true)
+				}
+			} else {
+				err = msg.Err(msg.ErrRequestInvalid, nil)
 			}
 		case "transcript.create":
 			result, err = createTranscript(w, call.Data)

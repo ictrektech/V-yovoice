@@ -1,3 +1,4 @@
+import { formatCaptions } from '../format-captions';
 import catalogFile from '@internal/catalog/catalog.json';
 import engineFile from '@internal/catalog/engine.json';
 import aiPresets from '@internal/llm/presets.json';
@@ -226,14 +227,7 @@ async function dispatch<T>(method: string, data: unknown): Promise<T> {
     if (!item) throw new CallError('@yovoice.error.audioMissing');
     return previewCaptions(item.settings.text.replace(/\[[^[\]\n]{1,40}\]/g, ''), item.textWords ?? []) as T;
   }
-  if (method === 'captions.format') {
-    const { captions, format, speaker } = data as { captions: { start: number; end: number; text: string; speaker?: string }[]; format: string; speaker?: boolean };
-    const clock = (seconds: number, separator: string) => { const ms = Math.max(0, Math.round(seconds * 1000)); return [ms / 3600000, ms / 60000 % 60, ms / 1000 % 60].map(v => String(Math.floor(v)).padStart(2, '0')).join(':') + separator + String(ms % 1000).padStart(3, '0'); };
-    const text = (c: { text: string }) => c.text.replace(/\r\n?/g, '\n').replace(/\n\s*\n+/g, '\n');
-    if (format === 'srt') return captions.map((c, i) => `${i + 1}\n${clock(c.start, ',')} --> ${clock(c.end, ',')}\n${speaker && c.speaker ? `${c.speaker}: ` : ''}${text(c)}\n`).join('\n') as T;
-    if (format === 'vtt') return ['WEBVTT\n', ...captions.map(c => `${clock(c.start, '.')} --> ${clock(c.end, '.')}\n${speaker && c.speaker ? `<v ${c.speaker}>` : ''}${text(c)}\n`)].join('\n') as T;
-    throw new CallError('@yovoice.error.requestInvalid');
-  }
+  if (method === 'captions.format') return formatCaptions(data) as T;
   // 转写记录与桌面端一样长期保存：记录在状态里，字幕文件存进 IndexedDB；预览不上传音频，没有原音频可试听。
   if (method === 'speech.transcribe') {
     if (!state.models.some(m => isRecognizer(m.id))) throw new CallError('@yovoice.error.recognizeModelRequired');
@@ -265,8 +259,14 @@ async function dispatch<T>(method: string, data: unknown): Promise<T> {
     if (method === 'transcript.read') { const content = await read(); return { ...content, captions: content.captions ?? previewCaptions(content.text, content.words, content.speakers) } as T; }
     if (method === 'transcript.save') {
       const list = captions ?? [];
-      if (list.some((c, i) => c.start < 0 || c.end < c.start || c.end > record.duration + 1 || (i > 0 && c.start < list[i - 1].start))) throw new CallError('@yovoice.error.requestInvalid');
-      await blobStore(record.fileName, new Blob([JSON.stringify({ ...await read(), captions: list })], { type: 'application/json' }));
+      if (list.some((c, i) => !Number.isFinite(c.start) || !Number.isFinite(c.end) || c.start < 0 || c.end < c.start || c.end > record.duration + 1
+        || (i > 0 && c.start < list[i - 1].start) || Array.from(c.text).length > 1000 || /[\r\n]/.test(c.speaker ?? '')
+        || new TextEncoder().encode(c.speaker ?? '').length > 64)) throw new CallError('@yovoice.error.requestInvalid');
+      const names = (data as { speakerNames?: string[] }).speakerNames;
+      if (names !== undefined && (names.length > 20000 || names.some(name => !name.trim() || /[\r\n]/.test(name) || new TextEncoder().encode(name).length > 64))) {
+        throw new CallError('@yovoice.error.requestInvalid');
+      }
+      await blobStore(record.fileName, new Blob([JSON.stringify({ ...await read(), captions: list, ...(names !== undefined ? { speakerNames: names } : {}) })], { type: 'application/json' }));
       state.transcripts = state.transcripts!.map(item => item.id === id ? { ...item, excerpt: list.map(c => c.text.trim()).join('').slice(0, 80), updatedAt: new Date().toISOString() } : item);
       publish(); return true as T;
     }
@@ -620,7 +620,11 @@ function previewCaptions(text: string, words: { word: string; start: number; end
   for (let i = 0; i + 1 < lines.length; i++) lines[i].end = Math.min(lines[i].end, lines[i + 1].start);
   return lines.map(line => {
     let speaker = '', best = 0;
-    for (const t of speakers) { const overlap = Math.min(line.end, t.end) - Math.max(line.start, t.start); if (overlap > best) { speaker = t.speaker; best = overlap; } }
+    let bestStart = Infinity;
+    for (const t of speakers) {
+      const overlap = Math.round(1000 * (Math.min(line.end, t.end) - Math.max(line.start, t.start)));
+      if (overlap > best || (overlap > 0 && overlap === best && t.start < bestStart)) { speaker = t.speaker; best = overlap; bestStart = t.start; }
+    }
     return speaker ? { ...line, speaker } : line;
   });
 }

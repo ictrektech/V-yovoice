@@ -28,12 +28,14 @@ def _sherpa():
 def _release_cpu_memory() -> None:
     # 只处理已无引用的对象及空闲 CPU 堆页；不代表 GPU/推理进程已停止。
     gc.collect()
+    if os.name != "posix":
+        return
     try:
         trim = ctypes.CDLL(None).malloc_trim
         trim.argtypes = [ctypes.c_size_t]
         trim.restype = ctypes.c_int
         trim(0)
-    except (AttributeError, OSError):
+    except (AttributeError, OSError, TypeError):
         # 非 glibc 平台没有此接口，模型卸载仍应正常完成。
         pass
 
@@ -150,8 +152,14 @@ class RuntimeRegistry:
     def _cached(self, key: str, factory) -> Any:
         with self._lock:
             if key in self._items:
-                self._items.move_to_end(key)
-                return self._items[key]
+                existing = self._items[key]
+                # audio.cpp 子进程若异常退出或被 OOM 清理，不可复用死实例，丢弃后重新拉起。
+                if not hasattr(existing, "is_alive") or existing.is_alive():
+                    self._items.move_to_end(key)
+                    return existing
+                self._items.pop(key, None)
+                if hasattr(existing, "close"):
+                    existing.close()
             value = factory()
             self._items[key] = value
             evicted = False
@@ -189,6 +197,17 @@ class RuntimeRegistry:
                 return SeacoRecognizer(resolve_files(item), settings.num_threads)
             if factory_name == "audio_cpp":
                 from .audiocpp import AudioCppRecognizer
+                if item.get("family") == "moss_transcribe_diarize":
+                    from .catalog import model_files_ready
+                    ready, reason = model_files_ready(item)
+                    if not ready:
+                        raise FileNotFoundError(f"MOSS model or aligner unavailable. Verify or download again: {reason}")
+                    raw_files = resolve_files(item)
+                    files = _moss_model_paths(item, raw_files)
+                    return AudioCppRecognizer(
+                        files["model"], item["family"], _model_provider(key), settings.num_threads,
+                        aligner_path=files["aligner"],
+                    )
                 return AudioCppRecognizer(
                     model_path=resolve_files(item)["model"],
                     family=item["runtime"]["family"],
@@ -278,6 +297,22 @@ class RuntimeRegistry:
 registry = RuntimeRegistry()
 
 
+def _moss_model_paths(item: dict[str, Any], resolved: dict[str, str]) -> dict[str, str]:
+    rel_files = item["runtime"].get("files") or {}
+    model_path = ""
+    aligner_path = ""
+    for field, value in resolved.items():
+        label = str(rel_files.get(field, field)).lower()
+        target = value.split(",", 1)[0]
+        if "qwen3-forcedaligner" in label or "forced-aligner" in label or "forced_aligner" in label:
+            aligner_path = aligner_path or target
+        elif "moss-transcribe-diarize" in label or "moss" in label:
+            model_path = model_path or target
+    if not model_path or not aligner_path:
+        raise FileNotFoundError("MOSS model or Qwen3 Forced Aligner file mapping is incomplete")
+    return {"model": model_path, "aligner": aligner_path}
+
+
 def _decode_segment(
     key: str,
     item: dict[str, Any],
@@ -337,8 +372,8 @@ def transcribe(
     hotwords: list[str] | None = None,
     hotwords_score: float | None = None,
 ) -> dict[str, Any]:
-    from .admission import validate_inputs
-    validate_inputs(key, duration_seconds=len(samples) / sample_rate if sample_rate > 0 else float("nan"), sample_rate=sample_rate, hotwords_characters=sum(len(phrase) for phrase in hotwords or []))
+    from .admission import admission_key, validate_inputs
+    validate_inputs(admission_key(key), duration_seconds=len(samples) / sample_rate if sample_rate > 0 else float("nan"), sample_rate=sample_rate, hotwords_characters=sum(len(phrase) for phrase in hotwords or []))
     item = find_model(key, "asr")
     if item.get("streaming"):
         return _transcribe_online(key, item, samples, sample_rate, hotwords, hotwords_score)
@@ -346,7 +381,7 @@ def transcribe(
 
     # Long audio degrades badly when decoded as one utterance (offline models
     # are trained on short speech), so split on voice activity and merge.
-    if needs_split(samples, sample_rate):
+    if item.get("family") != "moss_transcribe_diarize" and needs_split(samples, sample_rate):
         try:
             segments = _speech_segments(samples, sample_rate)
         except Exception:

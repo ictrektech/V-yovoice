@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import asyncio
 
+import httpx
+
 from vvoice import modelhub
 
 
@@ -154,6 +156,59 @@ def test_whole_repo_download_reports_every_variant_as_downloading(monkeypatch, t
     rows = asyncio.run(modelhub.list_models(_repo_items()))
 
     assert [row["status"] for row in rows] == ["downloading", "downloading"]
+
+
+def test_failed_update_exposes_task_id_and_clears_when_task_succeeds(monkeypatch, tmp_path) -> None:
+    item = {"key": "voice-q8", "backend": "audio.cpp", "modelscope_repo": "vivibit/voice",
+            "shared_files": [{"path": "voice-q8.gguf", "size": 2, "sha256": "0" * 64}]}
+    (tmp_path / "voice-q8.gguf").write_bytes(b"ok")
+
+    async def failed_states():
+        return {"vivibit/voice": {"status": "failed", "files": ["voice-q8.gguf"], "error_msg": "Download failed",
+                                  "task": {"task_id": "task-1", "phase": "FAILED", "progress": 0, "error_msg": "Download failed"}}}
+
+    monkeypatch.setattr(modelhub, "states", failed_states)
+    monkeypatch.setattr(modelhub, "model_root", lambda _: tmp_path)
+    monkeypatch.setattr(modelhub, "_shared_status", lambda _: (True, ""))
+    rows = asyncio.run(modelhub.list_models([item]))
+    assert rows[0]["status"] == "ready"
+    assert rows[0]["task"] == {"id": "task-1", "phase": "failed", "progress": 0, "error": "Download failed"}
+    assert rows[0]["error"] == "Download failed"
+
+    async def ready_states():
+        return {"vivibit/voice": {"status": "ready"}}
+
+    monkeypatch.setattr(modelhub, "states", ready_states)
+    rows = asyncio.run(modelhub.list_models([item]))
+    assert rows[0]["status"] == "ready"
+    assert rows[0]["task"] is None
+    assert rows[0]["error"] == ""
+
+
+def test_dismiss_failed_task_deletes_only_matching_terminal_tasks(monkeypatch) -> None:
+    item = {"key": "selected", "modelscope_repo": "vivibit/shared", "shared_files": [{"path": "selected.gguf"}]}
+    tasks = [
+        {"task_id": "failed-match", "model_id": "ms://vivibit/shared", "phase": "FAILED", "files": ["selected.gguf"]},
+        {"task_id": "failed-other", "model_id": "ms://vivibit/shared", "phase": "FAILED", "files": ["other.gguf"]},
+        {"task_id": "active", "model_id": "ms://vivibit/shared", "phase": "DOWNLOADING", "files": ["selected.gguf"]},
+        {"task_id": "failed-whole", "model_id": "ms://vivibit/shared", "phase": "FAILED", "files": []},
+    ]
+    calls = []
+
+    async def lists(client):
+        return [], tasks
+
+    def handler(request):
+        calls.append((request.method, request.url.path))
+        return httpx.Response(200, json={"deleted": True})
+
+    client_class = httpx.AsyncClient
+    monkeypatch.setattr(modelhub, "catalog", lambda: [item])
+    monkeypatch.setattr(modelhub, "_modelhub_lists", lists)
+    monkeypatch.setattr(modelhub.httpx, "AsyncClient", lambda **kwargs: client_class(transport=httpx.MockTransport(handler)))
+    result = asyncio.run(modelhub.dismiss_model_task("selected"))
+    assert result == {"status": "dismissed", "tasks": ["failed-match", "failed-whole"]}
+    assert calls == [("DELETE", "/api/v1/tasks/failed-match"), ("DELETE", "/api/v1/tasks/failed-whole")]
 
 
 class _Response:

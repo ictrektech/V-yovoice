@@ -3,7 +3,8 @@ import { Button } from '@astryxdesign/core/Button';
 import { useEffect, useState } from 'react';
 import { useTranslator } from '@astryxdesign/core/i18n';
 import { call } from '../../shared/lib/client';
-import type { State, UiLocale } from '../../shared/workbench';
+import { NumberInput } from '@astryxdesign/core/NumberInput';
+import { transcribeRanges, transcribeSettings, type State, type UiLocale } from '../../shared/workbench';
 import { uiLocales } from '../../shared/i18n/locale';
 import { Selector } from '../../shared/selector';
 import { SettingsGroup, SettingsRow } from '../../shared/ui/settings-group';
@@ -59,6 +60,13 @@ export function VosSettings({ openAbout, state, run }: { openAbout?: () => void;
           </HStack>
           {dialogueMessage ? <small role="status">{dialogueMessage}</small> : null}
         </VStack>
+      </SettingsRow>
+    </SettingsGroup>
+    <SettingsGroup title={t('@yovoice.settings.transcribe')}>
+      <SettingsRow label={t('@yovoice.settings.transcribeMaxMinutes')} hint={t('@yovoice.settings.transcribeMaxMinutesHint')}>
+        <NumberInput size="sm" label={t('@yovoice.settings.transcribeMaxMinutes')} isLabelHidden isIntegerOnly
+          min={transcribeRanges.maxMinutes[0]} max={transcribeRanges.maxMinutes[1]} value={transcribeSettings(state.preferences).maxMinutes}
+          onChange={maxMinutes => run(() => call('preferences.save', { uiLocale: state.preferences.uiLocale, transcribe: { maxMinutes } }))} />
       </SettingsRow>
     </SettingsGroup>
   </VStack>;

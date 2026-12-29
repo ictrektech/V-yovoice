@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
@@ -7,12 +7,14 @@ import { StatusDot } from '@astryxdesign/core/StatusDot';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Token } from '@astryxdesign/core/Token';
 import { useTranslator } from '@astryxdesign/core/i18n';
-import { CircleCheck, Download, FilePlus, FolderOpen, Pause, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { CircleCheck, Download, FilePlus, FolderOpen, Pause, RefreshCw, Search, Trash2, X } from 'lucide-react';
 import { isVos, vosFetch } from '../../shared/lib/vos';
 import type { SharedModelStatus } from '../../shared/lib/model-inventory';
 import { call } from '../../shared/lib/client';
+import { noticeMessage } from '../../shared/lib/call-error';
+import { readLocal, writeLocal } from '../../shared/lib/local-store';
 import { formatBytes, groupModels, modelMainFile, modelUpdateAvailable, modelVersionDigest, type Draft, type ModelPackage, type State } from '../../shared/workbench';
-import { formatDateTime } from '../../shared/i18n/format';
+import { formatDateTime, formatNotice } from '../../shared/i18n/format';
 import { Selector } from '../../shared/selector';
 import { SettingsGroup } from '../../shared/ui/settings-group';
 import { overflowTitle } from '../../shared/ui/overflow-title';
@@ -23,6 +25,17 @@ function downloadStatusLabel(t: (key: string) => string, downloading: boolean, r
   if (status === 'queued') return t('@yovoice.settings.download.queued');
   if (status === 'failed') return t('@yovoice.settings.download.failed');
   return t('@yovoice.settings.download.paused');
+}
+
+type DownloadState = { received: number; total: number; status: string; taskId?: string; error?: string };
+
+function readDismissedDownloads(): Record<string, boolean> {
+  try {
+    const value = JSON.parse(readLocal('yovoice-dismissed-download-task') ?? '{}');
+    return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, boolean> : {};
+  } catch {
+    return {};
+  }
 }
 
 export function modelDescription(t: (key: string) => string, model: ModelPackage) {
@@ -74,19 +87,78 @@ export function ModelGroups({ models, state, draft, run, focus, shared, extra }:
   const available = groups.filter(group => !installed.includes(group));
   // 每组当前选中的精度。
   const [picks, setPicks] = useState<Record<string, string>>({});
+  // VOS 卸载运行时后模型权重仍保留，用行内状态明确告知操作已完成或失败。
+  const [unloadingId, setUnloadingId] = useState<string | null>(null);
+  const [unloadNotice, setUnloadNotice] = useState<{ id: string; message: string; error: boolean } | null>(null);
+  const [dismissedDownloads, setDismissedDownloads] = useState(readDismissedDownloads);
+  const [pausingId, setPausingId] = useState<string | null>(null);
+  const [pauseNotice, setPauseNotice] = useState<{ id: string; message: string } | null>(null);
+  useEffect(() => {
+    if (!unloadNotice || unloadNotice.error) return;
+    const timer = setTimeout(() => setUnloadNotice(current => current === unloadNotice ? null : current), 4000);
+    return () => clearTimeout(timer);
+  }, [unloadNotice]);
+  useEffect(() => {
+    if (!pauseNotice) return;
+    const timer = setTimeout(() => setPauseNotice(current => current === pauseNotice ? null : current), 4000);
+    return () => clearTimeout(timer);
+  }, [pauseNotice]);
+  const unloadRuntime = (model: ModelPackage) => {
+    if (unloadingId) return;
+    setUnloadingId(model.id);
+    setUnloadNotice(null);
+    // MOSS 在 VOS 由 Python audio.cpp 子进程加载，需同时卸载 Python 运行时。
+    const task = isVos && model.family === 'moss_transcribe_diarize'
+      ? Promise.all([
+          call('model.forget', { id: model.id }),
+          vosFetch(`/api/v1/models/audiocpp-${encodeURIComponent(model.id)}/unload`, { method: 'POST' }).then(response => {
+            if (!response.ok) throw new Error(String(response.status));
+          }),
+        ])
+      : call('model.forget', { id: model.id });
+    void task
+      .then(() => setUnloadNotice({ id: model.id, message: t('@vvoice.runtime.unloaded'), error: false }))
+      .catch(error => setUnloadNotice({ id: model.id, message: formatNotice(t, noticeMessage(error)), error: true }))
+      .finally(() => setUnloadingId(current => current === model.id ? null : current));
+  };
+  const dismissDownload = (model: ModelPackage, key: string) => {
+    setDismissedDownloads(current => {
+      const next = Object.fromEntries([...Object.entries(current), [key, true]].slice(-50));
+      writeLocal('yovoice-dismissed-download-task', JSON.stringify(next));
+      return next;
+    });
+    if (isVos) {
+      void vosFetch(`/api/v1/models/audiocpp-${encodeURIComponent(model.id)}/dismiss`, { method: 'POST' }).catch(() => undefined);
+    }
+  };
+  const pauseDownload = (model: ModelPackage) => {
+    if (pausingId) return;
+    setPausingId(model.id);
+    const action = isVos
+      ? call('model.cancel', { id: model.id }).then(() => setPauseNotice({ id: model.id, message: t('@vvoice.models.downloadPaused') }))
+      : call('model.pause', { id: model.id });
+    run(() => action.finally(() => setPausingId(current => current === model.id ? null : current)));
+  };
   const activity = state.modelActivity;
   const legacyDownload = activity?.kind === 'download' && activity.status !== 'completed' && activity.modelId && !state.modelDownloads?.[activity.modelId] ? activity : null;
-  const downloadOf = (model: ModelPackage) => {
+  const downloadOf = (model: ModelPackage): DownloadState | null => {
     const hub = shared?.[model.id];
     const task = hub?.task;
     if (task) {
       const status = ['pending', 'downloading'].includes(task.phase) ? 'running' : task.phase;
       const total = hub.total_bytes || model.size;
-      return { received: total * task.progress, total, status };
+      return { received: total * task.progress, total, status, taskId: task.id, error: task.error || hub?.error || '' };
     }
-    return hub ? (['downloading', 'verifying', 'failed'].includes(hub.status) ? { received: hub.downloaded_bytes ?? 0, total: hub.total_bytes || model.size, status: hub.status === 'downloading' ? 'running' : hub.status } : null)
-      : state.modelDownloads?.[model.id] ? (activity?.kind === 'download' && activity.modelId === model.id && activity.status === 'running' ? activity : state.modelDownloads[model.id])
-      : activity?.kind === 'download' && activity.modelId === model.id && activity.status !== 'completed' ? activity : null;
+    if (hub) return ['downloading', 'verifying', 'failed'].includes(hub.status)
+      ? { received: hub.downloaded_bytes ?? 0, total: hub.total_bytes || model.size, status: hub.status === 'downloading' ? 'running' : hub.status, error: hub.error || '' }
+      : null;
+    if (state.modelDownloads?.[model.id]) {
+      const download = activity?.kind === 'download' && activity.modelId === model.id && activity.status === 'running' ? activity : state.modelDownloads[model.id];
+      return { received: download.received, total: download.total, status: download.status };
+    }
+    return activity?.kind === 'download' && activity.modelId === model.id && activity.status !== 'completed'
+      ? { received: activity.received, total: activity.total, status: activity.status }
+      : null;
   };
   const picked = (group: ModelPackage[]) => group.find(model => model.id === picks[group[0].name])
     ?? group.find(model => model.id === focus) ?? group.find(downloadOf) ?? group.find(model => model.id === draft.modelId)
@@ -98,8 +170,8 @@ export function ModelGroups({ models, state, draft, run, focus, shared, extra }:
   const row = (group: ModelPackage[]) => {
     const model = picked(group);
     const ready = isInstalled(model);
-    const hub = shared?.[model.id];
     const download = downloadOf(model);
+    const downloadKey = download ? `${model.id}:${download.taskId || `${download.status}:${download.error || ''}`}` : '';
     const legacy = legacyDownload?.modelId === model.id;
     const downloading = download?.status === 'running';
     const verifying = download?.status === 'verifying';
@@ -130,7 +202,7 @@ export function ModelGroups({ models, state, draft, run, focus, shared, extra }:
         </VStack>
         <HStack gap={2} vAlign="center" wrap="wrap">
           {!isVos && !ready && !download && !legacy && !downloading ? <Button size="sm" variant="ghost" isIconOnly label={t('@yovoice.settings.importLocalModel')} tooltip={t('@yovoice.settings.localModelHint')} icon={<FolderOpen size={16} />} isDisabled={busy || modelBusy} onClick={() => run(() => call('model.import', { id: model.id }))} /> : null}
-        {downloading ? <HStack gap={1}><Button size="sm" label={t('@yovoice.action.pause')} icon={<Pause size={16} />} onClick={() => run(() => call(isVos ? 'model.cancel' : 'model.pause', { id: model.id }))} />{!isVos ? <Button size="sm" variant="ghost" label={t('@yovoice.settings.cancelDownload')} onClick={() => run(() => call('model.cancel', { id: model.id }))} /> : null}</HStack>
+        {downloading ? <HStack gap={1}><Button size="sm" label={t('@yovoice.action.pause')} icon={<Pause size={16} />} isLoading={pausingId === model.id} isDisabled={pausingId !== null} onClick={() => pauseDownload(model)} />{!isVos ? <Button size="sm" variant="ghost" label={t('@yovoice.settings.cancelDownload')} onClick={() => run(() => call('model.cancel', { id: model.id }))} /> : null}</HStack>
           : !isVos && (download || legacy) ? <HStack gap={1}>
             {download && download.status !== 'queued' ? <Button size="sm" label={t('@yovoice.settings.resumeDownload')} isDisabled={queueBlocked} onClick={() => run(() => call('model.download', { id: model.id }))} /> : null}
             <Button size="sm" variant="ghost" label={t('@yovoice.settings.cancelDownload')} onClick={() => run(() => call('model.cancel', { id: model.id }))} />
@@ -143,7 +215,7 @@ export function ModelGroups({ models, state, draft, run, focus, shared, extra }:
               const response = await vosFetch(`/api/v1/models/audiocpp-${encodeURIComponent(model.id)}/pull?force=true`, { method: 'POST' });
               if (!response.ok) throw new Error((await response.text()).slice(0, 300));
             })} /> : null}
-            <Button size="sm" variant="ghost" label={isVos ? t('@vvoice.runtime.unload') : t('@yovoice.settings.removeModel')} icon={<Trash2 size={16} />} isDisabled={removeBlocked} tooltip={removeBlocked ? t('@yovoice.settings.removeBlocked') : isVos ? t('@vvoice.runtime.unloadHint') : t(managed ? '@yovoice.settings.removeManagedTooltip' : '@yovoice.settings.removeTooltip')} onClick={() => run(() => call('model.forget', { id: model.id }))} />
+            <Button size="sm" variant="ghost" label={isVos ? t('@vvoice.runtime.unload') : t('@yovoice.settings.removeModel')} icon={<Trash2 size={16} />} isLoading={isVos && unloadingId === model.id} isDisabled={removeBlocked || (isVos && unloadingId !== null)} tooltip={removeBlocked ? t('@yovoice.settings.removeBlocked') : isVos ? t('@vvoice.runtime.unloadHint') : t(managed ? '@yovoice.settings.removeManagedTooltip' : '@yovoice.settings.removeTooltip')} onClick={() => isVos ? unloadRuntime(model) : run(() => call('model.forget', { id: model.id }))} />
           </HStack>
           : isVos && model.importRequired ? <small>{t('@vvoice.models.importRequired')}</small>
           : !model.remotePath ? <Button size="sm" label={t('@yovoice.settings.importGguf')} icon={<FilePlus size={16} />} isDisabled={modelBusy} onClick={() => run(() => call('model.import'))} />
@@ -151,6 +223,8 @@ export function ModelGroups({ models, state, draft, run, focus, shared, extra }:
         </HStack>
       </HStack>
       {extra?.details(model)}
+      {isVos && unloadNotice?.id === model.id ? unloadNotice.error ? <p role="alert" data-testid="runtime-unload-notice">{unloadNotice.message}</p> : <small role="status" data-testid="runtime-unload-notice">{unloadNotice.message}</small> : null}
+      {isVos && pauseNotice?.id === model.id ? <small role="status" data-testid="download-paused-notice">{pauseNotice.message}</small> : null}
       {ready && (!managed || record?.converted) && !isVos ? <small className="model-path" title={state.models.find(m => m.id === model.id)?.path}>{state.models.find(m => m.id === model.id)?.path}</small> : null}
       {group.length > 1 ? <HStack className="model-precisions" gap={3} vAlign="center" wrap="wrap">
         <SegmentedControl size="sm" label={t('@yovoice.settings.precisionOf', { name: model.name })} value={model.id} onChange={id => setPicks(current => ({ ...current, [model.name]: id }))}>
@@ -158,7 +232,7 @@ export function ModelGroups({ models, state, draft, run, focus, shared, extra }:
         </SegmentedControl>
         {owned.length ? <small>{t('@yovoice.settings.precisionsInstalled', { list: owned.map(item => item.precision).join(' · ') })}</small> : null}
       </HStack> : null}
-      {download ? <VStack className="model-download" gap={2} role="status" aria-label={t('@yovoice.settings.downloadProgress', { name: model.name, precision: model.precision })}>
+      {download && (downloading || verifying || download.status === 'queued') ? <VStack className="model-download" gap={2} role="status" aria-label={t('@yovoice.settings.downloadProgress', { name: model.name, precision: model.precision })}>
         <HStack hAlign="between" gap={3}><small>{downloadStatusLabel(t, !!downloading, download.received, download.total, download.status)}</small><small className="model-size">{formatBytes(download.received)} / {formatBytes(download.total)}</small></HStack>
         <ProgressBar
           label={t('@yovoice.settings.downloadProgress', { name: model.name, precision: model.precision })}
@@ -168,7 +242,13 @@ export function ModelGroups({ models, state, draft, run, focus, shared, extra }:
           isIndeterminate={!download.total}
         />
       </VStack> : null}
-      {download?.status === 'failed' && (hub?.task?.error || hub?.error) ? <p role="alert">{hub?.task?.error || hub?.error}</p> : null}
+      {download && (download.status === 'failed' || download.status === 'paused') && !dismissedDownloads[downloadKey] ? <HStack className="model-download-notice" gap={2} vAlign="start">
+        <VStack className="grow" gap={1}>
+          <small role={download.status === 'paused' ? 'status' : 'alert'}>{download.status === 'paused' ? t('@vvoice.models.downloadPaused') : ready ? t('@vvoice.models.updateIncomplete') : t('@yovoice.settings.download.failed')}</small>
+          {download.status === 'failed' && download.error ? <small role="alert">{download.error}</small> : null}
+        </VStack>
+        <Button size="sm" variant="ghost" isIconOnly label={t('@yovoice.action.closeNotice')} icon={<X size={16} />} onClick={() => dismissDownload(model, downloadKey)} />
+      </HStack> : null}
     </VStack>;
   };
   const installedCount = installed.length + (extra?.installed.length ?? 0);

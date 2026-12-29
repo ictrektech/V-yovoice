@@ -36,6 +36,7 @@ def test_shared_download_cancellation_only_matches_selected_files(monkeypatch):
     async def lists(client):
         return [], tasks
     async def post(request):
+        assert request.method == "DELETE"
         cancelled.append(request.url.path)
         return httpx.Response(200, json={"status": "cancelled"})
     client_class = httpx.AsyncClient
@@ -43,7 +44,7 @@ def test_shared_download_cancellation_only_matches_selected_files(monkeypatch):
     monkeypatch.setattr(modelhub, "_modelhub_lists", lists)
     monkeypatch.setattr(modelhub.httpx, "AsyncClient", lambda **kwargs: client_class(transport=httpx.MockTransport(post)))
     assert asyncio.run(modelhub.cancel_model("selected"))["tasks"] == ["match"]
-    assert cancelled == ["/api/v1/tasks/match/cancel"]
+    assert cancelled == ["/api/v1/tasks/match"]
 
 
 def test_ready_repository_does_not_make_missing_model_files_ready(monkeypatch, tmp_path):

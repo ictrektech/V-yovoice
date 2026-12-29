@@ -40,13 +40,13 @@ def decode_audio(data: bytes | bytearray, filename: str, *, max_seconds: int | N
         source = Path(directory) / f"input{suffix}"
         target = Path(directory) / "decoded.wav"
         source.write_bytes(data)
-        command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(source), "-ac", "1", "-ar", "16000"]
+        command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", source.as_posix(), "-ac", "1", "-ar", "16000"]
         frames = -1
         if max_seconds is not None:
             # 允许解码超过限制的一小段，以便拒绝长音频而不是返回截断结果。
             command.extend(["-t", str(max_seconds + 1)])
             frames = max_seconds * 16000 + 1
-        subprocess.run([*command, str(target)], check=True, timeout=300)
+        subprocess.run([*command, target.as_posix()], check=True, timeout=300)
         samples, rate = sf.read(target, frames=frames, dtype="float32", always_2d=False)
         if max_seconds is not None and len(samples) > max_seconds * rate:
             raise StreamingAudioLimitExceeded("streaming audio exceeds the duration limit")

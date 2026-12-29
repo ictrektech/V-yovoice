@@ -112,6 +112,22 @@
 - `yovoice to-midi` 新增 `--model`、`--instruments`、`--quantize` 和 `--bpm`，输出同样按检测到的节拍排小节。
 - “设置 › AI 服务”新增 Rapid-MLX（Apple 芯片 Mac 上的本地服务），与 Ollama、LM Studio 并列。默认地址 `http://127.0.0.1:8000/v1`，无需密钥，可同步模型列表。
 
+## [0.0.56] - 2026-12-29
+
+### English
+
+- VOS transcription: add MOSS-Transcribe-Diarize Q8 with Qwen3 Forced Aligner Q8 word alignment for speaker-labeled transcription across both `/v1/audio/transcriptions` and `/v1/audio/transcriptions/full` (verbose JSON and SRT/WebVTT subtitles). Rename or merge speakers, correct individual lines, or restore original speaker labels in the workbench; exports and copy use the edited names.
+- VOS admission: resolve bare `moss-transcribe-diarize-q8` model keys to the approved synchronous `audiocpp-moss-transcribe-diarize-q8` permit key instead of rejecting with HTTP 403.
+- VOS Model Management: pausing an update clears the cancelled download task instead of leaving "Download incomplete" behind; failed downloads show a compact, dismissible notice; *Unload runtime* shows a loading state and completion message for creative models such as Qwen3-TTS.
+- Update the required V-Scheduler dependency lock to `0.1.50`.
+
+### 简体中文
+
+- VOS 转写新增 MOSS-Transcribe-Diarize Q8（配合 Qwen3 Forced Aligner Q8 词级对齐），普通和全文件转写接口的详细 JSON 与 SRT/WebVTT 字幕均带说话人标注；工作台支持说话人改名、合并、逐行纠错和恢复原始编号，复制与导出使用校对后的名称。
+- VOS 准入修复：裸模型键 `moss-transcribe-diarize-q8` 优先映射到已批准的同步准入键 `audiocpp-moss-transcribe-diarize-q8`，不再误报 HTTP 403。
+- VOS 模型管理：暂停更新后清除已取消的下载任务，失败下载改为紧凑可关闭提示；点击“卸载运行时”时为 Qwen3-TTS 等创作模型显示加载状态和完成提示。
+- 更新 V-Scheduler 依赖锁至 `0.1.50`。
+
 ## [0.0.55] - 2026-12-18
 
 ### English

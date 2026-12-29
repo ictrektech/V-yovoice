@@ -79,7 +79,8 @@ def catalog() -> list[dict[str, Any]]:
     if not isinstance(models, list):
         raise ValueError("catalog models must be a list")
     from .creative import models as creative_models
-    models = [*models, *creative_models()]
+    models = [*models, *(entry for entry in creative_models(include_non_speech=True)
+                         if entry["kind"] == "tts" or entry["family"] == "moss_transcribe_diarize")]
     result = [validate_descriptor(item, f"catalog.models[{index}]") for index, item in enumerate(models)]
     keys = [item["key"] for item in result]
     if len(keys) != len(set(keys)):
@@ -118,15 +119,29 @@ def resolve_files(item: dict[str, Any], root: Path | None = None) -> dict[str, s
         return verified[item["key"]]
     root = (root or model_root(item)).resolve()
     resolved: dict[str, str] = {}
+    alternates = item["runtime"].get("alternate_files") or {}
     for field, relative in item["runtime"]["files"].items():
-        targets = []
-        for part in str(relative).split(","):
-            target = (root / part).resolve()
-            if target != root and root not in target.parents:
-                raise ValueError(f"model file escapes repository: {part}")
-            if not target.exists():
-                raise FileNotFoundError(target)
-            targets.append(str(target))
+        candidates = [str(relative), *[str(part) for part in alternates.get(field, []) if part]]
+        targets = None
+        last_error: Exception | None = None
+        for candidate in candidates:
+            parts = []
+            try:
+                for part in candidate.split(","):
+                    target = (root / part).resolve()
+                    if target != root and root not in target.parents:
+                        raise ValueError(f"model file escapes repository: {part}")
+                    if not target.exists():
+                        raise FileNotFoundError(target)
+                    parts.append(str(target))
+                targets = parts
+                break
+            except (OSError, ValueError) as exc:
+                last_error = exc
+        if targets is None:
+            if last_error is not None:
+                raise last_error
+            raise FileNotFoundError(str(relative))
         resolved[field] = ",".join(targets)
     return resolved
 
@@ -137,9 +152,26 @@ def shared_files_for(item: dict[str, Any], root: Path | None = None) -> list[dic
     previous = item.get("previous_shared_files", [])
     root = root if root is not None else model_root(item)
     for files in [current, previous]:
-        if files and all((root / f["path"]).is_file() and (root / f["path"]).stat().st_size == f["size"] for f in files):
+        if files and all(_has_sized_file(root, item, f) for f in files):
             return files
     return current
+
+
+def _has_sized_file(root: Path, item: dict[str, Any], file: dict[str, Any]) -> bool:
+    names = [file["path"]]
+    alt_map = item.get("runtime", {}).get("alternate_files") or {}
+    runtime_files = item.get("runtime", {}).get("files") or {}
+    for field, rel in runtime_files.items():
+        if rel == file["path"]:
+            names.extend(alt_map.get(field, []))
+    for name in names:
+        path = (root / name).resolve()
+        try:
+            if path.is_relative_to(root.resolve()) and path.is_file() and path.stat().st_size == file["size"]:
+                return True
+        except OSError:
+            continue
+    return False
 
 
 def model_files_ready(item: dict[str, Any]) -> tuple[bool, str]:
@@ -147,14 +179,28 @@ def model_files_ready(item: dict[str, Any]) -> tuple[bool, str]:
     root = model_root(item)
     try:
         snapshot = root.resolve()
-        resolve_files(descriptor_for(item, snapshot), snapshot)
+        merged = descriptor_for(item, snapshot)
+        resolve_files(merged, snapshot)
         for file in shared_files_for(item, snapshot):
-            path = (snapshot / file["path"]).resolve()
+            candidates = [file["path"]]
+            runtime_files = (merged.get("runtime") or {}).get("files") or {}
+            alt_map = (merged.get("runtime") or {}).get("alternate_files") or {}
+            for field, rel in runtime_files.items():
+                if rel == file["path"]:
+                    candidates.extend(alt_map.get(field, []))
+            path = None
+            for candidate in candidates:
+                target = (snapshot / candidate).resolve()
+                if target.is_relative_to(snapshot) and target.is_file() and target.stat().st_size == file["size"]:
+                    path = target
+                    break
+            if path is None:
+                raise ValueError(f"shared model file size mismatch: {file['path']}")
             stat = path.stat()
-            if not path.is_relative_to(snapshot) or not S_ISREG(stat.st_mode) or stat.st_size != file["size"]:
+            if not S_ISREG(stat.st_mode) or stat.st_size != file["size"]:
                 raise ValueError("shared model file size mismatch")
             if not verify_checksum(snapshot, path, root / file["path"], file["sha256"], settings.data_dir):
-                raise ValueError("shared model file size mismatch")
+                raise ValueError(f"shared model file checksum mismatch: {file['path']}")
         if root.resolve() != snapshot:
             raise ValueError("shared model snapshot changed during verification")
     except (OSError, ValueError) as exc:
@@ -166,4 +212,7 @@ def find_model(key: str, kind: str | None = None) -> dict[str, Any]:
     for item in catalog():
         if item["key"] == key and (kind is None or item["kind"] == kind):
             return descriptor_for(item)
+    # 兼容调用方使用 MOSS 裸目录 ID（例如远端节点未加 audiocpp- 前缀的 model_id）。
+    if key == "moss-transcribe-diarize-q8":
+        return find_model("audiocpp-moss-transcribe-diarize-q8", kind)
     raise KeyError(key)

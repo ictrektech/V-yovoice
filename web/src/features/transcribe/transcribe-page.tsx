@@ -95,6 +95,7 @@ export function TranscribePage({ state, openSettings, active = false }: { state:
           file,
           {
             model: vosNode.selectedModel,
+            maxMinutes: settings.maxMinutes,
             placement: vosNode.selectedPlacement,
             forceAdmission: vosNode.forceAdmission,
           },
@@ -108,7 +109,8 @@ export function TranscribePage({ state, openSettings, active = false }: { state:
         }
       } catch (e) {
         resetWatch();
-        if (!controller.signal.aborted) setError(formatCallError(t, e));
+        if (!controller.signal.aborted) setError(e instanceof Error && e.message === '@yovoice.error.transcribeDuration'
+          ? t('@yovoice.error.transcribeDuration', { minutes: settings.maxMinutes }) : formatCallError(t, e));
       } finally {
         upload.current = null;
         setUploading(false);

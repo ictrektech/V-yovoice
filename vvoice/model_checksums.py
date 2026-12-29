@@ -56,11 +56,16 @@ def _snapshot_checksum(snapshot: Path, path: Path, identity: tuple[int, ...]) ->
 def _file_checksum(path: Path, identity: tuple[int, ...]) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as source:
-        if fingerprint(os.fstat(source.fileno())) != identity:
+        # Windows CRT 的 fstat ctime 与 os.stat 不同；路径 stat 前后一致，同时用句柄核对 dev/ino/size 防替换。
+        opened = os.fstat(source.fileno())
+        before = fingerprint(path.stat())
+        if before != identity or (opened.st_dev, opened.st_ino, opened.st_size) != before[:3]:
             raise ValueError("shared model file changed during verification")
         for chunk in iter(lambda: source.read(CHUNK_BYTES), b""):
             digest.update(chunk)
-        if fingerprint(os.fstat(source.fileno())) != identity:
+        opened_after = os.fstat(source.fileno())
+        after = fingerprint(path.stat())
+        if after != before or (opened_after.st_dev, opened_after.st_ino, opened_after.st_size) != after[:3]:
             raise ValueError("shared model file changed during verification")
     return digest.hexdigest()
 

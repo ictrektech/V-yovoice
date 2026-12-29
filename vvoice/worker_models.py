@@ -37,7 +37,9 @@ WORKBENCH_BUNDLE_LIMIT = 500 << 20
 
 @lru_cache(maxsize=1)
 def workbench_models():
-    return {item["key"]: item for item in creative_catalog(include_non_speech=True)}
+    # workbench_models 仅面向 voice.workbench 原生工作台任务；MOSS 等 ASR 不能作为生成包上报。
+    return {item["key"]: item for item in creative_catalog(include_non_speech=True)
+            if item["kind"] != "asr"}
 
 
 def model_spec(model_id: str):

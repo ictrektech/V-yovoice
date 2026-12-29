@@ -430,12 +430,13 @@ def _cap_chunk(
     return pieces
 
 
-def split_parts(samples: np.ndarray, policy: SegmentPolicy) -> list[SpeechPart]:
+def split_parts(samples: np.ndarray, policy: SegmentPolicy, *, diarize: bool = False) -> list[SpeechPart]:
     """短音频保持完整，长音频优先按 VAD 和低能量点切分。"""
     if not len(samples):
         return []
     if len(samples) <= policy.max_samples:
         # 短音频不切分，但仍用 VAD 排除模型对纯静音产生的幻觉文本。
+        # 分人模型对极短语音的幻觉可由说话人/文本结构兜底，静音排除保持与全文件契约一致。
         if vad_available():
             try:
                 if not _speech_segments(samples, 16000):
@@ -443,12 +444,14 @@ def split_parts(samples: np.ndarray, policy: SegmentPolicy) -> list[SpeechPart]:
             except Exception:
                 pass
         return [SpeechPart(0, 0.0, samples)]
+    # 分人需要保留多轮上下文，只在达到单次输入上限时按低能量点切分。
+    speech = [(0.0, samples)] if diarize else []
     vad_failed = False
-    try:
-        speech = _speech_segments(samples, 16000, max_segment_seconds=None)
-    except Exception:
-        speech = []
-        vad_failed = True
+    if not diarize:
+        try:
+            speech = _speech_segments(samples, 16000, max_segment_seconds=None)
+        except Exception:
+            vad_failed = True
     if not speech and (vad_failed or not vad_available()):
         # VAD 不可用时仍提供有界服务，固定切分并在响应中保留真实时间偏移。
         speech = [(0.0, samples)]

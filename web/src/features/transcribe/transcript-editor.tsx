@@ -8,7 +8,8 @@ import { useTranslator } from '@astryxdesign/core/i18n';
 import { ArrowLeft, Copy, Download, ListVideo, Merge, Play, Redo2, Replace, Scissors, Search, Square, Trash2, Undo2 } from 'lucide-react';
 import { composing, dialogOpen, platform, typingTarget, useHotkey, useHotkeyAria, useHotkeyText, withHotkey } from '../../shared/hotkeys/hotkeys';
 import { historyAction } from '../../shared/hotkeys/keys';
-import { call, mediaUrl, releaseMediaUrl } from '../../shared/lib/client';
+import { call, mediaUrl, releaseMediaUrl, saveText } from '../../shared/lib/client';
+import { formatCaptions } from '../../shared/lib/format-captions';
 import { readLocal, writeLocal } from '../../shared/lib/local-store';
 import { formatCallError } from '../../shared/i18n/format';
 import { formatTime, type AlignedWord, type Transcript, type TranscriptCaption, type TranscriptContent } from '../../shared/workbench';
@@ -18,6 +19,8 @@ import { saveCaptions, type CaptionFormat } from '../media/caption-dialog';
 import { editText, findHits, findRows, joinText, mergeNext, removeAt, replaceAll, splitAt } from './caption-edit';
 import { ImportButton } from './import-button';
 import { isVos } from '../../shared/lib/vos';
+import { AppDialog, ConfirmDelete } from '../../shared/ui/app-dialog';
+import { SpeakerDialog, namesIn, type SpeakerEdit } from './speaker-dialog';
 import { TranscriptMenu } from './transcript-menu';
 
 // 每页显示的字幕行数：长录音有上千行，整页渲染输入框会拖慢输入。
@@ -45,8 +48,11 @@ export function TranscriptEditor({ transcript, active, onBack }: { transcript: T
   const t = useTranslator();
   const [content, setContent] = useState<TranscriptContent | null>(null);
   const [captions, setCaptions] = useState<TranscriptCaption[]>([]);
-  const [undo, setUndo] = useState<TranscriptCaption[][]>([]);
-  const [redo, setRedo] = useState<TranscriptCaption[][]>([]);
+  const [speakerNames, setSpeakerNames] = useState<string[]>([]);
+  const [speakerRow, setSpeakerRow] = useState<number | null | undefined>();
+  const [joining, setJoining] = useState<number | null>(null);
+  const [undo, setUndo] = useState<SpeakerEdit[]>([]);
+  const [redo, setRedo] = useState<SpeakerEdit[]>([]);
   const lastEdit = useRef('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -61,61 +67,85 @@ export function TranscriptEditor({ transcript, active, onBack }: { transcript: T
   const [exportOpen, setExportOpen] = useState(false);
   const name = transcript.name || t('@yovoice.transcribe.defaultName');
   // 读取字幕文件；打开后改断句设置不会打断正在编辑的字幕。
+  const readError = useEffectEvent((e: unknown) => setError(formatCallError(t, e)));
   useEffect(() => {
     let cancelled = false;
     call<TranscriptContent>('transcript.read', { id: transcript.id }).then(loaded => {
       if (cancelled) return;
       setContent(loaded);
       setCaptions(loaded.captions ?? []);
-    }).catch(e => { if (!cancelled) setError(formatCallError(t, e)); });
+      setSpeakerNames([...new Set([...(loaded.speakerNames ?? []), ...namesIn(loaded.captions ?? [])])]);
+    }).catch(e => { if (!cancelled) readError(e); });
     return () => { cancelled = true; };
-  }, [transcript.id, t]);
-
-  // 自动保存：改动后停顿 saveDelay 再写入；离开页面或切换转写时立即写入还没保存的改动。
-  const pending = useRef<TranscriptCaption[] | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  async function flush() {
-    clearTimeout(timer.current);
-    const next = pending.current;
-    if (!next) return;
-    pending.current = null;
-    setSaving('saving');
-    try { await call('transcript.save', { id: transcript.id, captions: next }); setSaving(state => state === 'saving' ? 'saved' : state); }
-    catch (e) { setSaving('idle'); setError(formatCallError(t, e)); }
-  }
-  useEffect(() => {
-    const id = transcript.id, saved = pending, wait = timer;
-    return () => {
-      clearTimeout(wait.current);
-      const next = saved.current;
-      saved.current = null;
-      if (next) void call('transcript.save', { id, captions: next }).catch(() => undefined);
-    };
   }, [transcript.id]);
-  const schedule = (next: TranscriptCaption[]) => {
+
+  // 写入串行执行。请求失败或写入过程中继续编辑时，保留最新快照。
+  const pending = useRef<SpeakerEdit | null>(null);
+  const writing = useRef<Promise<boolean> | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [saveError, setSaveError] = useState('');
+  const [leaving, setLeaving] = useState(false);
+  function flush(): Promise<boolean> {
+    clearTimeout(timer.current);
+    if (writing.current) return writing.current;
+    if (!pending.current) return Promise.resolve(true);
+    const drain = async () => {
+      while (pending.current) {
+        const next = pending.current;
+        setSaving('saving');
+        try {
+          await call('transcript.save', { id: transcript.id, ...next });
+        } catch (e) {
+          setSaving('idle');
+          setSaveError(formatCallError(t, e));
+          return false;
+        }
+        if (next === pending.current) pending.current = null;
+      }
+      setSaving('saved');
+      setSaveError('');
+      return true;
+    };
+    writing.current = drain().finally(() => { writing.current = null; });
+    return writing.current;
+  }
+  const flushOnExit = useEffectEvent(flush);
+  useEffect(() => {
+    function warn(event: BeforeUnloadEvent) {
+      if (pending.current) { event.preventDefault(); event.returnValue = true; }
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      void flushOnExit();
+    };
+  }, []);
+  useEffect(() => { if (!active) void flushOnExit(); }, [active]);
+  const schedule = (next: SpeakerEdit) => {
     pending.current = next; setSaving('pending');
     clearTimeout(timer.current);
     timer.current = setTimeout(() => void flush(), saveDelay);
   };
 
-  function change(next: TranscriptCaption[], kind: string) {
-    if (next === captions) return;
+  function change(next: TranscriptCaption[], kind: string, names = speakerNames) {
+    if (next === captions && names === speakerNames) return;
     // 连续输入同一行只记一步撤销，其他操作各记一步。
-    if (kind !== lastEdit.current || !kind.startsWith('text:')) setUndo(stack => [...stack.slice(-(undoLimit - 1)), captions]);
+    if (kind !== lastEdit.current || !kind.startsWith('text:')) setUndo(stack => [...stack.slice(-(undoLimit - 1)), { captions, speakerNames }]);
     lastEdit.current = kind;
     setRedo([]);
     // 拆分、合并、删除会改变行号，正在试听的行对不上了，先停下。
     if (!kind.startsWith('text:')) stop();
     setCaptions(next); setError(''); setNotice('');
-    schedule(next);
+    setSpeakerNames(names);
+    schedule({ captions: next, speakerNames: names });
   }
   // 撤销与重做互相记录，有新的改动时清空重做。
-  function restore(target: TranscriptCaption[], from: 'undo' | 'redo') {
+  function restore(target: SpeakerEdit, from: 'undo' | 'redo') {
     const [take, keep] = from === 'undo' ? [setUndo, setRedo] : [setRedo, setUndo];
-    take(stack => stack.slice(0, -1)); keep(stack => [...stack.slice(-(undoLimit - 1)), captions]);
+    take(stack => stack.slice(0, -1)); keep(stack => [...stack.slice(-(undoLimit - 1)), { captions, speakerNames }]);
     lastEdit.current = '';
     stop();
-    setCaptions(target); setNotice('');
+    setCaptions(target.captions); setSpeakerNames(target.speakerNames); setNotice('');
     schedule(target);
   }
   const revert = () => { const previous = undo.at(-1); if (previous) restore(previous, 'undo'); };
@@ -187,8 +217,16 @@ export function TranscriptEditor({ transcript, active, onBack }: { transcript: T
     focusLine(index + 1, 0);
   }
   // 把第 index 行与下一行合并，光标放在两行的接缝处：行首退格合并上一行、行尾删除合并下一行都用它。
-  function join(index: number) {
+  function join(index: number, confirmed = false) {
     if (index < 0 || index + 1 >= captions.length) return;
+    if (joinText(captions[index].text, captions[index + 1].text).length > lineLimit) {
+      setError(t('@vvoice.speakers.lineTooLong', { limit: lineLimit }));
+      return;
+    }
+    if (!confirmed && captions[index].speaker !== captions[index + 1].speaker) {
+      setJoining(index);
+      return;
+    }
     const position = joinText(captions[index].text, captions[index + 1].text).length - captions[index + 1].text.trim().length;
     change(mergeNext(captions, index), 'merge');
     focusLine(index, position);
@@ -335,7 +373,10 @@ export function TranscriptEditor({ transcript, active, onBack }: { transcript: T
     if (index !== undefined && media.current) playLine(media.current, index);
   }
 
-  const back = () => { void flush(); onBack(); };
+  const back = () => {
+    if (!pending.current) { onBack(); return; }
+    void flush().then(ok => { if (ok && !pending.current) onBack(); else setLeaving(true); });
+  };
   useHotkey('global.back', back, { enabled: active });
   useHotkey('transcribe.playPause', togglePlay, { enabled: active && !!mediaSrc });
   useHotkey('global.playPause', togglePlay, { enabled: active && !!mediaSrc, inInput: true });
@@ -364,14 +405,18 @@ export function TranscriptEditor({ transcript, active, onBack }: { transcript: T
   const speakers = captions.some(c => c.speaker);
   const exportAs = async (format: CaptionFormat) => {
     setError(''); setNotice('');
-    try { if (await saveCaptions(captions.filter(c => c.text.trim()), name, format, speakers)) setNotice(t('@yovoice.transcribe.saved')); }
+    // VOS 直接在前端格式化当前可见字幕，断网或保存失败时也能导出，且不改动保存状态。
+    const rows = captions.filter(c => c.text.trim());
+    try { if (await (isVos ? saveText(formatCaptions({ captions: rows, format, speaker: speakers }), name, format) : saveCaptions(rows, name, format, speakers))) setNotice(t('@yovoice.transcribe.saved')); }
     catch (e) { setError(formatCallError(t, e)); }
   };
   const copy = async () => {
     setError('');
-    try { await navigator.clipboard.writeText(captions.filter(c => c.text.trim()).map(c => c.speaker ? `${c.speaker}: ${c.text.trim()}` : c.text.trim()).join('\n')); setNotice(t('@yovoice.transcribe.copied')); }
+    // 复制文本与 FormatCaptions(txt, true) 规则一致：名字折叠空白后加“名字: ”，正文合并空行并去首尾空白，未分配行不加名字。
+    try { await navigator.clipboard.writeText(formatCaptions({ captions: captions.filter(c => c.text.trim()), format: 'txt', speaker: true }).replace(/\n$/, '')); setNotice(t('@yovoice.transcribe.copied')); }
     catch (e) { setError(formatCallError(t, e)); }
   };
+  const diarized = speakerNames.length > 0 || speakers || (content?.speakers?.length ?? 0) > 0;
   // 提示几秒后自动消失，回到保存状态。
   useEffect(() => {
     if (!notice) return;
@@ -384,6 +429,16 @@ export function TranscriptEditor({ transcript, active, onBack }: { transcript: T
   const empty = !content ? t('@yovoice.transcribe.loading') : filter ? t('@yovoice.transcribe.noMatch') : t('@yovoice.transcribe.noCaptions');
 
   return <VStack ref={root} gap={4} className="library-page transcribe-editor" data-video={videoFile ? 'true' : undefined} data-testid="transcript-editor">
+    {speakerRow !== undefined && <SpeakerDialog row={speakerRow} captions={captions} speakerNames={speakerNames}
+      turns={content?.speakers ?? []} onClose={() => setSpeakerRow(undefined)}
+      onSave={edit => { change(edit.captions, 'speakers', edit.speakerNames); setSpeakerRow(undefined); }} />}
+    {joining !== null && <AppDialog title={t('@yovoice.transcribe.mergeNext')} onClose={() => setJoining(null)} actions={<>
+      <Button label={t('@yovoice.action.cancel')} onClick={() => setJoining(null)} />
+      <Button variant="primary" label={t('@yovoice.transcribe.mergeNext')} onClick={() => { join(joining, true); setJoining(null); }} />
+    </>}><p>{t('@vvoice.speakers.join', { name: captions[joining].speaker || t('@vvoice.speakers.none') })}</p></AppDialog>}
+    {leaving && <ConfirmDelete title={t('@vvoice.speakers.unsaved')} description={t('@vvoice.speakers.leave')}
+      busy={false} confirmLabel={t('@vvoice.speakers.discard')} onClose={() => setLeaving(false)}
+      onConfirm={() => { pending.current = null; clearTimeout(timer.current); onBack(); }} />}
     {source && !videoFile ? <audio hidden ref={element => { media.current = element; }} src={mediaSrc || undefined} preload="metadata" {...mediaEvents} /> : null}
     <HStack className="library-heading transcribe-heading" hAlign="between" vAlign="center" gap={3}>
       <HStack className="grow transcribe-title" gap={2} vAlign="center">
@@ -398,6 +453,7 @@ export function TranscriptEditor({ transcript, active, onBack }: { transcript: T
         <Button size="sm" variant="ghost" isIconOnly icon={<Search />} label={t('@yovoice.transcribe.findToggle')} aria-pressed={searching}
           tooltip={withHotkey(t('@yovoice.transcribe.findToggle'), keys.find)} aria-keyshortcuts={aria.find}
           onClick={() => { setSearching(!searching); setPage(1); setNotice(''); }} />
+        <Button size="sm" variant="ghost" label={t('@vvoice.speakers.manage')} isDisabled={!content} onClick={() => setSpeakerRow(null)} />
         {isVos && <ImportButton items={[transcript]} captions={captions} />}
         <DropdownMenu presentation="popover" alignment="end" hasChevron={false} isMenuOpen={exportOpen} onOpenChange={setExportOpen}
           button={{ label: t('@yovoice.transcribe.exportMenu'), icon: <Download />, size: 'sm', variant: 'primary', isDisabled: !captions.length,
@@ -413,7 +469,9 @@ export function TranscriptEditor({ transcript, active, onBack }: { transcript: T
     </HStack>
     <HStack className="transcribe-meta" gap={3} vAlign="center">
       <small className="transcribe-summary">{t('@yovoice.transcribe.summary', { duration: formatTime(transcript.duration), count: captions.length })}</small>
+      {saveError && <Button size="sm" label={t('@vvoice.speakers.retry')} tooltip={saveError} onClick={() => void flush()} />}
       {message ? <small className="transcribe-message" role={error ? 'alert' : 'status'} data-tone={error ? 'danger' : undefined} title={message}>{message}</small> : null}
+      {diarized && <small className="transcribe-speaker-hint" data-testid="transcribe-speaker-parts-hint" title={t('@vvoice.speakers.parts')}>{t('@vvoice.speakers.parts')}</small>}
       <small className="grow transcribe-hint">{t('@yovoice.transcribe.editHint')}</small>
     </HStack>
     {searching ? <HStack ref={findBar} className="transcribe-find" gap={2} vAlign="center" wrap="wrap">
@@ -440,7 +498,8 @@ export function TranscriptEditor({ transcript, active, onBack }: { transcript: T
                   isDisabled={!mediaSrc} onClick={() => audition(index)} />
                 : <small className="transcribe-time" title={range}>{clock(c.start)}</small>}
               <VStack className="grow transcribe-text" gap={0}>
-                {c.speaker ? <small className="transcribe-speaker" data-testid="transcribe-speaker">{c.speaker}</small> : null}
+                {speakerNames.length || content?.speakers?.length ? <Button size="sm" variant="ghost" className="transcribe-speaker"
+                  data-testid="transcribe-speaker" label={c.speaker || t('@vvoice.speakers.none')} onClick={() => setSpeakerRow(index)} /> : null}
                 <CueText label={t('@yovoice.transcribe.lineText', { n: index + 1 })} value={c.text} maxLength={lineLimit}
                   onChange={text => change(editText(captions, index, text), `text:${index}`)}
                   onSplit={at => split(index, at)} onJoin={() => join(index - 1)} onJoinNext={() => join(index)} onRemove={backward => remove(index, backward)} />
@@ -448,7 +507,7 @@ export function TranscriptEditor({ transcript, active, onBack }: { transcript: T
               <HStack className="transcribe-line-actions" gap={0} vAlign="center">
                 <Button size="sm" variant="ghost" isIconOnly icon={<Scissors />} label={t('@yovoice.transcribe.split')} tooltip={t('@yovoice.transcribe.splitHint')}
                   onClick={() => split(index, field(index)?.selectionStart ?? 0)} />
-                <Button size="sm" variant="ghost" isIconOnly icon={<Merge />} label={t('@yovoice.transcribe.mergeNext')} isDisabled={index + 1 >= captions.length} onClick={() => change(mergeNext(captions, index), 'merge')} />
+                <Button size="sm" variant="ghost" isIconOnly icon={<Merge />} label={t('@yovoice.transcribe.mergeNext')} isDisabled={index + 1 >= captions.length} onClick={() => join(index)} />
                 <Button size="sm" variant="ghost" isIconOnly icon={<Trash2 />} label={t('@yovoice.transcribe.deleteLine')} tooltip={withHotkey(t('@yovoice.transcribe.deleteLine'), keys.deleteLine)} onClick={() => change(removeAt(captions, index), 'delete')} />
               </HStack>
             </HStack>;

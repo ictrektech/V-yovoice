@@ -42,15 +42,21 @@ def _shared_status(item):
     global _verification_started
     root = model_root(item)
     fingerprint = []
-    try:
-        for file in shared_files_for(item, root):
-            path = (root / file["path"]).resolve()
-            stat = path.stat()
-            if not path.is_file() or stat.st_size != file["size"]:
-                return False, "shared model file size mismatch"
-            fingerprint.append((str(path), file_fingerprint(stat), file["sha256"]))
-    except (FileNotFoundError, OSError):
-        return False, "shared model files are incomplete"
+    for file in shared_files_for(item, root):
+        paths = _candidate_paths(item, root, file["path"])
+        matched = None
+        for path in paths:
+            try:
+                stat = path.stat()
+            except OSError:
+                continue
+            if path.is_file() and stat.st_size == file["size"]:
+                matched = (path, stat)
+                break
+        if matched is None:
+            return False, "shared model files are incomplete"
+        path, stat = matched
+        fingerprint.append((str(path), file_fingerprint(stat), file["sha256"]))
     fingerprint = tuple(fingerprint)
     with _verification_lock:
         cached = _verification_futures.get(item["key"])
@@ -67,6 +73,38 @@ def _shared_status(item):
         else:
             future = cached[1]
     return future.result() if future.done() else (None, "")
+
+
+def _candidate_paths(item: dict[str, Any], root, relative: str) -> list:
+    runtime = item.get("runtime") or {}
+    files = runtime.get("files") or {}
+    alt_map = runtime.get("alternate_files") or {}
+    names = [relative]
+    for field, value in files.items():
+        if value == relative:
+            names.extend(alt_map.get(field, []))
+    resolved_root = root.resolve()
+    paths = []
+    for name in dict.fromkeys(names):
+        candidate = (root / name).resolve()
+        if candidate.is_relative_to(resolved_root):
+            paths.append(candidate)
+    return paths
+
+
+def _task_paths(item: dict[str, Any]) -> set[str]:
+    paths = {file["path"] for file in item.get("shared_files") or []}
+    alt_map = (item.get("runtime") or {}).get("alternate_files") or {}
+    for values in alt_map.values():
+        paths.update(values)
+    return paths
+
+
+def _safe_task_id(value: Any) -> str:
+    task_id = str(value or "")
+    if not task_id or any(char in task_id for char in "/?#\\\r\n") or task_id in {".", ".."}:
+        return ""
+    return task_id
 
 
 def _clean_id(value: Any) -> str:
@@ -130,7 +168,9 @@ async def list_models(items: list[dict[str, Any]] | None = None) -> list[dict[st
         root = model_root(item)
         state = hub.get(repo, {})
         descriptor_installed = (root / "vvoice-model.json").is_file() or (
-            item.get("backend") == "audio.cpp" and any((root / f["path"]).is_file() for f in item.get("shared_files", []))
+            item.get("backend") == "audio.cpp" and any(
+                p.is_file() for f in item.get("shared_files", []) for p in _candidate_paths(item, root, f["path"])
+            )
         ) or (
             item.get("kind") == "dialogue" and any((root / f["path"]).is_file() for f in item.get("shared_files", []))
         )
@@ -138,12 +178,19 @@ async def list_models(items: list[dict[str, Any]] | None = None) -> list[dict[st
                                    else await asyncio.to_thread(model_files_ready, item)) if descriptor_installed else (False, "")
         hub_status = str(state.get("status") or "not_installed").lower()
         # 一个共享仓库含多个模型，不能把其他已下载文件或其他任务的状态当成本模型就绪。
-        selected = state.get("files")
-        paths = {file["path"] for file in item.get("shared_files", [])}
+        task_info = state.get("task") if isinstance(state.get("task"), dict) else state
+        selected = state.get("files") if state.get("files") is not None else task_info.get("files")
+        paths = _task_paths(item)
         # 整仓任务未记录文件范围时会下载仓库内全部模型；但失败无法归因到某个精度，
         # 只有本地已有该模型文件或任务明确包含其文件时才报告未完成。
         active_task = not selected or bool(set(selected) & paths)
-        failed_task = descriptor_installed or (hub_status == "failed" and bool(selected) and bool(set(selected) & paths))
+        task = state.get("task") if isinstance(state.get("task"), dict) else None
+        task_phase = str(task.get("phase") or "").upper() if task else ""
+        # Model Hub 模型记录 status=failed 在任务记录被 /dismiss 删除后仍会保留；没有对应失败任务记录时不再当作失败提示。
+        has_failed_task = task_phase == "FAILED" or (task is None and "task" not in state)
+        failed_task = descriptor_installed or (
+            hub_status == "failed" and has_failed_task and bool(selected and set(selected) & paths)
+        )
         if ready:
             status = "ready"
         elif ready is None:
@@ -154,14 +201,23 @@ async def list_models(items: list[dict[str, Any]] | None = None) -> list[dict[st
             status = "failed"
         else:
             status = "not_installed"
-        task = state.get("task")
         task_progress = None
-        if task and active_task and (hub_status != "failed" or failed_task):
+        if task and active_task and (hub_status != "failed" or failed_task) and task_phase in {"PENDING", "DOWNLOADING", "VERIFYING", "FAILED"}:
             task_progress = {
+                "id": task.get("task_id") or "",
                 "phase": str(task.get("phase", "")).lower(),
                 "progress": task.get("progress") or 0,
                 "error": task.get("error_msg") or "",
             }
+        # 本地文件已校验就绪或任务已被清理/重跑成功时，不再残留历史错误提示。
+        if ready is True and not task_progress:
+            error_text = validation_error
+        elif status == "failed":
+            error_text = (task_progress or {}).get("error") or state.get("error_msg") or validation_error
+        elif task_progress:
+            error_text = task_progress["error"] or validation_error
+        else:
+            error_text = validation_error
         result.append({
             **{key: value for key, value in item.items() if key != "runtime"},
             "status": status,
@@ -169,7 +225,7 @@ async def list_models(items: list[dict[str, Any]] | None = None) -> list[dict[st
             "progress": state.get("progress"),
             "downloaded_bytes": state.get("downloaded_bytes"),
             "total_bytes": state.get("total_bytes") or state.get("size"),
-            "error": state.get("error_msg") or validation_error,
+            "error": error_text,
             "path": str(root),
         })
     return result
@@ -193,7 +249,10 @@ async def pull_model(key: str, force: bool = False) -> dict[str, Any]:
     if item.get("import_required"):
         raise ImportRequiredError("Model requires administrator-provided weights in V-Scheduler")
     root = model_root(item)
-    if not force and item.get("shared_files") and all((root / file["path"]).is_file() for file in item["shared_files"]):
+    if not force and item.get("shared_files") and all(
+        any(p.is_file() for p in _candidate_paths(item, root, file["path"]))
+        for file in item["shared_files"]
+    ):
         ready, _ = await asyncio.to_thread(model_files_ready, item)
         force = force or not ready
     if not force and (root / "vvoice-model.json").is_file():
@@ -236,11 +295,40 @@ async def cancel_model(key: str) -> dict[str, Any]:
             _, repo = _remote(item)
             if _clean_id(task.get("model_id")) != repo:
                 continue
-            if str(task.get("phase") or "").upper() not in {"PENDING", "DOWNLOADING", "VERIFYING"}:
+            task_id = _safe_task_id(task.get("task_id"))
+            if not task_id or str(task.get("phase") or "").upper() not in {"PENDING", "DOWNLOADING", "VERIFYING"}:
                 continue
             if item.get("shared_files") and not ({file["path"] for file in item["shared_files"]} & set(task.get("files") or [])):
                 continue
-            response = await client.post(f"{settings.model_hub_api_url}/api/v1/tasks/{task['task_id']}/cancel")
+            response = await client.delete(f"{settings.model_hub_api_url}/api/v1/tasks/{task_id}")
             response.raise_for_status()
-            cancelled.append(task["task_id"])
+            cancelled.append(task_id)
     return {"status": "cancelled" if cancelled else "not_running", "tasks": cancelled}
+
+
+async def dismiss_model_task(key: str) -> dict[str, Any]:
+    """删除已结束的下载任务记录，避免失败提示长期留在模型列表中。"""
+    item = next((row for row in management_catalog() if row["key"] == key), None)
+    if item is None:
+        raise KeyError(key)
+    async with httpx.AsyncClient(timeout=30) as client:
+        _, tasks = await _modelhub_lists(client)
+        dismissed = []
+        for task in tasks:
+            _, repo = _remote(item)
+            if _clean_id(task.get("model_id")) != repo:
+                continue
+            if str(task.get("phase") or "").upper() not in {"FAILED", "CANCELLED", "CANCELED", "PAUSED"}:
+                continue
+            files = set(task.get("files") or [])
+            if item.get("shared_files") and files and not (_task_paths(item) & files):
+                continue
+            task_id = _safe_task_id(task.get("task_id"))
+            if not task_id:
+                continue
+            response = await client.delete(f"{settings.model_hub_api_url}/api/v1/tasks/{task_id}")
+            if response.status_code == 404:
+                continue
+            response.raise_for_status()
+            dismissed.append(task_id)
+    return {"status": "dismissed" if dismissed else "not_found", "tasks": dismissed}

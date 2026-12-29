@@ -5,6 +5,8 @@ import { useTranslator } from '@astryxdesign/core/i18n';
 import { Selector } from '../../shared/selector';
 import { AppDialog } from '../../shared/ui/app-dialog';
 import { call, saveText } from '../../shared/lib/client';
+import { formatCaptions } from '../../shared/lib/format-captions';
+import { isVos } from '../../shared/lib/vos';
 import { formatCallError, formatNotice } from '../../shared/i18n/format';
 import { noticeMessage } from '../../shared/lib/call-error';
 import type { Generation, State } from '../../shared/workbench';
@@ -13,8 +15,10 @@ import type { Caption } from './caption-export';
 export type CaptionFormat = 'srt' | 'vtt';
 
 // 字幕导出的公共部分：由本地服务写成 SRT / WebVTT 再保存。转写页、语音版本和时间轴导出共用。
+// VOS 在浏览器本地格式化：断网或保存失败时也能按当前可见字幕导出。
 export async function saveCaptions(captions: Caption[], name: string, format: CaptionFormat, speaker = false) {
-  return saveText(await call<string>('captions.format', { captions, format, speaker }), name, format);
+  const text = isVos ? formatCaptions({ captions, format, speaker }) : await call<string>('captions.format', { captions, format, speaker });
+  return saveText(text, name, format);
 }
 
 // 语音版本导出字幕：正文已知，用对齐模型算出逐字时间（结果存在版本上，下次直接用），再按句分行导出 SRT / WebVTT。

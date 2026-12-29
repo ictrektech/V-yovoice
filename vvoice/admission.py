@@ -45,20 +45,66 @@ def _mixed_legacy_models(config: dict) -> set[str]:
 @functools.lru_cache(maxsize=1)
 def _creative_input_aliases() -> dict[str, str]:
     from .creative import models
-    return {item['key']: item['runtime']['model_id'] for item in models(include_non_speech=True)}
+    # MOSS 同步 ASR 必须使用完整 audiocpp- 模型 key；其他创作 TTS 沿用输入校验别名归一。
+    return {item['key']: item['runtime']['model_id'] for item in models(include_non_speech=True)
+            if item['kind'] != 'asr'}
+
+
+# MOSS-Transcribe-Diarize 单次推理的产品与上下文硬上限（60 分钟；131072 token 上下文）。
+MOSS_MODEL_KEY = "audiocpp-moss-transcribe-diarize-q8"
+MOSS_SAMPLE_RATE = 16000
+MOSS_MAX_DURATION_SECONDS = 3600
+MOSS_MAX_INPUT_BYTES = MOSS_MAX_DURATION_SECONDS * MOSS_SAMPLE_RATE * 2 + 44
+MOSS_MAX_SOURCE_SAMPLE_RATE = 48000
 
 
 def model_limits(model: str) -> dict | None:
+    # 先执行调度器审批/校准合法性检查；未批准时按原契约抛 503，绝不因本地上限而放行。
+    limits = _approved_limits(model)
+    if model not in {MOSS_MODEL_KEY, "moss-transcribe-diarize-q8"}:
+        return limits
+    # 模型的单段上限只能收紧调度器批准的范围，不能放宽已批准采样率、字节或时长。
+    ceiling = {
+        "duration_seconds": MOSS_MAX_DURATION_SECONDS,
+        "input_bytes": MOSS_MAX_INPUT_BYTES,
+        "sample_rate": MOSS_MAX_SOURCE_SAMPLE_RATE,
+        "hotwords_characters": 0,
+    }
+    if limits is None:
+        return ceiling
+    return {key: min(limit, limits[key]) for key, limit in ceiling.items()}
+
+
+def _moss_approved_key(approved: Any) -> str | None:
+    """MOSS 优先选用同步推理键 audiocpp-moss-transcribe-diarize-q8，避免误命中异步 .generate 执行器。"""
+    if not isinstance(approved, dict):
+        return None
+    if approved.get(MOSS_MODEL_KEY):
+        return MOSS_MODEL_KEY
+    if approved.get("moss-transcribe-diarize-q8"):
+        return "moss-transcribe-diarize-q8"
+    return None
+
+
+def _approved_limits(model: str) -> dict | None:
     if os.getenv("VVOICE_SCHEDULER_REQUIRED") != "true":
         return None
     config = configuration()
     legacy = _mixed_legacy_models(config)
-    # 仅归一已知创作目录的输入校验别名，不改变同步/异步执行器和许可授权。
-    legacy_key = model if model in config.get('models', {}) else _creative_input_aliases().get(model, model)
+    approved_models = config.get('models', {})
+    if model in {MOSS_MODEL_KEY, "moss-transcribe-diarize-q8"}:
+        resolved = _moss_approved_key(approved_models)
+        is_approved_key = resolved is not None
+        if resolved is not None:
+            model = resolved
+    else:
+        is_approved_key = isinstance(approved_models, dict) and bool(approved_models.get(model))
+    # 仅归一已知创作目录的输入校验别名（且别名自身未获独立同步批准时），不改变执行器和许可授权。
+    legacy_key = _creative_input_aliases().get(model, model) if not is_approved_key else model
     if legacy_key in legacy:
         _pin_validated_binding(config)
         return None
-    if not config.get("models", {}).get(model):
+    if not is_approved_key:
         raise HTTPException(503, "Model executor is not approved")
     if "model_limits" not in config:
         if config.get("input_limits_version"):
@@ -70,7 +116,7 @@ def model_limits(model: str) -> dict | None:
     limits = config["model_limits"].get(model)
     expected = ({"text_characters", "speed_min", "speed_max"} if model == "kokoro-multilang"
                 else {"duration_seconds", "sample_rate", "hotwords_characters", "input_bytes"}
-                if model in {"sensevoice-int8", "qwen3-asr-0.6b", "qwen3-asr-1.7b", "cohere-transcribe-2.0"} else set())
+                if model in {"sensevoice-int8", "qwen3-asr-0.6b", "qwen3-asr-1.7b", "cohere-transcribe-2.0", MOSS_MODEL_KEY, "moss-transcribe-diarize-q8"} else set())
     if not isinstance(limits, dict) or not expected or set(limits) != expected:
         raise HTTPException(503, "Complete model input calibration required")
     if any(type(value) not in (int, float) or not math.isfinite(value) or value < 0 or (value == 0 and name not in {"hotwords_characters", "negative_prompt_characters"}) for name, value in limits.items()):
@@ -94,6 +140,14 @@ def validate_inputs(model: str, **values) -> None:
             valid = name in limits and value <= limits[name]
         if not valid:
             raise HTTPException(422, "Input exceeds calibrated model limits")
+
+
+def admission_key(model: str) -> str:
+    """返回调度器实际批准的模型键（MOSS 优先选用同步推理键，兼容裸目录 ID 回退）。"""
+    if model not in {MOSS_MODEL_KEY, "moss-transcribe-diarize-q8"} or os.getenv("VVOICE_SCHEDULER_REQUIRED") != "true":
+        return model
+    resolved = _moss_approved_key(configuration().get("models", {}))
+    return resolved or model
 
 
 def configuration() -> dict:
@@ -192,7 +246,8 @@ class Execution:
             if self.failed or self.closed or self.ended:
                 raise HTTPException(503, "Compute lease is no longer valid")
             if self.permit:
-                if model != self.model and model not in self.config.get("secondary_models", {}).get(self.model, []):
+                equivalent = model != self.model and {model, self.model} == {MOSS_MODEL_KEY, "moss-transcribe-diarize-q8"}
+                if not equivalent and model != self.model and model not in self.config.get("secondary_models", {}).get(self.model, []):
                     raise HTTPException(503, "Combined model budget is not approved")
                 return
             self.config = configuration()
@@ -374,8 +429,14 @@ class AdmissionMiddleware:
                     else:
                         # 请求体尚未解析模型；先容纳所有已批准模型，再由接口检查所选模型。
                         for model in config["model_limits"]:
-                            limits = model_limits(model)
-                            maximum = max(maximum, int(limits.get("input_bytes", 0)))
+                            if not config.get("models", {}).get(model):
+                                continue
+                            try:
+                                limits = model_limits(model)
+                            except HTTPException:
+                                continue
+                            if limits and "input_bytes" in limits:
+                                maximum = max(maximum, int(limits["input_bytes"]))
                         maximum = min(maximum, settings.max_upload_mb * 1024 * 1024)
                     if received_bytes > maximum + 65536:
                         raise HTTPException(413, "Request exceeds calibrated upload limit")

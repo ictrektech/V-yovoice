@@ -25,10 +25,11 @@
   /* 元信息行固定一行：摘要不缩，提示与快捷键说明放不下时省略，窄窗口隐去快捷键说明。 */
   .transcribe-meta { min-height: calc(var(--app-small-font) * 1.5); color: var(--app-muted); font-size: var(--app-small-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .transcribe-summary { flex-shrink: 0; }
-  .transcribe-message, .transcribe-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .transcribe-message, .transcribe-hint, .transcribe-speaker-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .transcribe-message[data-tone="danger"] { color: var(--color-text-red); }
   .transcribe-hint { flex-basis: 0; text-align: end; }
-  @media (max-width: 900px) { .transcribe-hint { display: none; } }
+  .transcribe-speaker-hint { flex-shrink: 1; }
+  @media (max-width: 900px) { .transcribe-hint, .transcribe-speaker-hint { display: none; } }
   .transcribe-lines > * { flex-shrink: 0; }
   .transcribe-empty { padding-block: var(--spacing-8); text-align: center; color: var(--app-muted); }
   .transcribe-line { position: relative; padding: var(--spacing-1) var(--spacing-2); margin-inline: calc(-1 * var(--spacing-2)); border-radius: var(--radius-inner); }

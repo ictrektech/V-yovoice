@@ -168,13 +168,14 @@ func Call(ctx context.Context, w *workbench.Workbench, method string, data json.
 		return true, w.DeleteTranscript(p.ID)
 	case "transcript.save":
 		var input struct {
-			ID       string                     `json:"id"`
-			Captions []schema.TranscriptCaption `json:"captions"`
+			SpeakerNames []string                   `json:"speakerNames"`
+			ID           string                     `json:"id"`
+			Captions     []schema.TranscriptCaption `json:"captions"`
 		}
 		if e := json.Unmarshal(data, &input); e != nil {
 			return nil, msg.Err(msg.ErrRequestInvalid, nil)
 		}
-		return true, w.SaveTranscript(input.ID, input.Captions)
+		return true, w.SaveTranscriptWithNames(input.ID, input.Captions, input.SpeakerNames)
 	case "media.path":
 		return w.MediaFile(p.Kind, p.ID)
 	case "export.path":

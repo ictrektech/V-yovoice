@@ -57,8 +57,14 @@ def _own_files(row: dict) -> list[dict]:
         "sha256": row["sha256"],
     }]]
     if row.get("repo"):
-        files = [{**file, "path": f"mirrors/{row['repo']}/{file['path']}"} for file in files]
+        files = [{**file, "path": model_file_path(row, file)} for file in files]
     return files
+
+
+def model_file_path(row: dict, file: dict) -> str:
+    """ModelScope 共享仓库内的目标路径；与 publish_creative_models.py 及 Go sharedModel 保持一致。"""
+    relative = file.get("path") or f"imports/{row['id']}.gguf"
+    return f"mirrors/{row['repo']}/{relative}" if row.get("repo") else relative
 
 
 def _package_files(row: dict, by_id: dict[str, dict], seen: set[str] | None = None) -> list[dict]:
@@ -74,11 +80,41 @@ def _package_files(row: dict, by_id: dict[str, dict], seen: set[str] | None = No
         files.extend(_package_files(target, by_id, seen))
     result, paths = [], set()
     for file in files:
-        if file["path"] in paths:
+        key = file["path"]
+        if key in paths:
+            prior = next(item for item in result if item["path"] == key)
+            if prior.get("size") != file.get("size") or prior.get("sha256") != file.get("sha256"):
+                raise ValueError(f"conflicting shared file path: {key}")
             continue
-        paths.add(file["path"])
+        paths.add(key)
         result.append(file)
     return result
+
+
+def _alternate_files(row: dict, by_id: dict[str, dict]) -> dict[str, list[str]]:
+    """文件级 repo 指向其他来源仓库时，兼容曾按 mirrors/<repo>/<path> 发布的历史布局。"""
+    alternates: dict[str, list[str]] = {}
+    package = _package_files(row, by_id)
+    default_repo = "audio-cpp/audio.cpp-gguf"
+
+    def visit(current: dict, seen: set[str]) -> None:
+        if current["id"] in seen:
+            return
+        seen.add(current["id"])
+        raw = current.get("files") or [{"path": current["remotePath"]}]
+        for entry in raw:
+            target = model_file_path(current, entry)
+            source_repo = entry.get("repo")
+            if source_repo and source_repo != (current.get("repo") or default_repo) and entry.get("path"):
+                legacy = f"mirrors/{source_repo}/{entry['path']}"
+                index = next((i for i, item in enumerate(package) if item["path"] == target), None)
+                if index is not None and legacy != target:
+                    alternates[f"file_{index}"] = [legacy]
+        for dep in current.get("dependencies", []):
+            visit(by_id[dep], seen)
+
+    visit(row, set())
+    return alternates
 
 
 def models(include_non_speech: bool = False) -> list[dict]:
@@ -111,19 +147,34 @@ def models(include_non_speech: bool = False) -> list[dict]:
         old = previous.get(row["id"])
         old_files = []
         if old:
-            old_files = old.get("files") or [{"path": row["remotePath"], "size": old["size"], "sha256": old["sha256"]}]
-            if row.get("repo"):
-                old_files = [{**f, "path": f"mirrors/{row['repo']}/{f['path']}"} for f in old_files]
+            old_entries = old.get("files") or [{"path": row.get("remotePath") or "", "size": old["size"], "sha256": old["sha256"]}]
+            old_files = [{**f, "path": model_file_path(row, f)} for f in old_entries]
         voices = row.get("voices") or (["Vivian", "Serena", "Uncle_Fu", "Dylan", "Eric", "Ryan", "Aiden", "Ono_Anna", "Sohee"] if row.get("variant") == "customvoice" else [])
+        is_moss = row["family"] == "moss_transcribe_diarize"
+        description = (
+            "Multi-speaker transcription with speaker labels and word alignment (2.26 GB)."
+            if is_moss else
+            "Creative speech synthesis through audio.cpp." if kind == "tts" else f"Audio.cpp {kind} model."
+        )
+        runtime_files = {f"file_{i}": f["path"] for i, f in enumerate(files)}
+        alternates = _alternate_files(row, by_id)
         result.append({
             "key": f"audiocpp-{row['id']}", "name": f"{row['name']} {row['precision']}",
             "kind": kind, "family": row["family"], "backend": "audio.cpp",
-            "description": "Creative speech synthesis through audio.cpp.",
-            "capabilities": [row["task"]] if non_speech else speech_capabilities(row),
+            "description": description,
+            "capabilities": (["speaker_diarization"] if row["family"] == "moss_transcribe_diarize"
+                             else [row["task"]] if non_speech else speech_capabilities(row)),
+            **({"translation": False, "streaming": False,
+                "timestamps": {"word": True, "segment": True, "source": "aligner"},
+                "hotwords": {"supported": False}}
+               if row["family"] == "moss_transcribe_diarize" else {}),
             "import_required": not bool(row.get("remotePath")),
             "languages": [], "modelscope_repo": selection["modelscope_repo"],
-            "runtime": {"family": "audio_cpp", "model_id": row["id"],
-                        "files": {f"file_{i}": f["path"] for i, f in enumerate(files)}},
+            # ASR 模型与原生目录一致使用 runtime.family 标识模型家族，factory 标识运行时入口。
+            "runtime": {"family": row["family"] if is_moss else "audio_cpp", "model_id": row["id"],
+                        **({"factory": "audio_cpp"} if row["family"] == "moss_transcribe_diarize" else {}),
+                        "files": runtime_files,
+                        **({"alternate_files": alternates} if alternates else {})},
             "primary_shared_files": primary_files, "shared_files": files, "previous_shared_files": old_files,
             "dependencies": row.get("dependencies", []), "auxiliary": bool(row.get("auxiliary")),
             "voices": {v: {"language": "", "sid": i} for i, v in enumerate(voices or ["default"])},

@@ -223,6 +223,10 @@ func cueText(text string) string {
 	return cueBlank.ReplaceAllString(cueBreaks.ReplaceAllString(text, "\n"), "\n")
 }
 
+func captionSpeaker(name string) string {
+	return strings.TrimSpace(tidySpace.ReplaceAllString(name, " "))
+}
+
 // FormatCaptions 把字幕写成 srt、vtt 或 txt（每行一句）。withSpeaker 时 SRT 在行首写“名字: ”，WebVTT 用 <v 名字> 标出说话人。
 func FormatCaptions(captions []Caption, format string, withSpeaker bool) (string, error) {
 	var b strings.Builder
@@ -233,8 +237,8 @@ func FormatCaptions(captions []Caption, format string, withSpeaker bool) (string
 				b.WriteString("\n")
 			}
 			speaker := ""
-			if withSpeaker && c.Speaker != "" {
-				speaker = c.Speaker + ": "
+			if name := captionSpeaker(c.Speaker); withSpeaker && name != "" {
+				speaker = name + ": "
 			}
 			fmt.Fprintf(&b, "%d\n%s --> %s\n%s%s\n", i+1, captionClock(c.Start, ","), captionClock(c.End, ","), speaker, cueText(c.Text))
 		}
@@ -242,14 +246,18 @@ func FormatCaptions(captions []Caption, format string, withSpeaker bool) (string
 		b.WriteString("WEBVTT\n")
 		for _, c := range captions {
 			speaker := ""
-			if withSpeaker && c.Speaker != "" {
-				speaker = "<v " + strings.Join(strings.Fields(vttEscape.Replace(c.Speaker)), " ") + ">"
+			if name := captionSpeaker(c.Speaker); withSpeaker && name != "" {
+				speaker = "<v " + vttEscape.Replace(name) + ">"
 			}
 			fmt.Fprintf(&b, "\n%s --> %s\n%s%s\n", captionClock(c.Start, "."), captionClock(c.End, "."), speaker, vttEscape.Replace(cueText(c.Text)))
 		}
 	case "txt":
 		for _, c := range captions {
-			b.WriteString(strings.TrimSpace(cueText(c.Text)) + "\n")
+			speaker := ""
+			if name := captionSpeaker(c.Speaker); withSpeaker && name != "" {
+				speaker = name + ": "
+			}
+			b.WriteString(speaker + strings.TrimSpace(cueText(c.Text)) + "\n")
 		}
 	default:
 		return "", msg.Err(msg.ErrRequestInvalid, nil)

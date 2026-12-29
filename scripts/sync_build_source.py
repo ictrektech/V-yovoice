@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -126,13 +128,33 @@ def validate_remote(info: dict[str, str]) -> None:
         )
 
 
+def rsync_local_path(source: Path) -> str:
+    if os.name != "nt":
+        return f"{source}/"
+    # MSYS2/Cygwin rsync 会把盘符冒号误判为远端主机名，这里转为 POSIX 路径。
+    resolved = source.resolve()
+    drive = resolved.drive.rstrip(":").lower()
+    if not drive:
+        return resolved.as_posix().rstrip("/") + "/"
+    tail = resolved.as_posix().split(":", 1)[1].lstrip("/")
+    rsync_bin = shutil.which("rsync") or ""
+    prefix = "/cygdrive/" if "cygwin" in rsync_bin.lower() else "/"
+    return f"{prefix}{drive}/{tail}/"
+
+
 def rsync_command(source: Path, host: str, destination: str, *, dry_run: bool) -> list[str]:
     command = ["rsync", "-a", "--delete", "--itemize-changes", "--human-readable"]
+    if os.name == "nt":
+        rsync_bin = shutil.which("rsync") or ""
+        sibling_ssh = Path(rsync_bin).with_name("ssh.exe") if rsync_bin else None
+        if sibling_ssh and sibling_ssh.is_file():
+            # MSYS2/Cygwin rsync 与 Win32 OpenSSH 管道不兼容，优先使用同目录的 POSIX ssh。
+            command.extend(["-e", "/usr/bin/ssh -o BatchMode=yes"])
     if dry_run:
         command.append("--dry-run")
     for pattern in EXCLUDES:
         command.append(f"--exclude={pattern}")
-    command.extend([f"{source}/", f"{host}:{destination}/"])
+    command.extend([rsync_local_path(source), f"{host}:{destination}/"])
     return command
 
 

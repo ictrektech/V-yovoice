@@ -1,4 +1,82 @@
 {
+  "@vvoice.speakers.lineTooLong": {
+    "defaultMessage": "The merged line would exceed {limit} characters. Shorten it first."
+  },
+  "@vvoice.speakers.diarize": {
+    "defaultMessage": "Speaker labels"
+  },
+  "@vvoice.speakers.manage": {
+    "defaultMessage": "Manage speakers"
+  },
+  "@vvoice.speakers.assign": {
+    "defaultMessage": "Assign this line"
+  },
+  "@vvoice.speakers.invalid": {
+    "defaultMessage": "Enter a single line of up to 64 UTF-8 bytes."
+  },
+  "@vvoice.speakers.exists": {
+    "defaultMessage": "This speaker already exists. Choose them from the list."
+  },
+  "@vvoice.speakers.done": {
+    "defaultMessage": "Done"
+  },
+  "@vvoice.speakers.confirm": {
+    "defaultMessage": "Confirm merge"
+  },
+  "@vvoice.speakers.reset": {
+    "defaultMessage": "Restore original speakers"
+  },
+  "@vvoice.speakers.merge": {
+    "defaultMessage": "Merge speakers"
+  },
+  "@vvoice.speakers.save": {
+    "defaultMessage": "Save"
+  },
+  "@vvoice.speakers.parts": {
+    "defaultMessage": "Long recordings may be split into parts. Merge labels if the same person appears in several parts."
+  },
+  "@vvoice.speakers.count": {
+    "defaultMessage": "Lines: {count}"
+  },
+  "@vvoice.speakers.rename": {
+    "defaultMessage": "Rename"
+  },
+  "@vvoice.speakers.clear": {
+    "defaultMessage": "Clear speaker for this line"
+  },
+  "@vvoice.speakers.add": {
+    "defaultMessage": "Add speaker"
+  },
+  "@vvoice.speakers.name": {
+    "defaultMessage": "Speaker name"
+  },
+  "@vvoice.speakers.target": {
+    "defaultMessage": "Merge into"
+  },
+  "@vvoice.speakers.confirmText": {
+    "defaultMessage": "Merge {source} into {target}? Lines affected: {count}. Text and timing will stay unchanged."
+  },
+  "@vvoice.speakers.resetText": {
+    "defaultMessage": "Replace all speaker edits with the original labels? Your subtitle text and timing will stay unchanged."
+  },
+  "@vvoice.speakers.none": {
+    "defaultMessage": "Unassigned"
+  },
+  "@vvoice.speakers.join": {
+    "defaultMessage": "These lines have different speakers. Use the first line’s speaker ({name}) for both?"
+  },
+  "@vvoice.speakers.unsaved": {
+    "defaultMessage": "Changes not saved"
+  },
+  "@vvoice.speakers.leave": {
+    "defaultMessage": "Leaving will discard unsaved edits. Cancel to retry or export the current subtitles."
+  },
+  "@vvoice.speakers.discard": {
+    "defaultMessage": "Discard and leave"
+  },
+  "@vvoice.speakers.retry": {
+    "defaultMessage": "Save failed · Retry"
+  },
   "@yovoice.settings.proxy": {
     "defaultMessage": "Proxy mạng"
   },
@@ -4472,6 +4550,12 @@
   "@vvoice.models.onDemand": {
     "defaultMessage": "Tải khi có yêu cầu"
   },
+  "@vvoice.models.downloadPaused": {
+    "defaultMessage": "Paused"
+  },
+  "@vvoice.models.updateIncomplete": {
+    "defaultMessage": "Update incomplete"
+  },
   "@vvoice.models.speakerOps": {
     "defaultMessage": "Đăng ký / nhận diện / xác minh"
   },
@@ -4537,6 +4621,9 @@
   },
   "@vvoice.runtime.unloadHint": {
     "defaultMessage": "Stop this user's runtime. Shared weights remain managed by V-Scheduler."
+  },
+  "@vvoice.runtime.unloaded": {
+    "defaultMessage": "Runtime unloaded"
   },
   "@yovoice.action.apply": {
     "defaultMessage": "Apply"

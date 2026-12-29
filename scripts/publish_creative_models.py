@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 import hashlib
 import json
-import os
+import platform
 from pathlib import Path
 import shutil
 import tempfile
@@ -16,22 +16,71 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 REVISION = json.loads((ROOT / "internal/catalog/catalog.json").read_text())["revision"]
+DEFAULT_SOURCE_REPO = "audio-cpp/audio.cpp-gguf"
+MS_MIRROR_REPO = "HereIsMark/audio.cpp-gguf"
+
+# 上游已核验的许可证原文；本地许可证索引缺失对应家族时按固定摘要补齐，不放宽已有索引校验。
+KNOWN_LICENSES = {
+    "moss_transcribe_diarize": {
+        "path": "moss-transcribe-diarize-LICENSE",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "source_urls": [
+            "https://raw.githubusercontent.com/OpenMOSS/MOSS-Transcribe-Diarize/main/LICENSE",
+            "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/6cfb9fb92f11caa4c99665eff95f9ed44daad818/MOSS-Transcribe-Diarize-GGUF/LICENSE",
+        ],
+    },
+    "qwen3_forced_aligner": {
+        "path": "qwen3-LICENSE",
+        "sha256": "a44a6081c73ad75f0255bb2bb5cab74ef1829565a895a24e53a4f11290ab7655",
+        "source_urls": [
+            "https://raw.githubusercontent.com/QwenLM/Qwen3-TTS/main/LICENSE",
+            "https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B",
+        ],
+    },
+    "qwen3_asr": {
+        "path": "qwen3-LICENSE",
+        "sha256": "a44a6081c73ad75f0255bb2bb5cab74ef1829565a895a24e53a4f11290ab7655",
+        "source_urls": [
+            "https://raw.githubusercontent.com/QwenLM/Qwen3-TTS/main/LICENSE",
+            "https://huggingface.co/Qwen/Qwen3-ASR-0.6B",
+        ],
+    },
+    "confucius4_r2t2": {
+        "path": "confucius4-LICENSE",
+        "sha256": "4d9321cdad58182faa878b015de7d60069881614ddd7571de70f751a9b8e3811",
+        "source_urls": [
+            "https://huggingface.co/davidxifeng/Confucius4-R2T2-gguf/resolve/a8e6b385d7df7eae9519363e07034a209004797a/LICENSE",
+        ],
+    },
+}
+
+
+def model_file_path(row: dict, file: dict) -> str:
+    # 与 Go sharedModel 一致：仅按模型顶层 repo 加命名空间，文件级 repo 只表示下载来源。
+    relative = file["path"] or f"imports/{row['id']}.gguf"
+    return _shared_path(row.get("repo") or "", relative)
+
+
+def _shared_path(repo: str, relative: str) -> str:
+    return f"mirrors/{repo}/{relative}" if repo else relative
 
 
 def file_specs():
     rows = json.loads((ROOT / "internal/catalog/catalog.json").read_text())["models"]
     files = {}
     for model in rows:
-        source_repo = model.get("repo") or "audio-cpp/audio.cpp-gguf"
         for f in model.get("files") or [{"path": model["remotePath"], "size": model["size"], "sha256": model["sha256"]}]:
+            source_repo = f.get("repo") or model.get("repo") or DEFAULT_SOURCE_REPO
             relative = f["path"] or f"imports/{model['id']}.gguf"
-            target = f"mirrors/{source_repo}/{relative}" if model.get("repo") else relative
-            spec = {**f, "path": target, "source_path": f["path"], "repo": source_repo,
+            target = model_file_path(model, f)
+            spec = {**f, "path": target, "source_path": relative, "repo": source_repo,
                     "family": model["family"],
-                    "revision": model.get("revision") or REVISION, "import_only": not bool(f["path"])}
-            if target in files:
-                # 识别包与歌词包共用同一份对齐权重，来源与校验值一致时只发布一次。
-                if any(files[target][key] != value for key, value in spec.items() if key != "family"):
+                    "revision": f.get("revision") or model.get("revision") or REVISION, "import_only": not bool(f["path"])}
+            existing = files.get(target)
+            if existing is not None:
+                # 共享权重去重：目标路径、内容摘要与下载来源一致时只发布一次（family 可不同）。
+                if any(existing.get(key) != spec.get(key)
+                       for key in ("size", "sha256", "source_path", "repo", "revision", "import_only")):
                     raise ValueError(f"conflicting file: {target}")
                 continue
             files[target] = spec
@@ -53,30 +102,65 @@ def verified(path, spec):
 @lru_cache(maxsize=1)
 def mirror_files():
     from modelscope_hub import HubApi
-    return {(f.sha256, f.size): f.path for f in HubApi().list_repo_files("HereIsMark/audio.cpp-gguf", "model") if f.sha256}
+    api = HubApi()
+    result = {}
+    for repo in (MS_MIRROR_REPO,):
+        for f in api.list_repo_files(repo, "model"):
+            if f.sha256:
+                result.setdefault((f.sha256, f.size), (repo, f.path))
+    return result
+
+
+def _verified_copy(source, target, spec):
+    part = target.with_name(target.name + ".ms-partial")
+    try:
+        shutil.copyfile(source, part)
+        if verified(part, spec):
+            part.replace(target)
+            return True
+    except OSError:
+        pass
+    finally:
+        part.unlink(missing_ok=True)
+    return False
 
 
 def download(spec, target, cache, hf_token):
     from modelscope_hub import HubApi
+    api = HubApi()
     target.parent.mkdir(parents=True, exist_ok=True)
     if verified(target, spec):
         return
     if spec["import_only"]:
         raise RuntimeError(f"import-only file required: {spec['path']} (SHA256 {spec['sha256']})")
-    # 优先读取已存在的 ModelScope 镜像；任何来源都必须匹配固定目录中的 SHA256。
-    try:
-        mirror_path = mirror_files().get((spec["sha256"], spec["size"]))
-        if not mirror_path:
-            mirror_path = spec["source_path"] if spec["repo"] == "audio-cpp/audio.cpp-gguf" else spec["repo"].rsplit("/", 1)[-1] + "/" + spec["source_path"]
-        path = HubApi().download_file("HereIsMark/audio.cpp-gguf", "model", mirror_path,
+    # 三级回退：1) ModelScope 镜像按 (sha256, size) 索引；2) ModelScope 同名/指定仓库同路径；3) Hugging Face 固定 revision。
+    candidates = []
+    indexed = mirror_files().get((spec["sha256"], spec["size"]))
+    if indexed:
+        candidates.append(indexed)
+    source_repo = spec["repo"]
+    mirror_repo = source_repo if source_repo.startswith(("audio-cpp/", "HereIsMark/")) else ""
+    if source_repo == DEFAULT_SOURCE_REPO:
+        mirror_repo = MS_MIRROR_REPO
+    elif source_repo.endswith("/audio.cpp-gguf") or "/" in source_repo and not source_repo.startswith("datasets/"):
+        # 同 owner 的 ModelScope 同名仓库若存在则尝试，失败不影响后续回退。
+        mirror_repo = source_repo
+    if mirror_repo:
+        candidates.append((mirror_repo, spec["source_path"]))
+    seen = set()
+    for ms_repo, ms_path in candidates:
+        if (ms_repo, ms_path) in seen:
+            continue
+        seen.add((ms_repo, ms_path))
+        try:
+            path = api.download_file(ms_repo, "model", ms_path,
                                      cache_dir=cache, expected_sha256=spec["sha256"])
-        shutil.copyfile(path, target)
-        if verified(target, spec):
-            return
-    except Exception:
-        print(f"ModelScope source unavailable: {spec['path']}", flush=True)
+            if _verified_copy(path, target, spec):
+                return
+        except Exception as exc:
+            print(f"ModelScope source unavailable ({ms_repo}): {spec['path']} ({type(exc).__name__})", flush=True)
     # 仅在构建机使用 Hugging Face 原地址与 hf-mirror；令牌不写日志或源码。
-    repo = spec["repo"]
+    repo = source_repo
     kind = "datasets/" if repo.startswith("datasets/") else ""
     repo = repo.removeprefix("datasets/")
     part = target.with_name(target.name + ".partial")
@@ -131,8 +215,8 @@ def main():
     build_root = args.build_root.resolve()
     if not build_root.is_relative_to((Path.home() / "dev/build").resolve()):
         raise SystemExit("Model artifacts must stay under ~/dev/build on a build host")
-    if os.uname().sysname != "Linux":
-        raise SystemExit("Model downloads/uploads run on a Linux build host, not the local Mac")
+    if platform.system() != "Linux" and not (args.audit_only and not args.publish):
+        raise SystemExit("Model downloads/uploads run on a Linux build host, not a local workstation")
     credentials = {}
     if args.credentials:
         if args.credentials.stat().st_mode & 0o077:
@@ -160,26 +244,68 @@ def main():
     shutil.copyfile(ROOT / "THIRD_PARTY_NOTICES.md", weights / "THIRD_PARTY_NOTICES.md")
     shutil.copyfile(ROOT / "docs/modelscope-creative-models.md", weights / "README.md")
     shutil.copyfile(ROOT / "web/public/model-license.txt", weights / "INDEXTTS-MODEL-LICENSE.txt")
-    (weights / "source-index.json").write_text(json.dumps(specs, indent=2) + "\n")
-    (weights / "SHA256SUMS").write_text("".join(f"{f['sha256']}  {f['path']}\n" for f in specs))
+    # 局部 --model 发布或断点续传重跑只替换本次涉及的目标路径，保留远端已存在的其他模型索引与摘要记录。
+    merged_specs = {item["path"]: item for item in specs}
+    if args.publish:
+        from modelscope_hub import HubApi
+        reader = HubApi()
+        remote_files = {f.path: f for f in reader.list_repo_files(repo, "model")}
+        try:
+            old_index = json.loads(_download_repo_text(reader, repo, "source-index.json") or "[]")
+            if isinstance(old_index, list):
+                for entry in old_index:
+                    path = entry.get("path") if isinstance(entry, dict) else None
+                    if path and path in remote_files and path not in merged_specs:
+                        size = remote_files[path].size or entry.get("size")
+                        sha256 = remote_files[path].sha256 or entry.get("sha256")
+                        merged_specs[path] = {**entry, "size": size, "sha256": sha256}
+        except Exception:
+            pass
+    merged_specs.update({item["path"]: item for item in specs})
+    ordered_specs = [merged_specs[key] for key in sorted(merged_specs) if merged_specs[key].get("sha256")]
+    (weights / "source-index.json").write_text(json.dumps(ordered_specs, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (weights / "SHA256SUMS").write_text("".join(f"{spec['sha256']}  {spec['path']}\n" for spec in ordered_specs), encoding="utf-8")
     if not args.publish:
         return
     if not credentials.get("modelscope"):
         raise SystemExit("Private ModelScope credential required")
     # 发布前要求运营方已经随镜像材料准备原始许可证全文；不把混合许可标为 Apache。
     license_index_path = weights / "licenses/source-index.json"
-    if not license_index_path.is_file():
+    license_index = json.loads(license_index_path.read_text()) if license_index_path.is_file() else {}
+    if not license_index_path.is_file() and not any(s["family"] in KNOWN_LICENSES for s in specs):
         raise SystemExit("Original model licenses and their source-index.json are required before publication")
-    license_index = json.loads(license_index_path.read_text())
+    verified_notices = {}
     for spec in specs:
         family = spec["family"]
-        notice = license_index.get(spec["path"], license_index.get(family, {}))
-        relative = Path(notice.get("path", ""))
-        if not notice.get("source_urls") or relative.is_absolute() or ".." in relative.parts:
+        notice = license_index.get(spec["path"]) or license_index.get(family) or KNOWN_LICENSES.get(family)
+        relative = Path(notice.get("path", "")) if notice else Path("")
+        if not notice or not notice.get("source_urls") or relative.is_absolute() or ".." in relative.parts:
             raise SystemExit(f"Unverified original license: {family}")
         text = weights / "licenses" / relative
-        if not text.is_file() or text.stat().st_size < 100 or digest(text) != notice.get("sha256"):
-            raise SystemExit(f"Missing or changed original license: {family}")
+        key = str(relative)
+        if key not in verified_notices:
+            if (not text.is_file() or digest(text) != notice.get("sha256")) and not license_index.get(spec["path"]) and not license_index.get(family):
+                text.parent.mkdir(parents=True, exist_ok=True)
+                for url in notice["source_urls"]:
+                    try:
+                        with urllib.request.urlopen(url, timeout=30) as response:
+                            payload = response.read()
+                    except Exception:
+                        continue
+                    if hashlib.sha256(payload).hexdigest() == notice.get("sha256"):
+                        text.write_bytes(payload)
+                        break
+            if not text.is_file() or text.stat().st_size < 100 or digest(text) != notice.get("sha256"):
+                raise SystemExit(f"Missing or changed original license: {family}")
+            verified_notices[key] = notice
+    # 仅补齐本次发布依赖的已知许可证索引，方便后续复用，不改动运营方已有的其他条目。
+    merged_index = dict(license_index)
+    for family in {spec["family"] for spec in specs}:
+        if family not in merged_index and family in KNOWN_LICENSES and not any(spec["path"] in merged_index for spec in specs if spec["family"] == family):
+            merged_index[family] = KNOWN_LICENSES[family]
+    if merged_index != license_index:
+        (weights / "licenses/source-index.json").parent.mkdir(parents=True, exist_ok=True)
+        (weights / "licenses/source-index.json").write_text(json.dumps(merged_index, indent=2, ensure_ascii=False) + "\n")
     # 只发布本次完整校验的文件，不把其他线程的半成品或未选择的权重一并上传。
     publication = Path(tempfile.mkdtemp(prefix="publish-", dir=build_root))
     for spec in ([] if args.audit_only else specs):
@@ -203,6 +329,13 @@ def main():
         if f is None or f.size != spec["size"] or f.sha256 != spec["sha256"]:
             raise RuntimeError(f"Anonymous ModelScope verification failed: {spec['path']}")
     print(f"Verified ModelScope publication: {repo}, {len(specs)} files", flush=True)
+
+
+def _download_repo_text(api, repo: str, path: str) -> str:
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory(prefix="ms-index-") as cache:
+        local = api.download_file(repo, "model", path, cache_dir=cache)
+        return Path(local).read_text(encoding="utf-8")
 
 
 if __name__ == "__main__":

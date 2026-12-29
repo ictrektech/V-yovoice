@@ -154,3 +154,105 @@ test('VOS 旧模型更新使用管理员共享更新接口，时间轴导入走�
   expect(imported).toBeTruthy();
   expect(asset.id).toBe('server-asset');
 });
+
+test('VOS 卸载创作模型运行时显示等待和完成反馈', async ({ page }) => {
+  test.skip(process.env.VITE_VOS !== 'true', '需要 VOS 构建');
+  await prepareVos(page);
+  const state = emptyState();
+  const id = 'qwen3-tts-customvoice-q8';
+  let forgetCalled = false;
+  let releaseForget: () => void = () => undefined;
+  const forgetReleased = new Promise<void>(resolve => { releaseForget = resolve; });
+  await page.route('**/api/v1/models', route => route.fulfill({ json: [
+    { key: `audiocpp-${id}`, kind: 'tts', name: 'Qwen3-TTS 1.7B CustomVoice Q8', status: 'ready', loaded: false },
+  ] }));
+  await page.route('**/api/v1/creative-models', route => route.fulfill({ json: [{ key: `audiocpp-${id}`, status: 'ready' }] }));
+  await page.route('**/studio-api/call', async route => {
+    const request = route.request().postDataJSON();
+    if (request.method === 'model.forget') {
+      expect(request.data).toEqual({ id });
+      forgetCalled = true;
+      await forgetReleased;
+      return route.fulfill({ json: { result: true } });
+    }
+    return route.fulfill({ json: { result: { state, catalog, catalogRevision: 'unload-catalog', assistant: { available: false } } } });
+  });
+  await page.goto('/');
+  await page.getByTestId('nav-models').click();
+  const row = page.locator(`[data-model-id="${id}"]`);
+  const unload = row.getByRole('button', { name: '卸载运行时' });
+  await unload.click();
+  await expect.poll(() => forgetCalled).toBe(true);
+  await expect(unload).toBeDisabled();
+  releaseForget();
+  await expect(row.getByTestId('runtime-unload-notice')).toHaveText('运行时已卸载');
+  await expect(unload).toBeEnabled();
+});
+
+test('VOS 暂停更新后清除下载任务并提示已暂停', async ({ page }) => {
+  test.skip(process.env.VITE_VOS !== 'true', '需要 VOS 构建');
+  await prepareVos(page);
+  const state = emptyState();
+  const id = 'qwen3-tts-customvoice-q8';
+  let cancelled = false;
+  await page.route('**/api/v1/models', route => route.fulfill({ json: [
+    { key: `audiocpp-${id}`, kind: 'tts', name: 'Qwen3-TTS 1.7B CustomVoice Q8', status: 'ready', loaded: false },
+  ] }));
+  await page.route('**/api/v1/creative-models', route => route.fulfill({ json: [{
+    key: `audiocpp-${id}`, status: 'ready',
+    ...(cancelled ? {} : { task: { id: 'task-download', phase: 'downloading', progress: 0.5, error: '' } }),
+  }] }));
+  await page.route('**/studio-api/call', route => {
+    const request = route.request().postDataJSON();
+    if (request.method === 'model.cancel') {
+      expect(request.data).toEqual({ id });
+      cancelled = true;
+      return route.fulfill({ json: { result: true } });
+    }
+    return route.fulfill({ json: { result: { state, catalog, catalogRevision: 'pause-catalog', assistant: { available: false } } } });
+  });
+  await page.goto('/');
+  await page.getByTestId('nav-models').click();
+  const row = page.locator(`[data-model-id="${id}"]`);
+  await row.getByRole('button', { name: '暂停' }).click();
+  await expect.poll(() => cancelled).toBe(true);
+  await expect(row.getByTestId('download-paused-notice')).toHaveText('已暂停');
+  await expect(row.getByRole('progressbar')).toHaveCount(0, { timeout: 8000 });
+  await expect(row.getByText('下载未完成')).toHaveCount(0);
+});
+
+test('VOS 下载失败提示可关闭并记住，新的失败任务仍会提示', async ({ page }) => {
+  test.skip(process.env.VITE_VOS !== 'true', '需要 VOS 构建');
+  await prepareVos(page);
+  const state = emptyState();
+  const id = 'qwen3-tts-customvoice-q8';
+  let taskId = 'task-failed-1';
+  let dismissCalled = false;
+  await page.route('**/api/v1/models', route => route.fulfill({ json: [
+    { key: `audiocpp-${id}`, kind: 'tts', name: 'Qwen3-TTS 1.7B CustomVoice Q8', status: 'ready', loaded: false },
+  ] }));
+  await page.route('**/api/v1/creative-models', route => route.fulfill({ json: [{
+    key: `audiocpp-${id}`, status: 'ready',
+    task: { id: taskId, phase: 'failed', progress: 0, error: 'Download failed (DOWNLOAD_FAILED)' },
+  }] }));
+  await page.route(`**/api/v1/models/audiocpp-${id}/dismiss`, route => {
+    dismissCalled = true;
+    return route.fulfill({ json: { status: 'dismissed', tasks: [taskId] } });
+  });
+  await page.route('**/studio-api/call', route => route.fulfill({ json: { result: { state, catalog, catalogRevision: 'dismiss-catalog', assistant: { available: false } } } }));
+  await page.goto('/');
+  await page.getByTestId('nav-models').click();
+  const row = page.locator(`[data-model-id="${id}"]`);
+  await expect(row.getByText('更新未完成')).toBeVisible();
+  await expect(row.getByRole('progressbar')).toHaveCount(0);
+  await row.getByRole('button', { name: '关闭提示' }).click();
+  await expect.poll(() => dismissCalled).toBe(true);
+  await expect(row.getByText('更新未完成')).toHaveCount(0);
+  await page.reload();
+  await page.getByTestId('nav-models').click();
+  const reloaded = page.locator(`[data-model-id="${id}"]`);
+  await expect(reloaded).toBeVisible();
+  await expect(reloaded.getByText('更新未完成')).toHaveCount(0);
+  taskId = 'task-failed-2';
+  await expect(reloaded.getByText('更新未完成')).toBeVisible({ timeout: 8000 });
+});

@@ -8,6 +8,7 @@ import { Selector } from '../../shared/selector';
 import { noticeMessage } from '../../shared/lib/call-error';
 import {
   fetchTranscribeModels,
+  mossModel,
   fetchTranscribePlacements,
   prepareRemoteModel,
   readSavedTranscribeModel,
@@ -118,8 +119,12 @@ export function useVosTranscribeNode(active: boolean, busy: boolean): VosTranscr
   const selectedUnreadyNode = resolvedTarget.startsWith(unreadyNodePrefix) ? unreadyNodeMap.get(resolvedTarget) : undefined;
   const staleRemote = resolvedTarget !== 'local' && !selectedPlacement && !selectedUnreadyNode;
   const effectiveTarget = selectedPlacement || selectedUnreadyNode ? resolvedTarget : staleRemote ? resolvedTarget : 'local';
-  const effectiveModel = models.some(item => item.key === modelKey) ? modelKey : (models[0]?.key ?? '');
-  const hasTarget = Boolean(selectedPlacement || (!selectedUnreadyNode && models.length > 0));
+  // 远端 placement 固定由调度器选定的远端模型执行，不能把本地选择的 MOSS 当成实际执行模型。
+  const effectiveModel = selectedPlacement
+    ? selectedPlacement.model_id
+    : modelKey === mossModel || models.some(item => item.key === modelKey) ? modelKey : (models[0]?.key ?? '');
+  const missingMoss = effectiveModel === mossModel && !models.some(item => item.key === mossModel);
+  const hasTarget = Boolean(selectedPlacement || (!selectedUnreadyNode && models.some(item => item.key === effectiveModel)));
 
   const remotePrep = selectedUnreadyNode?.preparations.find(item => item.model_id === DEFAULT_REMOTE_ASR_MODEL);
   const remotePreparing = remotePrep?.state === 'preparing';
@@ -171,7 +176,11 @@ export function useVosTranscribeNode(active: boolean, busy: boolean): VosTranscr
       size="sm"
       isDisabled={busy}
       value={effectiveModel}
-      options={models.map(item => ({ value: item.key, label: item.name || item.key }))}
+      options={[
+        ...(missingMoss ? [{ value: mossModel, label: 'MOSS · ' + t('@yovoice.transcribe.openModels'), disabled: true }] : []),
+        ...models.map(item => ({ value: item.key, label: item.key === mossModel
+          ? item.name + ' · ' + t('@vvoice.speakers.diarize') : item.name || item.key })),
+      ]}
       onChange={value => {
         setModelKey(value);
         saveTranscribeModel(value);
